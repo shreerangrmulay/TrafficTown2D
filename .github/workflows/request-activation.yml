@@ -5,7 +5,7 @@ on:
 
 jobs:
   request-activation:
-    name: Request Unity Activation File (.alf)
+    name: Request Unity Activation File (.ulf)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -17,7 +17,7 @@ jobs:
         with:
           unityVersion: 6000.5.8f1
 
-      - name: Upload Activation File (.alf)
+      - name: Upload Activation File (.ulf)
         uses: actions/upload-artifact@v4
         with:
           name: UnityActivationFile
