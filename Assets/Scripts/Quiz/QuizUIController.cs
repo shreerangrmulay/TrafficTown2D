@@ -1,3 +1,6 @@
+using TrafficTown2D.Core;
+using TrafficTown2D.UI;
+using UnityEngine.SceneManagement;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -51,8 +54,419 @@ namespace TrafficTown2D.Quiz
         private Action cachedRetryAction;
         private Action cachedMainMenuAction;
 
-        private static readonly Color NextButtonNormalColor = new Color(0.92f, 0.52f, 0.15f, 1f);
-        private static readonly Color NextButtonDimColor = new Color(0.40f, 0.30f, 0.20f, 0.60f);
+        private static readonly Color NextButtonNormalColor = ThemeColors.Purple;
+        private static readonly Color NextButtonDimColor = new Color(0.55f, 0.40f, 0.85f, 0.50f);
+
+        private void Awake()
+        {
+            EnsureStickerHUD();
+        }
+
+        private void Start()
+        {
+            EnsureStickerHUD();
+        }
+
+        private void EnsureStickerHUD()
+        {
+            // 0. Clean legacy shadow sibling GameObjects to ensure clean Canvas and hierarchy
+            CleanLegacyShadows(transform);
+            Transform ansPanel = transform.Find("AnswerPanel");
+            if (ansPanel != null) CleanLegacyShadows(ansPanel);
+
+            // 1. Solid Sun Yellow background
+            Transform bg = transform.Find("Background");
+            if (bg != null)
+            {
+                Image bgImg = bg.GetComponent<Image>();
+                if (bgImg != null)
+                {
+                    bgImg.color = ThemeColors.SunYellow;
+                    bgImg.sprite = null;
+                }
+            }
+
+            // 2. Bottom black road strip with yellow dashes (height 50px)
+            Transform road = transform.Find("BottomRoadStrip");
+            if (road != null && road.GetComponent<RectTransform>() == null)
+            {
+                road.gameObject.SetActive(false);
+                road.SetParent(null);
+                Destroy(road.gameObject);
+                road = null;
+            }
+            if (road == null)
+            {
+                GameObject roadObj = new GameObject("BottomRoadStrip", typeof(RectTransform));
+                roadObj.transform.SetParent(transform, false);
+                roadObj.transform.SetSiblingIndex(1);
+                road = roadObj.transform;
+            }
+            RectTransform rrt = road.GetComponent<RectTransform>();
+            if (rrt != null)
+            {
+                rrt.anchorMin = new Vector2(0f, 0f);
+                rrt.anchorMax = new Vector2(1f, 0f);
+                rrt.pivot = new Vector2(0.5f, 0f);
+                rrt.anchoredPosition = Vector2.zero;
+                rrt.sizeDelta = new Vector2(0f, 50f);
+            }
+
+            Image rImg = road.GetComponent<Image>() ?? road.gameObject.AddComponent<Image>();
+            rImg.sprite = StickerAssetFactory.GetRoadStrip();
+            rImg.color = Color.white;
+            rImg.raycastTarget = false;
+
+            // 3. Top-left White pill Back button (← MENU)
+            Transform backBtn = transform.Find("BackButton");
+            if (backBtn != null && backBtn.GetComponent<RectTransform>() == null)
+            {
+                backBtn.gameObject.SetActive(false);
+                backBtn.SetParent(null);
+                Destroy(backBtn.gameObject);
+                backBtn = null;
+            }
+            if (backBtn == null)
+            {
+                GameObject backObj = new GameObject("BackButton", typeof(RectTransform));
+                backObj.transform.SetParent(transform, false);
+                backBtn = backObj.transform;
+            }
+
+            RectTransform brt = backBtn.GetComponent<RectTransform>();
+            if (brt != null)
+            {
+                brt.anchorMin = new Vector2(0f, 1f);
+                brt.anchorMax = new Vector2(0f, 1f);
+                brt.pivot = new Vector2(0f, 1f);
+                brt.anchoredPosition = new Vector2(30f, -20f);
+                brt.sizeDelta = new Vector2(140f, 52f);
+            }
+
+            // Remove any legacy child shadow or StickerButton that would cover the button face
+            Transform oldBackShadow = backBtn.Find("Shadow");
+            if (oldBackShadow != null) Destroy(oldBackShadow.gameObject);
+            StickerButton oldBackSb = backBtn.GetComponent<StickerButton>();
+            if (oldBackSb != null) Destroy(oldBackSb);
+
+            Image bImg = backBtn.GetComponent<Image>() ?? backBtn.gameObject.AddComponent<Image>();
+            bImg.sprite = StickerAssetFactory.GetPill();
+            bImg.color = ThemeColors.White;
+            bImg.type = Image.Type.Sliced;
+            bImg.raycastTarget = true;
+
+            AddNativeShadow(backBtn.gameObject, new Vector2(0f, -4f));
+
+            Button btn = backBtn.GetComponent<Button>() ?? backBtn.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bImg;
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.RemoveAllListeners();
+            btn.onClick.AddListener(() =>
+            {
+                if (SceneLoader.Instance != null) SceneLoader.Instance.LoadMainMenu();
+                else SceneManager.LoadScene("MainMenu");
+            });
+
+            Transform txtT = backBtn.Find("Text");
+            TMP_Text txt = txtT != null ? txtT.GetComponent<TMP_Text>() : null;
+            if (txt == null)
+            {
+                GameObject txtObj = new GameObject("Text", typeof(RectTransform));
+                txtObj.transform.SetParent(backBtn, false);
+                txt = txtObj.AddComponent<TextMeshProUGUI>();
+            }
+            txt.text = "← MENU";
+            txt.fontSize = 18f;
+            txt.fontStyle = FontStyles.Bold;
+            txt.color = ThemeColors.Ink;
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.raycastTarget = false;
+            RectTransform trt = txt.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.sizeDelta = Vector2.zero;
+            trt.anchoredPosition = Vector2.zero;
+
+            // 4. Header Panel (White card with 4px Ink border)
+            Transform header = transform.Find("Header");
+            if (header != null)
+            {
+                AddNativeShadow(header.gameObject, new Vector2(0f, -5f));
+
+                Image hImg = header.GetComponent<Image>();
+                if (hImg != null)
+                {
+                    hImg.sprite = StickerAssetFactory.GetCard();
+                    hImg.type = Image.Type.Sliced;
+                    hImg.color = ThemeColors.White;
+                }
+
+                TMP_Text title = header.Find("QuizTitle")?.GetComponent<TMP_Text>();
+                if (title != null)
+                {
+                    title.color = ThemeColors.Ink;
+                    title.fontStyle = FontStyles.Bold;
+                }
+
+                TMP_Text score = header.Find("ScoreText")?.GetComponent<TMP_Text>();
+                if (score != null)
+                {
+                    score.color = ThemeColors.Ink;
+                    score.fontStyle = FontStyles.Bold;
+                }
+
+                if (questionCounterText != null)
+                {
+                    questionCounterText.color = Color.white;
+                    questionCounterText.fontStyle = FontStyles.Bold;
+                    Transform pill = questionCounterText.transform.parent;
+                    if (pill != null && pill != header)
+                    {
+                        Image pImg = pill.GetComponent<Image>();
+                        if (pImg != null)
+                        {
+                            pImg.sprite = StickerAssetFactory.GetPill();
+                            pImg.type = Image.Type.Sliced;
+                            pImg.color = ThemeColors.Purple;
+                        }
+                    }
+                }
+            }
+
+            // 5. Progress Bar
+            Transform progBg = transform.Find("ProgressBarBg");
+            if (progBg != null)
+            {
+                Image pbImg = progBg.GetComponent<Image>();
+                if (pbImg != null)
+                {
+                    pbImg.sprite = StickerAssetFactory.GetProgressTrack();
+                    pbImg.type = Image.Type.Sliced;
+                    pbImg.color = ThemeColors.White;
+                }
+            }
+            if (progressBarFill != null)
+            {
+                progressBarFill.sprite = StickerAssetFactory.GetProgressFill();
+                progressBarFill.type = Image.Type.Sliced;
+                progressBarFill.color = ThemeColors.GoGreen;
+            }
+
+            // 6. Question Panel (White card with 4px Ink border)
+            Transform qPanel = transform.Find("QuestionPanel");
+            if (qPanel != null)
+            {
+                AddNativeShadow(qPanel.gameObject, new Vector2(0f, -6f));
+
+                Image qImg = qPanel.GetComponent<Image>();
+                if (qImg != null)
+                {
+                    qImg.sprite = StickerAssetFactory.GetCard();
+                    qImg.type = Image.Type.Sliced;
+                    qImg.color = ThemeColors.White;
+                }
+
+                if (categoryText != null)
+                {
+                    categoryText.color = ThemeColors.Ink;
+                    categoryText.fontStyle = FontStyles.Bold;
+                    Transform catBadge = categoryText.transform.parent;
+                    if (catBadge != null && catBadge != qPanel)
+                    {
+                        Image cImg = catBadge.GetComponent<Image>();
+                        if (cImg != null)
+                        {
+                            cImg.sprite = StickerAssetFactory.GetPill();
+                            cImg.type = Image.Type.Sliced;
+                            cImg.color = ThemeColors.Lilac;
+                        }
+                    }
+                }
+
+                if (questionText != null)
+                {
+                    questionText.color = ThemeColors.Ink;
+                    questionText.fontStyle = FontStyles.Bold;
+                }
+
+                if (signContainer != null)
+                {
+                    Image sImg = signContainer.GetComponent<Image>();
+                    if (sImg != null)
+                    {
+                        sImg.sprite = StickerAssetFactory.GetCard();
+                        sImg.type = Image.Type.Sliced;
+                        sImg.color = ThemeColors.White;
+                    }
+                    if (signLabelText != null)
+                    {
+                        signLabelText.color = ThemeColors.Ink;
+                        signLabelText.fontStyle = FontStyles.Bold;
+                    }
+                }
+            }
+
+            // 7. Feedback Panel (Bottom-Left: 590 x 76, positioned above 50px road)
+            if (feedbackPanel != null)
+            {
+                RectTransform fRt = feedbackPanel.GetComponent<RectTransform>();
+                if (fRt != null)
+                {
+                    fRt.anchorMin = new Vector2(0.5f, 0f);
+                    fRt.anchorMax = new Vector2(0.5f, 0f);
+                    fRt.pivot = new Vector2(0.5f, 0f);
+                    fRt.anchoredPosition = new Vector2(-155f, 65f);
+                    fRt.sizeDelta = new Vector2(590f, 76f);
+                }
+
+                AddNativeShadow(feedbackPanel, new Vector2(0f, -5f));
+
+                Image fImg = feedbackPanel.GetComponent<Image>();
+                if (fImg != null)
+                {
+                    fImg.sprite = StickerAssetFactory.GetCard();
+                    fImg.type = Image.Type.Sliced;
+                    fImg.color = ThemeColors.White;
+                }
+
+                if (explanationText != null)
+                {
+                    explanationText.color = ThemeColors.Ink;
+                }
+            }
+
+            // 8. Next Question Button (Bottom-Right: 290 x 76, positioned above 50px road)
+            if (nextButton != null)
+            {
+                RectTransform nrt = nextButton.GetComponent<RectTransform>();
+                if (nrt != null)
+                {
+                    nrt.anchorMin = new Vector2(0.5f, 0f);
+                    nrt.anchorMax = new Vector2(0.5f, 0f);
+                    nrt.pivot = new Vector2(0.5f, 0f);
+                    nrt.anchoredPosition = new Vector2(295f, 65f);
+                    nrt.sizeDelta = new Vector2(290f, 76f);
+                }
+
+                // Remove conflicting StickerButton if attached
+                StickerButton oldNextSb = nextButton.GetComponent<StickerButton>();
+                if (oldNextSb != null) Destroy(oldNextSb);
+
+                AddNativeShadow(nextButton.gameObject, new Vector2(0f, -6f));
+
+                Image nImg = nextButton.GetComponent<Image>();
+                if (nImg != null)
+                {
+                    nImg.sprite = StickerAssetFactory.GetButtonPrimary();
+                    nImg.type = Image.Type.Sliced;
+                    nImg.color = NextButtonNormalColor;
+                }
+
+                TMP_Text nTxt = nextButton.GetComponentInChildren<TMP_Text>();
+                if (nTxt != null)
+                {
+                    nTxt.fontStyle = FontStyles.Bold;
+                    nTxt.fontSize = 20f;
+                    nTxt.color = Color.white;
+                    nTxt.alignment = TextAlignmentOptions.Center;
+                    nTxt.rectTransform.anchorMin = Vector2.zero;
+                    nTxt.rectTransform.anchorMax = Vector2.one;
+                    nTxt.rectTransform.sizeDelta = Vector2.zero;
+                    nTxt.rectTransform.anchoredPosition = Vector2.zero;
+                }
+            }
+
+            // 9. Answer Buttons - Ensure clean shadows and default state
+            if (answerButtons != null)
+            {
+                for (int i = 0; i < answerButtons.Length; i++)
+                {
+                    if (answerButtons[i] != null)
+                    {
+                        answerButtons[i].EnsureSiblingShadow();
+                    }
+                }
+            }
+
+            // 10. Completion Overlay
+            if (completionOverlay != null)
+            {
+                Image compBg = completionOverlay.GetComponent<Image>();
+                if (compBg != null) compBg.color = new Color(0.09f, 0.09f, 0.09f, 0.65f);
+
+                Transform card = completionOverlay.transform.Find("CompletionCard");
+                if (card != null)
+                {
+                    Image cImg = card.GetComponent<Image>();
+                    if (cImg != null)
+                    {
+                        cImg.sprite = StickerAssetFactory.GetCard();
+                        cImg.type = Image.Type.Sliced;
+                        cImg.color = ThemeColors.SunYellow;
+                    }
+                    AddNativeShadow(card.gameObject, new Vector2(0f, -8f));
+
+                    TMP_Text compHeader = card.Find("Header")?.GetComponent<TMP_Text>();
+                    if (compHeader != null)
+                    {
+                        compHeader.color = ThemeColors.Ink;
+                        compHeader.fontStyle = FontStyles.Bold;
+                    }
+                }
+            }
+
+            // 11. Review Overlay
+            if (reviewOverlay != null)
+            {
+                Image revBg = reviewOverlay.GetComponent<Image>();
+                if (revBg != null) revBg.color = new Color(0.09f, 0.09f, 0.09f, 0.65f);
+
+                Transform card = reviewOverlay.transform.Find("ReviewCard");
+                if (card != null)
+                {
+                    Image cImg = card.GetComponent<Image>();
+                    if (cImg != null)
+                    {
+                        cImg.sprite = StickerAssetFactory.GetCard();
+                        cImg.type = Image.Type.Sliced;
+                        cImg.color = ThemeColors.SunYellow;
+                    }
+                    AddNativeShadow(card.gameObject, new Vector2(0f, -8f));
+                }
+            }
+        }
+
+        private static void AddNativeShadow(GameObject go, Vector2 offset)
+        {
+            if (go == null) return;
+            Shadow s = go.GetComponent<Shadow>() ?? go.AddComponent<Shadow>();
+            s.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+            s.effectDistance = offset;
+        }
+
+        private static void CleanLegacyShadows(Transform parent)
+        {
+            if (parent == null) return;
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name.EndsWith("_Shadow") || child.name == "Shadow")
+                {
+                    child.gameObject.SetActive(false);
+                    child.SetParent(null);
+                    Destroy(child.gameObject);
+                }
+            }
+        }
+
+        private static Transform EnsureSiblingShadow(Transform target, Vector2 offset, Sprite shadowSprite)
+        {
+            if (target != null)
+            {
+                AddNativeShadow(target.gameObject, offset);
+            }
+            return null;
+        }
 
         public void DisplayQuestion(QuizQuestionData questionData, int currentNumber, int totalQuestions, int currentScore)
         {
@@ -76,32 +490,22 @@ namespace TrafficTown2D.Quiz
 
             if (categoryText != null)
             {
-                categoryText.text = !string.IsNullOrEmpty(questionData.category) ? questionData.category.ToUpper() : "ROAD SAFETY";
-            }
-
-            // Handle Sign Image / Sign Container
-            bool hasSign = !string.IsNullOrEmpty(questionData.signSprite);
-            if (signContainer != null)
-            {
-                signContainer.SetActive(hasSign);
+                categoryText.text = questionData.category.ToUpper();
             }
 
             if (questionText != null)
             {
                 questionText.text = questionData.question;
-                questionText.rectTransform.sizeDelta = new Vector2(hasSign ? 700f : 830f, 120f);
             }
 
-            if (hasSign)
+            // Setup Sign Container
+            bool hasSign = !string.IsNullOrEmpty(questionData.signSprite);
+            if (signContainer != null)
             {
-                Sprite loadedSprite = Resources.Load<Sprite>($"Signs/{questionData.signSprite}");
-                if (loadedSprite == null)
+                signContainer.SetActive(hasSign);
+                if (hasSign && signImage != null)
                 {
-                    loadedSprite = Resources.Load<Sprite>(questionData.signSprite);
-                }
-
-                if (signImage != null)
-                {
+                    Sprite loadedSprite = Resources.Load<Sprite>($"Signs/{questionData.signSprite}");
                     if (loadedSprite != null)
                     {
                         signImage.sprite = loadedSprite;
@@ -119,8 +523,11 @@ namespace TrafficTown2D.Quiz
                 }
             }
 
-            // Hide feedback panel and disable Next button initially
+            // Hide feedback panel and its shadow initially
             if (feedbackPanel != null) feedbackPanel.SetActive(false);
+            // Feedback panel shadow handled natively
+
+            // Configure Next Button in waiting state (dimmed purple, disabled)
             if (nextButton != null)
             {
                 nextButton.interactable = false;
@@ -131,7 +538,7 @@ namespace TrafficTown2D.Quiz
                 if (nextLabel != null)
                 {
                     nextLabel.text = currentNumber == totalQuestions ? "FINISH QUIZ" : "NEXT QUESTION";
-                    nextLabel.color = new Color(0.80f, 0.80f, 0.80f, 0.70f);
+                    nextLabel.color = new Color(1f, 1f, 1f, 0.60f);
                 }
             }
 
@@ -181,7 +588,7 @@ namespace TrafficTown2D.Quiz
             {
                 for (int i = 0; i < answerButtons.Length; i++)
                 {
-                    if (answerButtons[i] != null)
+                    if (answerButtons[i] != null && answerButtons[i].gameObject.activeSelf)
                     {
                         answerButtons[i].SetState(i == selectedIndex, i == correctIndex, true);
                     }
@@ -193,25 +600,27 @@ namespace TrafficTown2D.Quiz
             {
                 feedbackPanel.SetActive(true);
             }
+            // Feedback panel shadow handled natively
 
             if (feedbackIconText != null)
             {
                 if (isCorrect)
                 {
-                    feedbackIconText.text = "<color=#2ECC71>✓ Correct! (+10 pts)</color>";
+                    feedbackIconText.text = "<color=#15803D><b>CORRECT! (+10 pts)</b></color>";
                 }
                 else
                 {
-                    feedbackIconText.text = "<color=#E74C3C>✗ Not quite.</color>";
+                    feedbackIconText.text = "<color=#DC2626><b>NOT QUITE.</b></color>";
                 }
             }
 
             if (explanationText != null)
             {
                 explanationText.text = explanation;
+                explanationText.color = ThemeColors.Ink;
             }
 
-            // Enable Next Question Button with active glowing color
+            // Enable Next Question Button with active vibrant purple
             if (nextButton != null)
             {
                 nextButton.interactable = true;
@@ -342,12 +751,12 @@ namespace TrafficTown2D.Quiz
                 Destroy(reviewContentContainer.GetChild(i).gameObject);
             }
 
-            Sprite roundedSprite = Resources.Load<Sprite>("UI/RoundedPanel");
+            Sprite cardSprite = StickerAssetFactory.GetCard();
 
             for (int i = 0; i < currentAnswerRecords.Count; i++)
             {
                 QuizAnswerRecord record = currentAnswerRecords[i];
-                CreateReviewCardItem(reviewContentContainer, record, i + 1, roundedSprite);
+                CreateReviewCardItem(reviewContentContainer, record, i + 1, cardSprite);
             }
         }
 
@@ -359,7 +768,7 @@ namespace TrafficTown2D.Quiz
             Image cardImg = cardObj.AddComponent<Image>();
             cardImg.sprite = sprite;
             cardImg.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-            cardImg.color = new Color(0.12f, 0.17f, 0.25f, 0.98f);
+            cardImg.color = ThemeColors.White;
             cardImg.raycastTarget = false;
 
             VerticalLayoutGroup vlg = cardObj.AddComponent<VerticalLayoutGroup>();
@@ -378,40 +787,40 @@ namespace TrafficTown2D.Quiz
 
             // Header line: Question number + Category + Status Badge
             string statusBadge = record.isCorrect 
-                ? "<color=#2ECC71><b>✓ CORRECT (+10)</b></color>" 
-                : "<color=#E74C3C><b>✗ WRONG (0)</b></color>";
-            string headerStr = $"<b>QUESTION {questionNum}</b>  •  <color=#85C1E9>{record.category.ToUpper()}</color>        {statusBadge}";
-            CreateReviewText(cardObj.transform, "Header", headerStr, 14, FontStyles.Normal, Color.white);
+                ? "<color=#15803D><b>CORRECT (+10)</b></color>" 
+                : "<color=#DC2626><b>WRONG (0)</b></color>";
+            string headerStr = $"<b>QUESTION {questionNum}</b>  •  <color=#8C52FF>{record.category.ToUpper()}</color>        {statusBadge}";
+            CreateReviewText(cardObj.transform, "Header", headerStr, 14, FontStyles.Normal, ThemeColors.Ink);
 
             // Question Text
-            CreateReviewText(cardObj.transform, "QuestionText", record.questionText, 16, FontStyles.Bold, Color.white);
+            CreateReviewText(cardObj.transform, "QuestionText", record.questionText, 16, FontStyles.Bold, ThemeColors.Ink);
 
             // User Answer line
             string userLetter = record.selectedOptionIndex >= 0 ? ((char)('A' + record.selectedOptionIndex)).ToString() : "-";
             string userAnsStr;
             if (record.isCorrect)
             {
-                userAnsStr = $"<color=#2ECC71><b>Your Answer:</b>  {userLetter}. {record.SelectedOptionText}</color>";
+                userAnsStr = $"<color=#15803D><b>Your Answer:</b>  {userLetter}. {record.SelectedOptionText}</color>";
             }
             else
             {
-                userAnsStr = $"<color=#E74C3C><b>Your Answer:</b>  {userLetter}. {record.SelectedOptionText}</color>";
+                userAnsStr = $"<color=#DC2626><b>Your Answer:</b>  {userLetter}. {record.SelectedOptionText}</color>";
             }
-            CreateReviewText(cardObj.transform, "UserAnswer", userAnsStr, 15, FontStyles.Normal, Color.white);
+            CreateReviewText(cardObj.transform, "UserAnswer", userAnsStr, 15, FontStyles.Normal, ThemeColors.Ink);
 
             // Correct Answer line (if wrong)
             if (!record.isCorrect)
             {
                 string correctLetter = ((char)('A' + record.correctOptionIndex)).ToString();
-                string correctAnsStr = $"<color=#2ECC71><b>Correct Answer:</b>  {correctLetter}. {record.CorrectOptionText}</color>";
-                CreateReviewText(cardObj.transform, "CorrectAnswer", correctAnsStr, 15, FontStyles.Bold, Color.white);
+                string correctAnsStr = $"<color=#15803D><b>Correct Answer:</b>  {correctLetter}. {record.CorrectOptionText}</color>";
+                CreateReviewText(cardObj.transform, "CorrectAnswer", correctAnsStr, 15, FontStyles.Bold, ThemeColors.Ink);
             }
 
             // Explanation line
             if (!string.IsNullOrEmpty(record.explanation))
             {
-                string explStr = $"<color=#AAB7B8><i>💡 Tip: {record.explanation}</i></color>";
-                CreateReviewText(cardObj.transform, "Explanation", explStr, 13, FontStyles.Italic, Color.white);
+                string explStr = $"<i>💡 Tip: {record.explanation}</i>";
+                CreateReviewText(cardObj.transform, "Explanation", explStr, 13, FontStyles.Italic, ThemeColors.Ink);
             }
         }
 

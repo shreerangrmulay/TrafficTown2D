@@ -1,3 +1,4 @@
+using UnityEngine.UI;
 using UnityEngine;
 using TMPro;
 
@@ -21,6 +22,8 @@ namespace TrafficTown2D.UI
         {
             ResolveReferences();
             if (targetText == null) return;
+            if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
+            if (!gameObject.activeInHierarchy) return;
 
             targetPanel.SetActive(true);
             if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
@@ -34,6 +37,22 @@ namespace TrafficTown2D.UI
 
             targetText.text = message;
             feedbackRoutine = StartCoroutine(ShowRoutine());
+        }
+
+        public void Clear()
+        {
+            if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
+            feedbackRoutine = null;
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+                canvasGroup.interactable = false;
+                canvasGroup.blocksRaycasts = false;
+            }
+            if (targetPanel != null)
+            {
+                targetPanel.SetActive(false);
+            }
         }
 
         private void Awake()
@@ -60,6 +79,7 @@ namespace TrafficTown2D.UI
             {
                 canvasGroup = targetPanel.GetComponent<CanvasGroup>();
             }
+            RestyleFeedbackBanner();
         }
 
         private System.Collections.IEnumerator ShowRoutine()
@@ -92,5 +112,35 @@ namespace TrafficTown2D.UI
             string normalized = message.ToUpperInvariant();
             return normalized.Contains("WAIT") || normalized.Contains("STOP") || normalized.Contains("USE") || normalized.Contains("CAREFUL") || normalized.Contains("RIGHT OF WAY");
         }
-    }
+    
+        private void RestyleFeedbackBanner()
+        {
+            if (targetPanel == null) return;
+            RectTransform tr = targetPanel.GetComponent<RectTransform>();
+            if (tr != null)
+            {
+                tr.sizeDelta = new Vector2(460f, 54f);
+            }
+
+            Image bannerImg = targetPanel.GetComponent<Image>();
+            if (bannerImg != null)
+            {
+                bannerImg.sprite = StickerAssetFactory.GetPill();
+                bannerImg.color = ThemeColors.Purple;
+                bannerImg.type = Image.Type.Sliced;
+            }
+
+            if (targetText != null)
+            {
+                targetText.color = ThemeColors.White;
+                targetText.fontStyle = FontStyles.Bold;
+                targetText.fontSize = 17;
+            }
+
+            if (iconText != null)
+            {
+                iconText.color = ThemeColors.SunYellow;
+            }
+        }
+}
 }

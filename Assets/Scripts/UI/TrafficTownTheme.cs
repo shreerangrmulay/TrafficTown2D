@@ -24,13 +24,13 @@ namespace TrafficTown2D.UI
         }
 
         [Header("Brand & Primary Colors")]
-        [SerializeField] private Color primaryColor = new Color(0.12f, 0.55f, 0.84f, 1f);        // TrafficTown Blue (#1E8CD6)
+        [SerializeField] private Color primaryColor = new Color(0.55f, 0.30f, 1.0f, 1f);         // Sticker Purple (#8B4DFF)
         [SerializeField] private Color secondaryColor = new Color(0.16f, 0.70f, 0.32f, 1f);      // Emerald Green (#29B352)
         [SerializeField] private Color accentColor = new Color(0.98f, 0.76f, 0.18f, 1f);         // Gold / Yellow (#FAC22E)
         [SerializeField] private Color backgroundColor = new Color(0.92f, 0.95f, 0.97f, 1f);     // Light Slate Canvas
 
         [Header("Cards & Panels")]
-        [SerializeField] private Color cardDarkColor = new Color(0.08f, 0.12f, 0.18f, 0.92f);    // Dark Glass HUD
+        [SerializeField] private Color cardDarkColor = new Color(1.0f, 0.94f, 0.12f, 1f);         // Sun Yellow (#FFF01F)
         [SerializeField] private Color cardLightColor = new Color(0.98f, 0.99f, 1.0f, 0.98f);    // Clean Light Modal
         [SerializeField] private Color cardBorderColor = new Color(0.20f, 0.30f, 0.45f, 0.40f);  // Subtle Glass Border
 
@@ -53,7 +53,7 @@ namespace TrafficTown2D.UI
         [SerializeField] private Color grassColor = new Color(0.40f, 0.72f, 0.38f, 1f);          // Park Grass
 
         [Header("Buttons")]
-        [SerializeField] private Color buttonPrimaryColor = new Color(0.12f, 0.55f, 0.84f, 1f);   // Blue Button
+        [SerializeField] private Color buttonPrimaryColor = new Color(0.55f, 0.30f, 1.0f, 1f);    // Purple Button
         [SerializeField] private Color buttonHoverColor = new Color(0.18f, 0.65f, 0.96f, 1f);     // Light Blue Hover
         [SerializeField] private Color buttonPressedColor = new Color(0.09f, 0.44f, 0.70f, 1f);   // Deep Blue Pressed
         [SerializeField] private Color buttonSuccessColor = new Color(0.16f, 0.70f, 0.32f, 1f);   // Green Button
@@ -66,36 +66,36 @@ namespace TrafficTown2D.UI
         [SerializeField] private int subheaderFontSize = 18;
         [SerializeField] private int bodyFontSize = 14;
 
-        // Static Property Accessors
-        public static Color PrimaryColor => Instance.primaryColor;
-        public static Color SecondaryColor => Instance.secondaryColor;
-        public static Color AccentColor => Instance.accentColor;
-        public static Color BackgroundColor => Instance.backgroundColor;
+        // Static Property Accessors - strictly bound to ThemeColors single source of truth
+        public static Color PrimaryColor => ThemeColors.Purple;
+        public static Color SecondaryColor => ThemeColors.Lilac;
+        public static Color AccentColor => ThemeColors.Ink;
+        public static Color BackgroundColor => ThemeColors.SunYellow;
 
-        public static Color CardDarkColor => Instance.cardDarkColor;
-        public static Color CardLightColor => Instance.cardLightColor;
-        public static Color CardBorderColor => Instance.cardBorderColor;
+        public static Color CardDarkColor => ThemeColors.SunYellow;
+        public static Color CardLightColor => ThemeColors.White;
+        public static Color CardBorderColor => ThemeColors.Ink;
 
-        public static Color TextPrimaryColor => Instance.textPrimaryColor;
-        public static Color TextDarkColor => Instance.textDarkColor;
-        public static Color TextSecondaryColor => Instance.textSecondaryColor;
+        public static Color TextPrimaryColor => ThemeColors.Ink;
+        public static Color TextDarkColor => ThemeColors.Ink;
+        public static Color TextSecondaryColor => ThemeColors.Ink;
 
-        public static Color SuccessColor => Instance.successColor;
-        public static Color WarningColor => Instance.warningColor;
-        public static Color DangerColor => Instance.dangerColor;
+        public static Color SuccessColor => ThemeColors.GoGreen;
+        public static Color WarningColor => ThemeColors.Amber;
+        public static Color DangerColor => ThemeColors.StopRed;
 
-        public static Color RoadColor => Instance.roadColor;
-        public static Color RoadMarkingColor => Instance.roadMarkingColor;
-        public static Color RoadStripeColor => Instance.roadStripeColor;
-        public static Color SidewalkColor => Instance.sidewalkColor;
-        public static Color SidewalkCurbColor => Instance.sidewalkCurbColor;
-        public static Color GrassColor => Instance.grassColor;
+        public static Color RoadColor => ThemeColors.Ink;
+        public static Color RoadMarkingColor => ThemeColors.SunYellow;
+        public static Color RoadStripeColor => ThemeColors.White;
+        public static Color SidewalkColor => new Color(0.88f, 0.88f, 0.88f, 1f);
+        public static Color SidewalkCurbColor => ThemeColors.Ink;
+        public static Color GrassColor => new Color(0.40f, 0.72f, 0.38f, 1f);
 
-        public static Color ButtonPrimaryColor => Instance.buttonPrimaryColor;
-        public static Color ButtonHoverColor => Instance.buttonHoverColor;
-        public static Color ButtonPressedColor => Instance.buttonPressedColor;
-        public static Color ButtonSuccessColor => Instance.buttonSuccessColor;
-        public static Color ButtonDangerColor => Instance.buttonDangerColor;
+        public static Color ButtonPrimaryColor => ThemeColors.Purple;
+        public static Color ButtonHoverColor => ThemeColors.Lilac;
+        public static Color ButtonPressedColor => ThemeColors.Purple;
+        public static Color ButtonSuccessColor => ThemeColors.GoGreen;
+        public static Color ButtonDangerColor => ThemeColors.StopRed;
 
         public static float CardCornerRadius => Instance.cardCornerRadius;
         public static float ButtonCornerRadius => Instance.buttonCornerRadius;

@@ -42,13 +42,13 @@ namespace TrafficTown2D.Editor
 
         private const string SignsFolderPath = "Assets/Resources/Signs";
 
-        // Night Theme Palette
-        private static readonly Color NightGrassColor = new Color(0.08f, 0.11f, 0.16f, 1f);
-        private static readonly Color NightRoadColor = new Color(0.12f, 0.13f, 0.17f, 1f);
-        private static readonly Color NightSidewalkColor = new Color(0.18f, 0.20f, 0.26f, 1f);
-        private static readonly Color NightCurbColor = new Color(0.26f, 0.30f, 0.38f, 1f);
-        private static readonly Color NightMarkingColor = new Color(0.75f, 0.65f, 0.25f, 0.9f);
-        private static readonly Color NightAmbientLightColor = new Color(0.15f, 0.18f, 0.32f, 1f);
+        // Night Theme Palette (exact spec tokens: NightBase #0E0A1F, NightRoad #0A0716, NightSidewalk #17112E)
+        private static readonly Color NightGrassColor = new Color(0.055f, 0.039f, 0.122f, 1f);
+        private static readonly Color NightRoadColor = new Color(0.039f, 0.027f, 0.086f, 1f);
+        private static readonly Color NightSidewalkColor = new Color(0.090f, 0.067f, 0.180f, 1f);
+        private static readonly Color NightCurbColor = new Color(0.18f, 0.14f, 0.30f, 1f);
+        private static readonly Color NightMarkingColor = new Color(0.95f, 0.88f, 0.20f, 0.9f);
+        private static readonly Color NightAmbientLightColor = new Color(0.12f, 0.08f, 0.25f, 1f);
         private static readonly Color StreetlampGlowColor = new Color(1f, 0.88f, 0.60f, 0.75f);
 
         private const string AutoRunPrefKey = "TrafficTown_Level4_AutoSetup_v2";
@@ -1058,7 +1058,7 @@ namespace TrafficTown2D.Editor
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 CanvasScaler cs = canvasObj.AddComponent<CanvasScaler>();
                 cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                cs.referenceResolution = new Vector2(1920f, 1080f);
+                cs.referenceResolution = new Vector2(1280f, 720f);
                 cs.matchWidthOrHeight = 0.5f;
                 canvasObj.AddComponent<GraphicRaycaster>();
             }

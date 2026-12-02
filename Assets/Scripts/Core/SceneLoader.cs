@@ -61,6 +61,13 @@ namespace TrafficTown2D.Core
                 if (LevelSceneNames[i] == activeName)
                     return i + 1;
             }
+
+            var match = System.Text.RegularExpressions.Regex.Match(activeName, @"\d+");
+            if (match.Success && int.TryParse(match.Value, out int parsed))
+            {
+                return parsed;
+            }
+
             return 0;
         }
 

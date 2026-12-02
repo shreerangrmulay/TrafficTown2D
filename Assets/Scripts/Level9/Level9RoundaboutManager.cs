@@ -25,6 +25,7 @@ namespace TrafficTown2D.Level9
         [SerializeField] private int roundaboutsCleared = 0;
         [SerializeField] private int safeYieldsCount = 0;
         [SerializeField] private int mistakesCount = 0;
+        private int[] missionStatus = new int[5];
 
         private float collisionCooldown = 0f;
 
@@ -48,6 +49,17 @@ namespace TrafficTown2D.Level9
 
             FindDependencies();
             SubscribeEvents();
+
+            // Explicitly sync current mission to UI immediately on Start
+            if (missionController != null)
+            {
+                RoundaboutMissionData current = missionController.CurrentMission;
+                if (current != null)
+                {
+                    OnMissionStarted(current);
+                }
+            }
+
             UpdateUI();
         }
 
@@ -183,12 +195,76 @@ namespace TrafficTown2D.Level9
         private void OnCarCollided(Collision2D col)
         {
             if (collisionCooldown > 0f) return;
+
+            if (col != null && col.collider != null)
+            {
+                if (col.collider.isTrigger) return;
+
+                if (col.collider.name.Contains("Oncoming"))
+                {
+                    RecordMistake(50, "HEAD-ON COLLISION! Stay in your lane on connecting roads.");
+                    TriggerFail("Mission Failed!\n\nHead-on collision with oncoming traffic! Always stay on your side of the road and do not cross into oncoming traffic.");
+                    return;
+                }
+
+                // Ignore if an AI traffic car rear-ended the player from behind
+                RoundaboutTrafficVehicle aiCar = col.collider.GetComponent<RoundaboutTrafficVehicle>() ?? col.gameObject.GetComponent<RoundaboutTrafficVehicle>();
+                if (aiCar != null && playerCar != null)
+                {
+                    Vector2 toOther = (Vector2)(col.transform.position - playerCar.transform.position).normalized;
+                    float forwardDot = Vector2.Dot(playerCar.transform.up, toOther);
+                    if (forwardDot < -0.1f)
+                    {
+                        // Player was rear-ended by AI; do not penalize player
+                        return;
+                    }
+                }
+            }
+
             collisionCooldown = 2.0f;
 
             RecordMistake(20, "COLLISION! Watch road curbs and surrounding vehicles.");
 
             Level9CameraFollow camFollow = FindAnyObjectByType<Level9CameraFollow>();
             if (camFollow != null) camFollow.TriggerShake(0.3f, 0.35f);
+        }
+
+        public void TriggerFail(string reason)
+        {
+            Time.timeScale = 0f;
+            int currentNum = missionController != null ? missionController.CurrentMissionNumber : 1;
+            if (currentNum >= 1 && currentNum <= 5)
+            {
+                missionStatus[currentNum - 1] = 2;
+                uiController?.SetMissionGoalStatus(2);
+            }
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetState(GameState.GameOver);
+            }
+            if (uiController != null)
+            {
+                uiController.ShowFailModal(reason, () => {
+                    Time.timeScale = 1f;
+                    SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
+                    if (sl != null) sl.LoadLevelByNumber(9);
+                    else UnityEngine.SceneManagement.SceneManager.LoadScene("Level9");
+                }, () => {
+                    Time.timeScale = 1f;
+                    SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
+                    if (sl != null) sl.LoadMainMenu();
+                    else UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+                });
+            }
+        }
+
+        public void MarkMissionSuccess(int index)
+        {
+            if (index >= 0 && index < 5)
+            {
+                missionStatus[index] = 1;
+                uiController?.SetMissionGoalStatus(1);
+            }
         }
 
         private void OnSafetyViolation(string message)
@@ -211,15 +287,21 @@ namespace TrafficTown2D.Level9
 
         private void OnMissionStarted(RoundaboutMissionData mission)
         {
+            int idx = Mathf.Clamp(mission.missionNumber - 1, 0, 4);
             if (uiController != null)
             {
-                uiController.UpdateMissionInfo(mission.missionNumber, missionController.TotalMissions, mission.title, mission.objective);
+                uiController.UpdateMissionInfo(mission.missionNumber, missionController.TotalMissions, mission.title, mission.objective, missionStatus[idx]);
                 uiController.ShowFeedback($"Mission {mission.missionNumber}: {mission.title}", false);
             }
         }
 
         private void OnMissionCompleted(int missionNum, string title)
         {
+            if (missionNum >= 1 && missionNum <= 5)
+            {
+                missionStatus[missionNum - 1] = 1;
+                uiController?.SetMissionGoalStatus(1);
+            }
             if (missionNum <= 3)
             {
                 RecordRoundaboutCleared(missionNum);
@@ -247,20 +329,41 @@ namespace TrafficTown2D.Level9
         public void TriggerLevelCompletion()
         {
             roundaboutsCleared = 3;
-            Time.timeScale = 1f;
+            Time.timeScale = 0f;
 
-            PlayerPrefs.SetInt("Level9_Completed", 1);
-            PlayerPrefs.SetInt("Level10_Unlocked", 1);
-            PlayerPrefs.Save();
-
-            if (GameManager.Instance != null)
+            int completedMissions = 0;
+            for (int i = 0; i < 5; i++)
             {
-                GameManager.Instance.SetState(GameState.LevelComplete);
+                if (missionStatus[i] == 1) completedMissions++;
+            }
+            int totalMissions = missionController != null ? missionController.TotalMissions : 5;
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedMissions >= requiredMissions && safetyPercentage >= 40;
+
+            if (canAdvance)
+            {
+                PlayerPrefs.SetInt("Level_9_Completed", 1);
+                PlayerPrefs.SetInt("Level9_Completed", 1);
+                PlayerPrefs.SetInt("Level10_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 9);
+                PlayerPrefs.Save();
+
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.LevelComplete);
+                }
+            }
+            else
+            {
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.GameOver);
+                }
             }
 
             if (uiController != null)
             {
-                uiController.ShowCompletionModal(currentScore, safetyPercentage, roundaboutsCleared, safeYieldsCount);
+                uiController.ShowCompletionModal(currentScore, safetyPercentage, roundaboutsCleared, safeYieldsCount, completedMissions, totalMissions);
             }
         }
         #endregion

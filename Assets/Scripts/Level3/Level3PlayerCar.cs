@@ -308,10 +308,10 @@ namespace TrafficTown2D.Level3
         private void OnCollisionEnter2D(Collision2D collision)
         {
             if (collisionCooldown > 0f) return;
-            collisionCooldown = 1.6f;
+            collisionCooldown = 0.8f;
 
-            // Reduce speed significantly upon collision
-            forwardSpeed *= 0.2f;
+            // Reduce speed moderately upon collision without stalling
+            forwardSpeed *= 0.65f;
 
             CarCollided?.Invoke(collision);
         }

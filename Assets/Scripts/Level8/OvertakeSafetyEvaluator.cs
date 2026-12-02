@@ -21,9 +21,18 @@ namespace TrafficTown2D.Level8
         Intersection
     }
 
+    public enum OvertakePhase
+    {
+        Following,            // Phase 1: Stay in right lane behind lead vehicle at safe distance
+        CanOvertake,          // Phase 2: Permitted dashed center line, oncoming car clear
+        OvertakingInLeftLane, // Phase 3: Signaled Left [Q], moved to left lane (x < -0.2f), passing vehicle, no shoulder passing
+        ReturningToRightLane  // Phase 4: Signaled Right [E], smoothly merge back into right lane (x > 0.4f) ahead of lead vehicle (+30 pts)
+    }
+
     /// <summary>
     /// Evaluates real-time road conditions, overtaking restrictions, following distance,
     /// oncoming traffic gaps, and safe lane return clearances for Level 8.
+    /// Manages the 4-phase overtaking state machine.
     /// </summary>
     public class OvertakeSafetyEvaluator : MonoBehaviour
     {
@@ -37,20 +46,20 @@ namespace TrafficTown2D.Level8
 
         [Header("Zone Boundaries (Y Coordinates)")]
         [SerializeField] private float zone1End = 55f;   // Permitted dashed line
-        [SerializeField] private float zone2End = 115f;  // Solid line prohibited
+        [SerializeField] private float zone2End = 115f;  // Solid line prohibited (initial 6s in M2)
         [SerializeField] private float zone3End = 180f;  // Blind bend & hill crest
         [SerializeField] private float zone4End = 235f;  // Pedestrian crossing & intersection
-        // Above zone4End is Zone 5 (Final Dynamic Zone, permitted dashed line)
 
         [Header("Safety Thresholds")]
         [SerializeField] private float minFollowingDistance = 3.2f;
         [SerializeField] private float minOncomingDistanceSafe = 34f;
         [SerializeField] private float minTimeToCloseSafe = 5.2f;
-        [SerializeField] private float minReturnClearance = 2.8f;
+        [SerializeField] private float minReturnClearance = 2.6f;
 
         // Dynamic State
         private OvertakeSafetyState currentState = OvertakeSafetyState.SafeToOvertake;
         private RoadZoneType currentZone = RoadZoneType.PermittedDashed;
+        private OvertakePhase currentPhase = OvertakePhase.Following;
         private string statusReason = "Road Clear — Permitted to Overtake";
         private float distanceToLead = 999f;
         private float distanceToOncoming = 999f;
@@ -58,21 +67,27 @@ namespace TrafficTown2D.Level8
         private bool wasInPassingLane = false;
         private bool wasFollowingTooClose = false;
         private float tailgatingTimer = 0f;
+        private float zoneTime = 0f;
+        private RoadZoneType lastZone = RoadZoneType.PermittedDashed;
+        private float shoulderViolationCooldown = 0f;
 
         // Public Accessors
         public OvertakeSafetyState CurrentState => currentState;
         public RoadZoneType CurrentZone => currentZone;
+        public OvertakePhase CurrentPhase => currentPhase;
         public string StatusReason => statusReason;
         public float DistanceToLead => distanceToLead;
         public float DistanceToOncoming => distanceToOncoming;
         public bool IsPlayerInPassingLane => playerCar != null && playerCar.transform.position.x < -0.2f;
-        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x > 0.4f;
+        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x >= -0.2f && playerCar.transform.position.x <= 2.8f;
+        public bool IsPlayerOnRightShoulder => playerCar != null && playerCar.transform.position.x > 2.8f;
         public bool IsFollowingDistanceSafe => distanceToLead >= minFollowingDistance || !IsPlayerInRightLane;
 
         // Events
         public event Action<OvertakeSafetyState, string> SafetyStateChanged;
         public event Action<string> UnsafeActionDetected;
         public event Action<string> SafeActionCompleted;
+        public event Action<OvertakePhase> PhaseChanged;
 
         public void BindPlayer(Level3PlayerCar car)
         {
@@ -87,6 +102,20 @@ namespace TrafficTown2D.Level8
         {
             currentLeadVehicle = lead;
             currentOncomingVehicle = oncoming;
+            ResetEvaluatorState();
+        }
+
+        public void ResetEvaluatorState()
+        {
+            zoneTime = 0f;
+            tailgatingTimer = 0f;
+            shoulderViolationCooldown = 0f;
+            wasInPassingLane = false;
+            wasFollowingTooClose = false;
+            currentPhase = OvertakePhase.Following;
+            distanceToLead = 999f;
+            distanceToOncoming = 999f;
+            closingSpeed = 0f;
         }
 
         private void Update()
@@ -99,28 +128,58 @@ namespace TrafficTown2D.Level8
                 if (playerCar == null) return;
             }
 
+            zoneTime += Time.deltaTime;
+            if (shoulderViolationCooldown > 0f) shoulderViolationCooldown -= Time.deltaTime;
+
             UpdateZone();
             UpdateDistanceCalculations();
             EvaluateSafetyConditions();
+            MonitorRightShoulderViolation();
             MonitorLaneTransitions();
             MonitorFollowingDistance();
+            UpdateStateMachinePhase();
         }
 
         private void UpdateZone()
         {
             float y = playerCar.transform.position.y;
-            RoadZoneType prevZone = currentZone;
+            RoadZoneType newZone = RoadZoneType.PermittedDashed;
 
             if (y < zone1End)
-                currentZone = RoadZoneType.PermittedDashed;
+            {
+                newZone = RoadZoneType.PermittedDashed;
+            }
             else if (y < zone2End)
-                currentZone = RoadZoneType.SolidLineProhibited;
+            {
+                // In Mission 2, give 6.5s in waiting zone before opening dashed passing zone
+                if (zoneTime < 6.5f && distanceToOncoming < 45f)
+                {
+                    newZone = RoadZoneType.SolidLineProhibited;
+                }
+                else
+                {
+                    newZone = RoadZoneType.PermittedDashed; // Open passing zone after tight oncoming car passes
+                }
+            }
             else if (y < zone3End)
-                currentZone = RoadZoneType.BlindBend;
+            {
+                newZone = RoadZoneType.BlindBend;
+            }
             else if (y < zone4End)
-                currentZone = RoadZoneType.PedestrianCrossing;
+            {
+                newZone = RoadZoneType.PedestrianCrossing;
+            }
             else
-                currentZone = RoadZoneType.PermittedDashed;
+            {
+                newZone = RoadZoneType.PermittedDashed;
+            }
+
+            if (newZone != lastZone)
+            {
+                lastZone = newZone;
+                zoneTime = 0f;
+            }
+            currentZone = newZone;
         }
 
         private void UpdateDistanceCalculations()
@@ -225,6 +284,60 @@ namespace TrafficTown2D.Level8
             }
         }
 
+        private void MonitorRightShoulderViolation()
+        {
+            // Strictly forbid passing on the right shoulder (x > 2.8f)
+            if (IsPlayerOnRightShoulder && shoulderViolationCooldown <= 0f)
+            {
+                shoulderViolationCooldown = 2.5f;
+                UnsafeActionDetected?.Invoke("ILLEGAL PASS! Never overtake on the right shoulder!");
+            }
+        }
+
+        private void UpdateStateMachinePhase()
+        {
+            OvertakePhase prevPhase = currentPhase;
+
+            switch (currentPhase)
+            {
+                case OvertakePhase.Following:
+                    if (IsPlayerInPassingLane)
+                    {
+                        currentPhase = OvertakePhase.OvertakingInLeftLane;
+                    }
+                    else if (currentState == OvertakeSafetyState.SafeToOvertake && IsPlayerInRightLane)
+                    {
+                        currentPhase = OvertakePhase.CanOvertake;
+                    }
+                    break;
+
+                case OvertakePhase.CanOvertake:
+                    if (IsPlayerInPassingLane)
+                    {
+                        currentPhase = OvertakePhase.OvertakingInLeftLane;
+                    }
+                    else if (currentState != OvertakeSafetyState.SafeToOvertake)
+                    {
+                        currentPhase = OvertakePhase.Following;
+                    }
+                    break;
+
+                case OvertakePhase.OvertakingInLeftLane:
+                    // Stay in left lane phase while x < -0.2f
+                    // Handled in MonitorLaneTransitions when merging back to right lane
+                    break;
+
+                case OvertakePhase.ReturningToRightLane:
+                    currentPhase = OvertakePhase.Following;
+                    break;
+            }
+
+            if (currentPhase != prevPhase)
+            {
+                PhaseChanged?.Invoke(currentPhase);
+            }
+        }
+
         private void MonitorLaneTransitions()
         {
             bool inPassing = IsPlayerInPassingLane;
@@ -234,12 +347,14 @@ namespace TrafficTown2D.Level8
             if (inPassing && !wasInPassingLane)
             {
                 wasInPassingLane = true;
+                currentPhase = OvertakePhase.OvertakingInLeftLane;
                 OnPlayerEnteredPassingLane();
             }
             // Transition: Passing Lane -> Right Lane (Returning from overtake)
             else if (inRight && wasInPassingLane)
             {
                 wasInPassingLane = false;
+                currentPhase = OvertakePhase.ReturningToRightLane;
                 OnPlayerReturnedToRightLane();
             }
         }
@@ -295,19 +410,28 @@ namespace TrafficTown2D.Level8
                 else
                 {
                     bool signaledRight = indicatorController != null && indicatorController.RightSignalActive;
+                    if (Level8OvertakeManager.Instance != null)
+                    {
+                        Level8OvertakeManager.Instance.AddScore(30, "Safe Overtake Completed! (+30)");
+                    }
+
                     if (signaledRight)
                     {
-                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Right with [E], and returned safely.");
+                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Right with [E], and returned safely. (+30)");
                     }
                     else
                     {
-                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Right with [E] when returning.)");
+                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Right with [E] when returning.) (+30)");
                     }
                 }
             }
             else
             {
-                SafeActionCompleted?.Invoke("Safe overtake completed! Returned safely to the driving lane.");
+                if (Level8OvertakeManager.Instance != null)
+                {
+                    Level8OvertakeManager.Instance.AddScore(30, "Safe Overtake Completed! (+30)");
+                }
+                SafeActionCompleted?.Invoke("Safe overtake completed! Returned safely to the driving lane. (+30)");
             }
         }
 

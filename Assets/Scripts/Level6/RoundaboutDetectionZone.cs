@@ -72,8 +72,11 @@ namespace TrafficTown2D.Level6
             previousPosFromCenter = currentPosFromCenter;
 
             // In top-down 2D (where +Z points out of screen), counter-clockwise motion produces positive deltaAngle.
-            // Clockwise rotation produces negative deltaAngle.
-            if (accumulatedRotation < -40f && !wrongWayFlagged)
+            // Check tangential heading direction as well so entry/exit flare adjustments never trigger false infractions.
+            float radialCrossForward = previousPosFromCenter.x * player.transform.up.y - previousPosFromCenter.y * player.transform.up.x;
+            bool movingClockwise = radialCrossForward < -0.35f && player.ForwardSpeed > 0.8f;
+
+            if (accumulatedRotation < -95f && movingClockwise && !wrongWayFlagged)
             {
                 wrongWayFlagged = true;
                 FeedbackTriggered?.Invoke(wrongWayWarning);

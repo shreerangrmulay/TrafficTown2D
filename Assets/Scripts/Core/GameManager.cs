@@ -17,6 +17,11 @@ namespace TrafficTown2D.Core
     {
         public static GameManager Instance { get; private set; }
 
+        /// <summary>
+        /// Development setting: When true, all 10 levels are accessible regardless of progression.
+        /// </summary>
+        public static bool UnlockAllLevelsForTesting { get; set; } = true;
+
         [SerializeField] private GameState startingState = GameState.MainMenu;
 
         public GameState CurrentState { get; private set; }

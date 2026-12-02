@@ -13,13 +13,14 @@ namespace TrafficTown2D.Level9
     public class RoundaboutTrafficVehicle : MonoBehaviour
     {
         [Header("Movement Settings")]
-        [SerializeField] private float cruiseSpeed = 4.2f;
-        [SerializeField] private float turnSpeed = 160f;
-        [SerializeField] private float safeFollowDistance = 4.5f;
+        [SerializeField] private float cruiseSpeed = 6.2f;
+        [SerializeField] private float turnSpeed = 240f;
+        [SerializeField] private float safeFollowDistance = 3.8f;
 
         [Header("Path Following")]
         [SerializeField] private List<Vector2> waypoints = new List<Vector2>();
         [SerializeField] private bool loopPath = true;
+        [SerializeField] private bool teleportOnLoop = false;
         [SerializeField] private int currentWaypointIndex = 0;
 
         [Header("Obstacle & Yielding")]
@@ -30,14 +31,29 @@ namespace TrafficTown2D.Level9
         private float currentSpeed;
         private SpriteRenderer spriteRenderer;
 
+        private static readonly List<RoundaboutTrafficVehicle> activeTraffic = new List<RoundaboutTrafficVehicle>();
+        private static Level3.Level3PlayerCar cachedPlayerCar;
+
         public float CurrentSpeed => currentSpeed;
         public bool IsStopped => isStopped;
         public Vector2 ForwardVector => transform.up;
 
-        public void SetupPath(IEnumerable<Vector2> points, bool loop, float speed = 4.2f)
+        private void OnEnable()
+        {
+            if (!activeTraffic.Contains(this))
+                activeTraffic.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            activeTraffic.Remove(this);
+        }
+
+        public void SetupPath(IEnumerable<Vector2> points, bool loop, float speed = 4.2f, bool teleport = false)
         {
             waypoints = new List<Vector2>(points);
             loopPath = loop;
+            teleportOnLoop = teleport;
             cruiseSpeed = speed;
             currentWaypointIndex = 0;
             if (waypoints.Count > 0)
@@ -67,9 +83,10 @@ namespace TrafficTown2D.Level9
             // 1. Detect obstacles ahead (player car, other traffic, pedestrians)
             bool obstacleAhead = CheckObstacleAhead();
 
-            // Smooth speed adjustment
+            // Quick braking when obstacle detected, smooth acceleration when clear
             float targetSpeed = obstacleAhead ? 0f : cruiseSpeed;
-            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, (obstacleAhead ? 12f : 4f) * Time.deltaTime);
+            float accelDecel = obstacleAhead ? 25f : 9f;
+            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, accelDecel * Time.deltaTime);
             isStopped = currentSpeed < 0.1f;
 
             // 2. Waypoint traversal
@@ -85,6 +102,11 @@ namespace TrafficTown2D.Level9
                     if (loopPath)
                     {
                         currentWaypointIndex = 0;
+                        if (teleportOnLoop && waypoints.Count > 0)
+                        {
+                            transform.position = waypoints[0];
+                            currentPos = waypoints[0];
+                        }
                     }
                     else
                     {
@@ -121,17 +143,69 @@ namespace TrafficTown2D.Level9
 
         private bool CheckObstacleAhead()
         {
-            Vector2 origin = (Vector2)transform.position + (Vector2)transform.up * 1.2f;
-            Vector2 dir = transform.up;
+            Vector2 currentPos = transform.position;
+            Vector2 forwardDir = transform.up;
 
-            RaycastHit2D[] hits = Physics2D.CircleCastAll(origin, 0.65f, dir, safeFollowDistance, obstacleLayers);
+            // 1. Curve-aware proximity check to Player Car
+            if (cachedPlayerCar == null)
+            {
+                cachedPlayerCar = UnityEngine.Object.FindAnyObjectByType<Level3.Level3PlayerCar>();
+            }
+
+            if (cachedPlayerCar != null)
+            {
+                Vector2 toPlayer = (Vector2)cachedPlayerCar.transform.position - currentPos;
+                float distToPlayer = toPlayer.magnitude;
+                if (distToPlayer < 5.5f)
+                {
+                    float forwardDot = Vector2.Dot(forwardDir, toPlayer / Mathf.Max(0.001f, distToPlayer));
+                    // If player is ahead in the forward sector (curve-tolerant)
+                    if (forwardDot > 0.35f)
+                    {
+                        if (distToPlayer < 2.2f)
+                        {
+                            currentSpeed = 0f;
+                            isStopped = true;
+                            return true;
+                        }
+                        return true;
+                    }
+                }
+            }
+
+            // 2. Curve-aware proximity check to other AI Traffic
+            for (int i = 0; i < activeTraffic.Count; i++)
+            {
+                var other = activeTraffic[i];
+                if (other == null || other == this) continue;
+
+                Vector2 toOther = (Vector2)other.transform.position - currentPos;
+                float distToOther = toOther.magnitude;
+                if (distToOther < 4.8f)
+                {
+                    float forwardDot = Vector2.Dot(forwardDir, toOther / Mathf.Max(0.001f, distToOther));
+                    if (forwardDot > 0.45f)
+                    {
+                        if (distToOther < 2.0f)
+                        {
+                            currentSpeed = 0f;
+                            isStopped = true;
+                            return true;
+                        }
+                        return true;
+                    }
+                }
+            }
+
+            // 3. Forward CircleCast for obstacles directly ahead
+            Vector2 origin = currentPos + forwardDir * 1.2f;
+            RaycastHit2D[] hits = Physics2D.CircleCastAll(origin, 0.75f, forwardDir, safeFollowDistance, obstacleLayers);
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider2D col = hits[i].collider;
                 if (col == null || col.gameObject == gameObject) continue;
 
-                // Ignore island colliders, curbs, or non-vehicle scenery
-                if (col.name.Contains("Island") || col.name.Contains("Roundabout") || col.name.Contains("Road"))
+                if (col.name.Contains("Island") || col.name.Contains("Roundabout") || col.name.Contains("Road") || col.name.Contains("Curb"))
                 {
                     continue;
                 }
@@ -143,7 +217,6 @@ namespace TrafficTown2D.Level9
                     continue;
                 }
 
-                // Check if obstacle is player car or another traffic vehicle
                 if (col.CompareTag("Player") ||
                     col.GetComponent<Level3.Level3PlayerCar>() != null ||
                     col.GetComponent<RoundaboutTrafficVehicle>() != null)
@@ -152,11 +225,11 @@ namespace TrafficTown2D.Level9
                 }
             }
 
-            // Also check for nearby crossing pedestrians within close radius
-            Collider2D[] nearby = Physics2D.OverlapCircleAll(origin, 2.5f);
+            // 4. Nearby crossing pedestrians within close radius
+            Collider2D[] nearby = Physics2D.OverlapCircleAll(origin, 3.0f);
             foreach (var col in nearby)
             {
-                if (col.gameObject == gameObject) continue;
+                if (col == null || col.gameObject == gameObject) continue;
                 RoundaboutPedestrian ped = col.GetComponent<RoundaboutPedestrian>();
                 if (ped != null && ped.IsCrossing)
                 {
@@ -169,13 +242,8 @@ namespace TrafficTown2D.Level9
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            if (collision.gameObject.CompareTag("Player") || collision.gameObject.GetComponent<Level3.Level3PlayerCar>() != null)
-            {
-                if (Level9RoundaboutManager.Instance != null)
-                {
-                    Level9RoundaboutManager.Instance.RecordCollisionWithCar();
-                }
-            }
+            // Collisions involving the player are handled centrally by Level9RoundaboutManager
+            // to correctly verify collision direction and prevent penalizing the player when rear-ended.
         }
     }
 }

@@ -27,6 +27,9 @@ namespace TrafficTown2D.UI
 
         private Coroutine completionRoutine;
         private bool isLevel2;
+        private bool isLevel10;
+        private int level10Checkpoints;
+        private bool level10Completed;
         private bool stoppedAtStopSign;
         private bool checkedBothDirections;
         private bool crossedSafely;
@@ -36,6 +39,7 @@ namespace TrafficTown2D.UI
 
         private void Awake()
         {
+            StickerHUDHelper.HideLegacyHUD(transform);
             RemoveStaleMissionCard();
             HideCompletion();
         }
@@ -59,15 +63,19 @@ namespace TrafficTown2D.UI
 
         private void Start()
         {
+            StickerHUDHelper.HideLegacyHUD(transform);
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             isLevel2 = sceneName == SceneLoader.SecondLevelSceneName;
             bool isLevel3 = sceneName == SceneLoader.ThirdLevelSceneName;
+            isLevel10 = sceneName == "Level10";
 
             LevelIntroController intro = FindAnyObjectByType<LevelIntroController>(FindObjectsInactive.Include);
             if (intro == null || !intro.IsShowing)
             {
                 GameManager.Instance?.SetState(GameState.Playing);
             }
+
+            EnsureStickerHUD();
 
             if (objectiveText != null)
             {
@@ -78,7 +86,6 @@ namespace TrafficTown2D.UI
                 }
                 else if (isLevel3)
                 {
-                    // Level 3 mission text is configured by Level 3 setup; do not overwrite with Level 1 objectives
                 }
                 else
                 {
@@ -112,7 +119,7 @@ namespace TrafficTown2D.UI
             }
 
             HideCompletion();
-            UpdateScore(scoreManager != null ? scoreManager.CurrentScore : 0);
+            UpdateScore(scoreManager != null ? scoreManager.CurrentScore : 100);
         }
 
         private void OnDisable()
@@ -120,93 +127,319 @@ namespace TrafficTown2D.UI
             if (scoreManager != null) scoreManager.ScoreChanged -= UpdateScore;
         }
 
+        private GameObject pauseModalInstance;
+
+        public void EnsureStickerHUD()
+        {
+            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (sceneName == SceneLoader.ThirdLevelSceneName) return;
+
+            StickerHUDHelper.HideLegacyHUD(transform);
+
+            if (completionPanel != null) completionPanel.SetActive(false);
+
+            if (isLevel2)
+            {
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    "LEVEL 2",
+                    "Smart Crossing",
+                    new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" },
+                    new bool[] { stoppedAtStopSign, checkedBothDirections, crossedSafely }
+                );
+            }
+            else if (isLevel10)
+            {
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    "LEVEL 10",
+                    "The Ultimate Commute",
+                    new string[] { "Respect pedestrian crossings", "Watch your speed", "Yield to traffic", "Reach destination safely" },
+                    new bool[] { level10Checkpoints >= 1, level10Checkpoints >= 2, level10Checkpoints >= 3, level10Completed }
+                );
+            }
+            else
+            {
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    "LEVEL 1",
+                    "Safe Crossing",
+                    new string[] { "Use the crosswalk", "Wait for WALK", "Reach the sidewalk" },
+                    new bool[] { enteredCrosswalk, waitedForWalk, reachedDestination }
+                );
+            }
+
+            int currentScore = scoreManager != null ? scoreManager.CurrentScore : 100;
+            float safety = scoreManager != null ? Mathf.Clamp01(1f - (scoreManager.Mistakes * 0.25f)) : 1f;
+            StickerHUDHelper.EnsureScoreAndMeterCard(transform, currentScore, safety);
+
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
+
+            if (isLevel10)
+            {
+                StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+                {
+                    ("W / S", "Drive"),
+                    ("A / D", "Steer"),
+                    ("SPACE", "Brake")
+                });
+            }
+            else
+            {
+                StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+                {
+                    ("← / →", "Move"),
+                    ("SPACE", "Cross")
+                });
+            }
+
+            LevelIntroController.Ensure(transform);
+        }
+
+        public void TogglePause()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+
+        public void PauseGame()
+        {
+            Time.timeScale = 0f;
+            GameManager.Instance?.SetState(GameState.Paused);
+
+            if (pauseModalInstance == null)
+            {
+                pauseModalInstance = StickerHUDHelper.CreatePauseModal(
+                    transform.parent ?? transform,
+                    ResumeGame,
+                    RestartCurrentLevel,
+                    BackToMenu
+                );
+            }
+            pauseModalInstance.SetActive(true);
+            pauseModalInstance.transform.SetAsLastSibling();
+        }
+
+        public void ResumeGame()
+        {
+            Time.timeScale = 1f;
+            GameManager.Instance?.SetState(GameState.Playing);
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+        }
+
         public void ShowCompletion()
         {
+            if (completionRoutine != null) StopCoroutine(completionRoutine);
+            if (completionPanel != null) completionPanel.SetActive(false);
+
+            // Completely dismiss and deactivate any LevelIntroController so modals never stack visibly behind each other
+            LevelIntroController[] intros = Object.FindObjectsByType<LevelIntroController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < intros.Length; i++)
+            {
+                if (intros[i] != null)
+                {
+                    intros[i].hasDismissed = true;
+                    intros[i].gameObject.SetActive(false);
+                }
+            }
+
+            // Clear EventSystem selection and disable navigation on all buttons
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+            Button[] allButtons = Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allButtons.Length; i++)
+            {
+                if (allButtons[i] != null)
+                {
+                    Navigation nav = allButtons[i].navigation;
+                    nav.mode = Navigation.Mode.None;
+                    allButtons[i].navigation = nav;
+                }
+            }
+
+            int finalScore = scoreManager != null ? scoreManager.CurrentScore : 100;
+            int starCount = 3;
             if (scoreManager != null)
             {
-                if (finalScoreText != null) finalScoreText.text = scoreManager.CurrentScore.ToString();
-                if (safeActionsText != null) safeActionsText.text = scoreManager.SafeActions.ToString();
-                if (mistakesText != null) mistakesText.text = scoreManager.Mistakes.ToString();
-
-                int starCount = scoreManager.Mistakes == 0 ? 5 : scoreManager.Mistakes < 3 ? 4 : 3;
-                if (ratingStarsText != null) ratingStarsText.text = starCount + "/5";
-                if (ratingText != null) ratingText.text = starCount == 5 ? "Excellent!" : "Great effort!";
+                starCount = scoreManager.Mistakes == 0 ? 3 : scoreManager.Mistakes < 3 ? 2 : 1;
             }
 
-            if (completionPanel == null) return;
-
-            if (nextButton != null)
+            int completedMissions = 3;
+            int totalMissions = 3;
+            if (isLevel2)
             {
-                nextButton.gameObject.SetActive(true);
-                nextButton.interactable = true;
+                completedMissions = (stoppedAtStopSign ? 1 : 0) + (checkedBothDirections ? 1 : 0) + (crossedSafely ? 1 : 0);
+                totalMissions = 3;
+                int[] endStatuses = new int[] { stoppedAtStopSign ? 1 : 2, checkedBothDirections ? 1 : 2, crossedSafely ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 2", "Smart Crossing", new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" }, endStatuses);
             }
-
-            if (retryButton != null)
+            else if (isLevel10)
             {
-                retryButton.gameObject.SetActive(true);
-                retryButton.interactable = true;
+                completedMissions = (this.level10Checkpoints >= 1 ? 1 : 0) + (this.level10Checkpoints >= 2 ? 1 : 0) + (this.level10Checkpoints >= 3 ? 1 : 0) + (this.level10Completed ? 1 : 0);
+                totalMissions = 4;
+                int[] endStatuses = new int[] { this.level10Checkpoints >= 1 ? 1 : 2, this.level10Checkpoints >= 2 ? 1 : 2, this.level10Checkpoints >= 3 ? 1 : 2, this.level10Completed ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 10", "The Ultimate Commute", new string[] { "Respect pedestrian crossings", "Watch your speed", "Yield to traffic", "Reach destination safely" }, endStatuses);
+            }
+            else
+            {
+                completedMissions = (this.enteredCrosswalk ? 1 : 0) + (this.waitedForWalk ? 1 : 0) + (this.reachedDestination ? 1 : 0);
+                totalMissions = 3;
+                int[] endStatuses = new int[] { this.enteredCrosswalk ? 1 : 2, this.waitedForWalk ? 1 : 2, this.reachedDestination ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 1", "Safe Crossing", new string[] { "Use the crosswalk", "Wait for WALK", "Reach the sidewalk" }, endStatuses);
             }
 
-            completionPanel.SetActive(true);
-            completionPanel.transform.SetAsLastSibling();
-            if (completionRoutine != null) StopCoroutine(completionRoutine);
-            completionRoutine = StartCoroutine(AnimateCompletion());
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedMissions >= requiredMissions;
+
+            int currentLevel = SceneLoader.GetCurrentLevelNumber();
+            if (currentLevel <= 0)
+            {
+                string sName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                var match = System.Text.RegularExpressions.Regex.Match(sName, @"\d+");
+                if (match.Success && int.TryParse(match.Value, out int parsed)) currentLevel = parsed;
+            }
+
+            if (canAdvance && currentLevel > 0)
+            {
+                if (starCount > PlayerPrefs.GetInt($"Level_{currentLevel}_Stars", 0)) PlayerPrefs.SetInt($"Level_{currentLevel}_Stars", starCount);
+                if (finalScore > PlayerPrefs.GetInt($"Level_{currentLevel}_Score", 0)) PlayerPrefs.SetInt($"Level_{currentLevel}_Score", finalScore);
+                PlayerPrefs.SetInt($"Level_{currentLevel}_Completed", 1);
+                PlayerPrefs.SetInt($"Level{currentLevel}_Completed", 1);
+                PlayerPrefs.SetInt($"Level{currentLevel + 1}_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", currentLevel);
+                PlayerPrefs.Save();
+            }
+
+            Time.timeScale = 0f;
+
+            GameObject winModal = StickerHUDHelper.CreateWinModal(
+                transform.parent ?? transform,
+                finalScore,
+                starCount,
+                completedMissions,
+                totalMissions,
+                LoadNextOrReplay,
+                RestartCurrentLevel,
+                BackToMenu
+            );
+            winModal.SetActive(true);
+            winModal.transform.SetAsLastSibling();
         }
 
         public void ShowFailure(string instructions)
         {
-            if (completionPanel == null || completionCard == null) return;
+            if (completionRoutine != null) StopCoroutine(completionRoutine);
+            if (completionPanel != null) completionPanel.SetActive(false);
 
-            UpdateFailureCard(instructions);
-
-            if (backButton != null)
+            // Completely dismiss and deactivate any LevelIntroController so modals never stack visibly behind each other
+            LevelIntroController[] intros = Object.FindObjectsByType<LevelIntroController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < intros.Length; i++)
             {
-                backButton.onClick = new Button.ButtonClickedEvent();
-                backButton.onClick.AddListener(RestartCurrentLevel);
-                SetButtonLabel(backButton, "RESTART LEVEL");
-                RectTransform restartRect = backButton.GetComponent<RectTransform>();
-                if (restartRect != null) restartRect.anchoredPosition = new Vector2(0f, -164f);
+                if (intros[i] != null)
+                {
+                    intros[i].hasDismissed = true;
+                    intros[i].gameObject.SetActive(false);
+                }
             }
 
-            if (nextButton != null) nextButton.gameObject.SetActive(false);
-            if (retryButton != null) retryButton.gameObject.SetActive(false);
+            // Clear EventSystem selection and disable navigation on all buttons
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+            Button[] allButtons = Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allButtons.Length; i++)
+            {
+                if (allButtons[i] != null)
+                {
+                    Navigation nav = allButtons[i].navigation;
+                    nav.mode = Navigation.Mode.None;
+                    allButtons[i].navigation = nav;
+                }
+            }
 
-            completionPanel.SetActive(true);
-            completionPanel.transform.SetAsLastSibling();
-            if (completionRoutine != null) StopCoroutine(completionRoutine);
-            completionRoutine = StartCoroutine(AnimateCompletion());
+            GameObject failModal = StickerHUDHelper.CreateFailModal(
+                transform.parent ?? transform,
+                instructions,
+                RestartCurrentLevel,
+                BackToMenu
+            );
+            failModal.SetActive(true);
+            failModal.transform.SetAsLastSibling();
         }
 
         public void UpdateLevel2Objectives(bool stopped, bool lookedBothWays, bool crossed)
         {
-            if (!isLevel2 || objectiveText == null) return;
+            if (!isLevel2) return;
 
             stoppedAtStopSign = stoppedAtStopSign || stopped;
             checkedBothDirections = checkedBothDirections || lookedBothWays;
             crossedSafely = crossedSafely || crossed;
 
-            objectiveText.text =
-                "Smart Crossing\n" +
-                FormatObjective(stoppedAtStopSign, "Stop at STOP sign") + "\n" +
-                FormatObjective(checkedBothDirections, "Look both ways") + "\n" +
-                FormatObjective(crossedSafely, "Cross safely");
+            if (objectiveText != null)
+            {
+                objectiveText.text = "Smart Crossing\n" +
+                    FormatObjective(stoppedAtStopSign, "Stop at STOP sign") + "\n" +
+                    FormatObjective(checkedBothDirections, "Look both ways") + "\n" +
+                    FormatObjective(crossedSafely, "Cross safely");
+            }
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 2",
+                "Smart Crossing",
+                new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" },
+                new bool[] { stoppedAtStopSign, checkedBothDirections, crossedSafely }
+            );
+        }
+
+        public void UpdateLevel10Objectives(int checkpointsReached, bool destinationReached)
+        {
+            if (!isLevel10) return;
+            this.level10Checkpoints = Mathf.Max(this.level10Checkpoints, checkpointsReached);
+            this.level10Completed = this.level10Completed || destinationReached;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 10",
+                "The Ultimate Commute",
+                new string[] { "Respect pedestrian crossings", "Watch your speed", "Yield to traffic", "Reach destination safely" },
+                new bool[] { this.level10Checkpoints >= 1, this.level10Checkpoints >= 2, this.level10Checkpoints >= 3, this.level10Completed }
+            );
         }
 
         public void UpdateLevel1Objectives(bool enteredCrosswalk, bool waitedForWalk, bool reachedDestination)
         {
-            if (isLevel2 || objectiveText == null) return;
+            if (isLevel2 || isLevel10) return;
 
             this.enteredCrosswalk = this.enteredCrosswalk || enteredCrosswalk;
             this.waitedForWalk = this.waitedForWalk || waitedForWalk;
             this.reachedDestination = this.reachedDestination || reachedDestination;
 
-            objectiveText.text =
-                "Safe Crossing\n" +
-                FormatObjective(this.enteredCrosswalk, "Use the crosswalk") + "\n" +
-                FormatObjective(this.waitedForWalk, "Wait for WALK") + "\n" +
-                FormatObjective(this.reachedDestination, "Reach the sidewalk");
-        }
+            if (objectiveText != null)
+            {
+                objectiveText.text = "Safe Crossing\n" +
+                    FormatObjective(this.enteredCrosswalk, "Use the crosswalk") + "\n" +
+                    FormatObjective(this.waitedForWalk, "Wait for WALK") + "\n" +
+                    FormatObjective(this.reachedDestination, "Reach the sidewalk");
+            }
 
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 1",
+                "Safe Crossing",
+                new string[] { "Use the crosswalk", "Wait for WALK", "Reach the sidewalk" },
+                new bool[] { this.enteredCrosswalk, this.waitedForWalk, this.reachedDestination }
+            );
+        }
         public void BackToMenu()
         {
             Time.timeScale = 1f;
@@ -230,8 +463,15 @@ namespace TrafficTown2D.UI
             Time.timeScale = 1f;
 
             int currentLevel = SceneLoader.GetCurrentLevelNumber();
+            if (currentLevel <= 0)
+            {
+                string sName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                var match = System.Text.RegularExpressions.Regex.Match(sName, @"\d+");
+                if (match.Success && int.TryParse(match.Value, out int parsed)) currentLevel = parsed;
+                else currentLevel = 1;
+            }
 
-            // Last level: replay
+            // Last level: replay or menu
             if (currentLevel >= SceneLoader.TotalLevelCount)
             {
                 if (sceneLoader != null) { sceneLoader.ReloadCurrentLevel(); return; }
@@ -245,16 +485,34 @@ namespace TrafficTown2D.UI
             if (sceneLoader != null) { sceneLoader.LoadLevelByNumber(nextLevel); return; }
             if (SceneLoader.Instance != null) { SceneLoader.Instance.LoadLevelByNumber(nextLevel); return; }
 
-            string nextSceneName = SceneLoader.GetLevelSceneName(nextLevel);
-            if (nextSceneName != null)
+            string nextSceneName = SceneLoader.GetLevelSceneName(nextLevel) ?? $"Level{nextLevel}";
+            if (UnityEngine.Application.CanStreamedLevelBeLoaded(nextSceneName))
             {
                 UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
+            }
+            else
+            {
+                Debug.LogWarning($"[LevelUIController] Next level scene '{nextSceneName}' cannot be loaded. Loading MainMenu.");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
             }
         }
 
         public void RestartCurrentLevel()
         {
             Time.timeScale = 1f;
+
+            // Cleanly reset scores, mission checkboxes, and banners
+            if (scoreManager != null) scoreManager.ResetScore(100);
+            stoppedAtStopSign = false;
+            checkedBothDirections = false;
+            crossedSafely = false;
+            enteredCrosswalk = false;
+            waitedForWalk = false;
+            reachedDestination = false;
+
+            FeedbackController fb = Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
+            if (fb != null) fb.Clear();
+
             if (sceneLoader != null)
             {
                 sceneLoader.ReloadCurrentLevel();
@@ -273,6 +531,8 @@ namespace TrafficTown2D.UI
         private void UpdateScore(int score)
         {
             if (scoreText != null) scoreText.text = score.ToString();
+            float safety = scoreManager != null ? Mathf.Clamp01(1f - (scoreManager.Mistakes * 0.25f)) : 1f;
+            StickerHUDHelper.EnsureScoreAndMeterCard(transform, score, safety);
         }
 
         private void PrepareLevel2MissionCard()
@@ -283,8 +543,8 @@ namespace TrafficTown2D.UI
             {
                 missionCard.anchorMin = new Vector2(0f, 1f);
                 missionCard.anchorMax = new Vector2(0f, 1f);
-                missionCard.anchoredPosition = new Vector2(180f, -78f);
-                missionCard.sizeDelta = new Vector2(320f, 128f);
+                missionCard.anchoredPosition = new Vector2(25f, -25f);
+                missionCard.sizeDelta = new Vector2(320f, 145f);
             }
 
             if (objectiveRect != null)
@@ -306,7 +566,8 @@ namespace TrafficTown2D.UI
             RectTransform missionCard = objectiveText.transform.parent as RectTransform;
             if (missionCard != null)
             {
-                missionCard.sizeDelta = new Vector2(360f, 132f);
+                missionCard.anchoredPosition = new Vector2(25f, -25f);
+                missionCard.sizeDelta = new Vector2(320f, 145f);
             }
 
             if (objectiveRect != null)
@@ -618,6 +879,7 @@ namespace TrafficTown2D.UI
 
         private void AnimateTo(float scale, Color color)
         {
+            if (!gameObject.activeInHierarchy) return;
             if (animationRoutine != null) StopCoroutine(animationRoutine);
             animationRoutine = StartCoroutine(Animate(scale, color));
         }

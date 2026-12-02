@@ -28,6 +28,13 @@ namespace TrafficTown2D.Level8
         private const string SignPostBasePath = "Assets/Sprites/Environment/SignPostBase.png";
         private const string RoundedPanelPath = "Assets/UI/RoundedPanel.png";
 
+        private const string ChildBoyTopDownPath = "Assets/Sprites/Characters/ChildBoyTopDown.png";
+        private const string ChildGirlTopDownPath = "Assets/Sprites/Characters/ChildGirlTopDown.png";
+        private const string AdultPedestrianTopDownPath = "Assets/Sprites/Characters/AdultPedestrianDarkTopDown.png";
+        private const string CrossingGuardTopDownPath = "Assets/Sprites/Characters/CrossingGuardTopDown.png";
+        private static int lastBootstrapFrame = -1;
+        private static SceneHandle lastBootstrapSceneHandle;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnSceneLoaded()
         {
@@ -45,6 +52,14 @@ namespace TrafficTown2D.Level8
 
         public static void EnsureLevel8Scene()
         {
+            Scene activeScene = SceneManager.GetActiveScene();
+            if (Application.isPlaying && lastBootstrapFrame == Time.frameCount && lastBootstrapSceneHandle == activeScene.handle)
+            {
+                return;
+            }
+            lastBootstrapFrame = Time.frameCount;
+            lastBootstrapSceneHandle = activeScene.handle;
+
             Camera cam = EnsureCamera();
             EnsureGlobalLight();
             EnsureEventSystem();
@@ -58,10 +73,18 @@ namespace TrafficTown2D.Level8
 
             // 1. Environment & Route Construction
             GameObject env = FindOrCreate("Environment");
-            Transform existingRoad = env.transform.Find("RoadCorridor");
-            if (existingRoad == null)
+            if (env.transform.Find("Level8_Scenery_v2") == null || env.transform.Find("CrossingPedestrian_5") == null)
             {
+                for (int i = env.transform.childCount - 1; i >= 0; i--)
+                {
+                    Transform ch = env.transform.GetChild(i);
+                    if (ch.name != "PlayerCar")
+                    {
+                        UnityEngine.Object.DestroyImmediate(ch.gameObject);
+                    }
+                }
                 BuildCompleteRoadEnvironment(env.transform);
+                FindOrCreateChild(env.transform, "Level8_Scenery_v2");
             }
 
             // 2. Player Car
@@ -164,18 +187,46 @@ namespace TrafficTown2D.Level8
             // 2. Main Asphalt Road (Width: 6.6, Length: 350, covers Y = -20 to Y = 330)
             GameObject road = CreateSprite(env, "RoadCorridor", new Vector3(0f, 150f, 0f), new Vector3(6.6f, 350f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -10, square);
 
-            // 3. Sidewalks
-            CreateSprite(env, "LeftSidewalk", new Vector3(-4.5f, 150f, 0f), new Vector3(2.4f, 350f, 1f), new Color(0.68f, 0.70f, 0.74f, 1f), -12, square);
-            CreateSprite(env, "RightSidewalk", new Vector3(4.5f, 150f, 0f), new Vector3(2.4f, 350f, 1f), new Color(0.68f, 0.70f, 0.74f, 1f), -12, square);
+            // 3. Sidewalks with paved tile lines (clear across cross-street Y = 201.9..208.1)
+            Color sidewalkCol = new Color(0.68f, 0.71f, 0.72f, 1f);
+            Color tileLineCol = new Color(0.78f, 0.81f, 0.80f, 1f);
+            Color curbCol = new Color(0.88f, 0.90f, 0.92f, 1f);
 
-            // 4. Curbs & Physical Road Boundaries
-            GameObject leftCurb = CreateSprite(env, "LeftCurb", new Vector3(-3.3f, 150f, 0f), new Vector3(0.18f, 350f, 1f), new Color(0.88f, 0.90f, 0.92f, 1f), -9, square);
-            BoxCollider2D lCol = leftCurb.AddComponent<BoxCollider2D>();
-            lCol.size = new Vector2(0.35f, 350f);
+            CreateSprite(env, "LeftSidewalk_S", new Vector3(-4.6f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "LeftSidewalk_N", new Vector3(-4.6f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "RightSidewalk_S", new Vector3(4.6f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "RightSidewalk_N", new Vector3(4.6f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
 
-            GameObject rightCurb = CreateSprite(env, "RightCurb", new Vector3(3.3f, 150f, 0f), new Vector3(0.18f, 350f, 1f), new Color(0.88f, 0.90f, 0.92f, 1f), -9, square);
-            BoxCollider2D rCol = rightCurb.AddComponent<BoxCollider2D>();
-            rCol.size = new Vector2(0.35f, 350f);
+            // Sidewalk paver seams
+            GameObject sidewalkDetails = FindOrCreateChild(env, "SidewalkTiles");
+            for (float y = -18f; y <= 326f; y += 4.0f)
+            {
+                if (y >= 201.5f && y <= 208.5f) continue;
+                CreateSprite(sidewalkDetails.transform, $"TileL_{y:F0}", new Vector3(-4.6f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
+                CreateSprite(sidewalkDetails.transform, $"TileR_{y:F0}", new Vector3(4.6f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
+            }
+
+            // 4. Split Curbs cleanly around the intersection at Y = 205 (no grey lines slicing across CrossStreet)
+            void AddCurbWall(string name, Vector3 pos, Vector2 size, bool visible = true)
+            {
+                GameObject cObj = visible
+                    ? CreateSprite(env, name, pos, new Vector3(size.x, size.y, 1f), curbCol, -9, square)
+                    : FindOrCreateChild(env, name);
+                if (!visible) cObj.transform.position = pos;
+                BoxCollider2D col = GetOrAdd<BoxCollider2D>(cObj);
+                col.size = visible ? Vector2.one : size;
+            }
+
+            AddCurbWall("LeftCurb_S", new Vector3(-3.3f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
+            AddCurbWall("LeftCurb_N", new Vector3(-3.3f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
+            AddCurbWall("RightCurb_S", new Vector3(3.3f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
+            AddCurbWall("RightCurb_N", new Vector3(3.3f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
+            AddCurbWall("CrossMouthCol_L", new Vector3(-3.4f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
+            AddCurbWall("CrossMouthCol_R", new Vector3(3.4f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
+            AddCurbWall("CrossCurb_SW", new Vector3(-10.15f, 201.9f, 0f), new Vector2(13.7f, 0.18f));
+            AddCurbWall("CrossCurb_SE", new Vector3(10.15f, 201.9f, 0f), new Vector2(13.7f, 0.18f));
+            AddCurbWall("CrossCurb_NW", new Vector3(-10.15f, 208.1f, 0f), new Vector2(13.7f, 0.18f));
+            AddCurbWall("CrossCurb_NE", new Vector3(10.15f, 208.1f, 0f), new Vector2(13.7f, 0.18f));
 
             GameObject bottomWall = new GameObject("BottomBoundaryWall");
             bottomWall.transform.SetParent(env, false);
@@ -203,14 +254,48 @@ namespace TrafficTown2D.Level8
             CreateSprite(markings.transform, "DoubleSolid_R", new Vector3(0.10f, 117.5f, 0f), new Vector3(0.12f, 125f, 1f), new Color(0.98f, 0.82f, 0.15f, 1f), -8, square);
 
             // Zone 4: Intersection & Zebra Pedestrian Crossing (Y = 180 to 235)
-            // Cross Street
-            CreateSprite(env, "CrossStreet", new Vector3(0f, 205f, 0f), new Vector3(32f, 6.2f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -11, square);
-            // Zebra Crossing
-            GameObject zebra = CreateSprite(env, "ZebraCrossing", new Vector3(0f, 196f, 0f), new Vector3(6.4f, 2.6f, 1f), Color.white, -8, square);
-            for (float x = -2.8f; x <= 2.8f; x += 0.8f)
+            // Cross Street with matching dashed centerlines
+            CreateSprite(env, "CrossStreet", new Vector3(0f, 205f, 0f), new Vector3(34f, 6.2f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -11, square);
+            for (float cx = -15f; cx <= 15f; cx += 4f)
             {
-                CreateSprite(zebra.transform, $"Stripe_{x}", new Vector3(x, 196f, -0.01f), new Vector3(0.4f, 2.4f, 1f), Color.white, -7, square);
+                if (Mathf.Abs(cx) < 4.0f) continue;
+                CreateSprite(markings.transform, $"CrossDash_{cx:F0}", new Vector3(cx, 205f, 0f), new Vector3(2.0f, 0.18f, 1f), new Color(0.96f, 0.88f, 0.35f, 0.9f), -8, square);
             }
+
+            // Zebra Crossing (South approach Y = 196) + Sidewalk Crossing Ramps & North/Side Intersection Crosswalks
+            GameObject zebra = FindOrCreateChild(env, "ZebraCrossing");
+            zebra.transform.position = new Vector3(0f, 196f, 0f);
+            Color rampCol = new Color(0.84f, 0.88f, 0.85f, 1f);
+            CreateSprite(zebra.transform, "RampLeft", new Vector3(-3.9f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
+            CreateSprite(zebra.transform, "RampRight", new Vector3(3.9f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
+            for (float x = -2.6f; x <= 2.61f; x += 0.86f)
+            {
+                CreateSprite(zebra.transform, $"Stripe_{x:F1}", new Vector3(x, 0f, 0f), new Vector3(0.46f, 3.0f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.96f), -7, square);
+                CreateSprite(zebra.transform, $"StripeN_{x:F1}", new Vector3(x, 14.0f, 0f), new Vector3(0.42f, 2.4f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
+            }
+            for (float cy = -2.2f; cy <= 2.21f; cy += 0.88f)
+            {
+                CreateSprite(zebra.transform, $"StripeW_{cy:F1}", new Vector3(-5.0f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
+                CreateSprite(zebra.transform, $"StripeE_{cy:F1}", new Vector3(5.0f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
+            }
+
+            // Crisp White Stop Line before crosswalk at Y = 193.5f across right lane
+            CreateSprite(zebra.transform, "StopLine", new Vector3(1.65f, -2.5f, 0f), new Vector3(3.1f, 0.38f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f), -7, square);
+
+            // Crossing Signal Post at SE corner of crossing (matching previous levels)
+            GameObject sigPost = FindOrCreateChild(zebra.transform, "CrossingSignalPost");
+            sigPost.transform.position = new Vector3(4.1f, 194.2f, 0f);
+            CreateSprite(sigPost.transform, "Pole", new Vector3(0f, -0.35f, 0f), new Vector3(0.16f, 1.0f, 1f), new Color(0.25f, 0.28f, 0.32f, 1f), 6, square);
+            CreateSprite(sigPost.transform, "Box", new Vector3(0f, 0.25f, 0f), new Vector3(0.65f, 1.15f, 1f), new Color(0.12f, 0.14f, 0.16f, 1f), 7, square);
+            CreateSprite(sigPost.transform, "WalkGlow", new Vector3(0f, 0.42f, 0f), new Vector3(0.32f, 0.32f, 1f), ThemeColors.GoGreen, 8, circle);
+            CreateSprite(sigPost.transform, "AmberGlow", new Vector3(0f, 0.05f, 0f), new Vector3(0.32f, 0.32f, 1f), ThemeColors.Amber, 8, circle);
+
+            // Crossing Pedestrians using top-down character sprites from Level 5/3 (Left->Right & Right->Left)
+            CreateCrossingPedestrian(env, "CrossingPedestrian_1", new Vector3(-4.2f, 194.9f, 0f), new Vector3(4.2f, 194.9f, 0f), 1.25f, LoadPedestrianSprite("Level5/ChildBoyTopDown", ChildBoyTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_2", new Vector3(4.2f, 196.7f, 0f), new Vector3(-4.2f, 196.7f, 0f), 1.35f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_3", new Vector3(-4.8f, 195.8f, 0f), new Vector3(4.2f, 195.8f, 0f), 1.15f, LoadPedestrianSprite("Level5/AdultPedestrianDarkTopDown", AdultPedestrianTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_4", new Vector3(4.8f, 195.3f, 0f), new Vector3(-4.2f, 195.3f, 0f), 1.30f, LoadPedestrianSprite("Level5/CrossingGuardTopDown", CrossingGuardTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_5", new Vector3(-5.2f, 197.0f, 0f), new Vector3(4.2f, 197.0f, 0f), 1.20f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
 
             // Zone 5: Final Dashed Line (Y = 235 to 300)
             for (float y = 236f; y <= 298f; y += 4f)
@@ -218,13 +303,16 @@ namespace TrafficTown2D.Level8
                 CreateSprite(markings.transform, $"Dash_Z5_{y}", new Vector3(0f, y, 0f), new Vector3(0.18f, 2.2f, 1f), new Color(0.96f, 0.88f, 0.35f, 0.9f), -8, square);
             }
 
-            // Finish Line Checkered Banner at Y = 300
-            CreateSprite(env, "FinishBanner", new Vector3(0f, 300f, 0f), new Vector3(6.6f, 1.2f, 1f), new Color(0.95f, 0.95f, 0.95f, 1f), -6, square);
+            // Finish Line Checkered Banner at Y = 300 (with gantry pillars)
+            Sprite finishSprite = LoadSpriteAsset(CheckeredFinishPath);
+            GameObject finishBanner = CreateSprite(env, "FinishBanner", new Vector3(0f, 300f, 0f), new Vector3(6.6f, 1.4f, 1f), Color.white, -6, finishSprite ?? square);
+            CreateSprite(env, "FinishPillarL", new Vector3(-3.5f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
+            CreateSprite(env, "FinishPillarR", new Vector3(3.5f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
 
             // 6. Road Signs
             CreateRoadSigns(env);
 
-            // 7. Scenery (Trees, Streetlamps, Barriers)
+            // 7. Scenery (Buildings near crossing & route, Streetlamps, Layered Trees, Rock Berms)
             CreateScenery(env, square, circle);
         }
 
@@ -244,14 +332,16 @@ namespace TrafficTown2D.Level8
             // Sign 4 (Y = 142): Hill Crest
             CreateSignPost(signs.transform, "Sign_HillCrest_M3", new Vector3(3.8f, 142f, 0f), "[! HILL CREST]", new Color(0.95f, 0.65f, 0.10f, 1f));
 
-            // Sign 5 (Y = 184): Pedestrian Crossing
-            CreateSignPost(signs.transform, "Sign_Crossing_M4", new Vector3(3.8f, 184f, 0f), "[PEDESTRIAN CROSSING]", new Color(0.15f, 0.55f, 0.90f, 1f));
+            // Sign 5 (Y = 188 & 192): Pedestrian Crossing Warning Signs with graphic sign icons (Both Sides)
+            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Right", new Vector3(4.0f, 188f, 0f), "PEDESTRIAN CROSSING", 0.65f);
+            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Left", new Vector3(-4.0f, 188f, 0f), "ZEBRA CROSSING", 0.65f);
+            CreateRoadSignIcon(signs.transform, "Sign_StopLine_M4", new Vector3(4.0f, 192.2f, 0f), "STOP", 0.55f);
 
             // Sign 6 (Y = 236): Overtaking Permitted
             CreateSignPost(signs.transform, "Sign_Permitted_M5", new Vector3(3.8f, 236f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
 
-            // Finish Arch (Y = 300)
-            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(0f, 301f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
+            // Finish Arch Sign on right verge (Y = 300.5)
+            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(4.0f, 300.5f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
         }
 
         private static void CreateSignPost(Transform parent, string name, Vector3 pos, string text, Color badgeColor)
@@ -260,46 +350,179 @@ namespace TrafficTown2D.Level8
             signObj.transform.position = pos;
 
             // Post
-            GameObject post = CreateSprite(signObj.transform, "Post", new Vector3(0f, -0.4f, 0f), new Vector3(0.12f, 0.9f, 1f), new Color(0.4f, 0.45f, 0.5f, 1f), 11, null);
+            CreateSprite(signObj.transform, "Post", new Vector3(0f, -0.4f, 0f), new Vector3(0.12f, 0.9f, 1f), new Color(0.4f, 0.45f, 0.5f, 1f), 11, null);
 
             // Badge
-            GameObject badge = CreateSprite(signObj.transform, "Badge", new Vector3(0f, 0.4f, 0f), new Vector3(1.6f, 0.8f, 1f), badgeColor, 12, null);
+            CreateSprite(signObj.transform, "Badge", new Vector3(0f, 0.4f, 0f), new Vector3(1.8f, 0.85f, 1f), badgeColor, 12, null);
 
-            // Text
+            // Text parented to signObj so badge aspect scale never distorts typography
             GameObject txtObj = new GameObject("Label");
-            txtObj.transform.SetParent(badge.transform, false);
-            txtObj.transform.localPosition = new Vector3(0f, 0f, -0.05f);
+            txtObj.transform.SetParent(signObj.transform, false);
+            txtObj.transform.localPosition = new Vector3(0f, 0.4f, -0.05f);
             TextMeshPro tmp = txtObj.AddComponent<TextMeshPro>();
             tmp.text = text;
-            tmp.fontSize = 2.4f;
+            tmp.fontSize = 2.1f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
             if (txtObj.TryGetComponent<MeshRenderer>(out var mr)) mr.sortingOrder = 14;
-            tmp.rectTransform.sizeDelta = new Vector2(1.8f, 0.8f);
+            tmp.rectTransform.sizeDelta = new Vector2(1.75f, 0.8f);
+        }
+
+        private static Level8Pedestrian CreateCrossingPedestrian(Transform parent, string name, Vector3 start, Vector3 target, float speed, Sprite pedSprite, Sprite square, Sprite circle)
+        {
+            GameObject pedObj = FindOrCreateChild(parent, name);
+            pedObj.transform.position = start;
+            Level8Pedestrian ped = GetOrAdd<Level8Pedestrian>(pedObj);
+
+            for (int i = pedObj.transform.childCount - 1; i >= 0; i--)
+            {
+                UnityEngine.Object.DestroyImmediate(pedObj.transform.GetChild(i).gameObject);
+            }
+
+            // Soft ground shadow beneath pedestrian
+            CreateSprite(pedObj.transform, "Shadow", Vector3.zero + new Vector3(0.06f, -0.06f, 0f), new Vector3(0.65f, 0.65f, 1f), new Color(0f, 0f, 0f, 0.30f), 11, circle);
+
+            // Visual root animated during walk bob (matching Level 3 & Level 5)
+            GameObject visualRoot = new GameObject("Visual");
+            visualRoot.transform.SetParent(pedObj.transform, false);
+            visualRoot.transform.localPosition = Vector3.zero;
+            visualRoot.transform.localScale = new Vector3(0.54f, 0.54f, 1f);
+
+            SpriteRenderer sr = visualRoot.AddComponent<SpriteRenderer>();
+            sr.sprite = pedSprite ?? circle;
+            sr.color = Color.white;
+            sr.sortingOrder = 12;
+
+            CircleCollider2D col = GetOrAdd<CircleCollider2D>(pedObj);
+            col.radius = 0.35f;
+            col.isTrigger = true;
+
+            ped.SetVisualRoot(visualRoot.transform);
+            SetField(ped, "bodyRenderer", sr);
+            ped.Configure(start, target, speed);
+            ped.ResetPedestrian();
+            return ped;
+        }
+
+        private static Sprite LoadPedestrianSprite(string resourcePath, string assetPath)
+        {
+            Sprite spr = Resources.Load<Sprite>(resourcePath);
+            if (spr != null) return spr;
+            return LoadSpriteAsset(assetPath);
+        }
+
+        private static void CreateRoadSignIcon(Transform parent, string name, Vector3 pos, string signResourceName, float faceScale)
+        {
+            GameObject signObj = FindOrCreateChild(parent, name);
+            signObj.transform.position = pos;
+            Sprite square = LoadSpriteAsset(WorldSquareSpritePath);
+            CreateSprite(signObj.transform, "Post", new Vector3(0f, -0.45f, 0f), new Vector3(0.12f, 0.85f, 1f), new Color(0.35f, 0.38f, 0.42f, 1f), 11, square);
+            CreateSprite(signObj.transform, "Base", new Vector3(0f, -0.88f, 0f), new Vector3(0.45f, 0.14f, 1f), new Color(0.28f, 0.30f, 0.32f, 1f), 11, square);
+
+            GameObject face = FindOrCreateChild(signObj.transform, "Face");
+            face.transform.localPosition = new Vector3(0f, 0.2f, 0f);
+            face.transform.localScale = new Vector3(faceScale, faceScale, 1f);
+            SpriteRenderer sr = GetOrAdd<SpriteRenderer>(face);
+            sr.sprite = Resources.Load<Sprite>($"Signs/{signResourceName}");
+            sr.sortingOrder = 12;
+        }
+
+        private static void CreateBuilding(Transform parent, string name, Vector3 pos, Vector2 size, Color bodyColor, Color roofColor, Sprite square)
+        {
+            GameObject bldg = FindOrCreateChild(parent, name);
+            bldg.transform.position = pos;
+
+            // Ground shadow
+            CreateSprite(bldg.transform, "Shadow", new Vector3(0.25f, -0.25f, 0f), new Vector3(size.x + 0.2f, size.y + 0.2f, 1f), new Color(0f, 0f, 0f, 0.24f), -8, square);
+            // Main wall body
+            CreateSprite(bldg.transform, "Body", Vector3.zero, new Vector3(size.x, size.y, 1f), bodyColor, -7, square);
+            // Pitched roof
+            CreateSprite(bldg.transform, "Roof", new Vector3(0f, size.y * 0.18f, 0f), new Vector3(size.x + 0.35f, size.y * 0.65f, 1f), roofColor, -6, square);
+            // Windows
+            Color winCol = new Color(0.84f, 0.95f, 1.0f, 1f);
+            for (int i = -1; i <= 1; i++)
+            {
+                CreateSprite(bldg.transform, $"Window_{i}", new Vector3(i * (size.x * 0.28f), -size.y * 0.22f, 0f), new Vector3(0.45f, 0.45f, 1f), winCol, -5, square);
+            }
+            // Entrance door facing road
+            CreateSprite(bldg.transform, "Door", new Vector3(0f, -size.y * 0.38f, 0f), new Vector3(0.65f, 0.55f, 1f), new Color(0.38f, 0.24f, 0.14f, 1f), -5, square);
+        }
+
+        private static void CreateTree(Transform parent, string name, Vector3 pos, Sprite square, Sprite circle)
+        {
+            GameObject tree = FindOrCreateChild(parent, name);
+            tree.transform.position = pos;
+            CreateSprite(tree.transform, "Shadow", new Vector3(0.18f, -0.18f, 0f), new Vector3(1.9f, 1.9f, 1f), new Color(0.08f, 0.20f, 0.08f, 0.30f), 3, circle);
+            CreateSprite(tree.transform, "Trunk", new Vector3(0f, -0.45f, 0f), new Vector3(0.32f, 0.7f, 1f), new Color(0.45f, 0.28f, 0.14f, 1f), 4, square);
+            CreateSprite(tree.transform, "LeavesOuter", Vector3.zero, new Vector3(1.85f, 1.85f, 1f), new Color(0.18f, 0.48f, 0.22f, 1f), 5, circle);
+            CreateSprite(tree.transform, "LeavesInner", new Vector3(-0.12f, 0.12f, 0f), new Vector3(1.3f, 1.3f, 1f), new Color(0.28f, 0.62f, 0.32f, 1f), 6, circle);
+        }
+
+        private static void CreateStreetLamp(Transform parent, string name, Vector3 pos, Sprite square, Sprite circle)
+        {
+            GameObject lamp = FindOrCreateChild(parent, name);
+            lamp.transform.position = pos;
+            CreateSprite(lamp.transform, "Pole", Vector3.zero, new Vector3(0.18f, 1.2f, 1f), new Color(0.28f, 0.32f, 0.38f, 1f), 7, square);
+            CreateSprite(lamp.transform, "Head", new Vector3(0f, 0.65f, 0f), new Vector3(0.55f, 0.55f, 1f), new Color(1.0f, 0.94f, 0.68f, 0.95f), 8, circle);
         }
 
         private static void CreateScenery(Transform env, Sprite square, Sprite circle)
         {
             GameObject scenery = FindOrCreateChild(env, "Scenery");
 
-            // Roadside Trees along both sides
-            for (float y = -10f; y <= 310f; y += 12f)
-            {
-                // Skip intersections
-                if (y >= 195f && y <= 215f) continue;
+            // Featured Town Buildings surrounding the Zebra Crossing & Intersection (Y = 182 to 224)
+            CreateBuilding(scenery.transform, "Building_School", new Vector3(-9.5f, 191f, 0f), new Vector2(4.8f, 3.6f), new Color(0.96f, 0.74f, 0.44f, 1f), new Color(0.62f, 0.28f, 0.24f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Cafe", new Vector3(9.5f, 191f, 0f), new Vector2(4.4f, 3.4f), new Color(0.90f, 0.54f, 0.64f, 1f), new Color(0.45f, 0.26f, 0.32f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Market", new Vector3(-9.5f, 214f, 0f), new Vector2(4.6f, 3.6f), new Color(0.50f, 0.72f, 0.90f, 1f), new Color(0.24f, 0.38f, 0.56f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Clinic", new Vector3(9.5f, 214f, 0f), new Vector2(4.8f, 3.6f), new Color(0.82f, 0.92f, 0.80f, 1f), new Color(0.28f, 0.52f, 0.44f, 1f), square);
 
-                // Left Tree
-                GameObject tLeft = CreateSprite(scenery.transform, $"Tree_L_{y}", new Vector3(-6.8f, y, 0f), new Vector3(1.8f, 1.8f, 1f), new Color(0.18f, 0.45f, 0.22f, 1f), 5, circle);
-                // Right Tree
-                GameObject tRight = CreateSprite(scenery.transform, $"Tree_R_{y}", new Vector3(6.8f, y + 4f, 0f), new Vector3(1.8f, 1.8f, 1f), new Color(0.14f, 0.42f, 0.18f, 1f), 5, circle);
+            // Intersection Street Lamps around crosswalk corners
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_SW", new Vector3(-4.5f, 193f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_SE", new Vector3(4.5f, 193f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_NW", new Vector3(-4.5f, 210f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_NE", new Vector3(4.5f, 210f, 0f), square, circle);
+
+            // Roadside Buildings & Layered Trees along the corridor
+            Color[] wallPalette = new Color[]
+            {
+                new Color(0.90f, 0.84f, 0.72f, 1f),
+                new Color(0.76f, 0.84f, 0.92f, 1f),
+                new Color(0.94f, 0.78f, 0.62f, 1f),
+                new Color(0.84f, 0.88f, 0.76f, 1f)
+            };
+            Color[] roofPalette = new Color[]
+            {
+                new Color(0.68f, 0.32f, 0.26f, 1f),
+                new Color(0.32f, 0.42f, 0.56f, 1f),
+                new Color(0.55f, 0.34f, 0.24f, 1f),
+                new Color(0.38f, 0.46f, 0.34f, 1f)
+            };
+
+            int bIdx = 0;
+            for (float y = -6f; y <= 310f; y += 14f)
+            {
+                // Keep intersection & blind-bend berms clear
+                if (y >= 184f && y <= 224f) continue;
+
+                CreateTree(scenery.transform, $"Tree_L_{y:F0}", new Vector3(-6.8f, y, 0f), square, circle);
+                CreateTree(scenery.transform, $"Tree_R_{y:F0}", new Vector3(6.8f, y + 5f, 0f), square, circle);
+
+                if (y < 118f || y > 168f)
+                {
+                    int pi = bIdx % wallPalette.Length;
+                    int pj = (bIdx + 1) % wallPalette.Length;
+                    CreateBuilding(scenery.transform, $"TownHouse_L_{y:F0}", new Vector3(-10.2f, y + 4f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pi], roofPalette[pi], square);
+                    CreateBuilding(scenery.transform, $"TownHouse_R_{y:F0}", new Vector3(10.2f, y + 9f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pj], roofPalette[pj], square);
+                    bIdx++;
+                }
             }
 
-            // Rock Berms along the blind bend (Y = 120 to 160)
+            // Rock Berms along the blind bend (Y = 120 to 165)
             for (float y = 120f; y <= 165f; y += 8f)
             {
-                CreateSprite(scenery.transform, $"Rock_L_{y}", new Vector3(-5.5f, y, 0f), new Vector3(1.4f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
-                CreateSprite(scenery.transform, $"Rock_R_{y}", new Vector3(5.5f, y, 0f), new Vector3(1.4f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
+                CreateSprite(scenery.transform, $"Rock_L_{y}", new Vector3(-5.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
+                CreateSprite(scenery.transform, $"Rock_R_{y}", new Vector3(5.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
             }
         }
         #endregion
@@ -335,7 +558,7 @@ namespace TrafficTown2D.Level8
         #endregion
 
         #region UI Construction
-        private static Level8UIController EnsureUI()
+                private static Level8UIController EnsureUI()
         {
             Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
             if (canvas == null)
@@ -347,6 +570,11 @@ namespace TrafficTown2D.Level8
                 canvasObj.AddComponent<GraphicRaycaster>();
             }
 
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
+
             // Remove legacy placeholder HUD to avoid duplicate HUD cards
             Transform oldHUD = canvas.transform.Find("HUD");
             if (oldHUD != null)
@@ -354,86 +582,182 @@ namespace TrafficTown2D.Level8
                 UnityEngine.Object.DestroyImmediate(oldHUD.gameObject);
             }
 
+            Level8UIController existingUi = canvas.GetComponent<Level8UIController>();
+            if (canvas.transform.Find("Level8_HUD_v2") != null && existingUi != null)
+            {
+                return existingUi;
+            }
+
+            // Clean legacy UI children (except LevelIntroPanel if already created)
+            for (int i = canvas.transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = canvas.transform.GetChild(i);
+                if (child.name != "Environment" && child.name != "EventSystem" && child.name != "LevelIntroPanel")
+                    UnityEngine.Object.DestroyImmediate(child.gameObject);
+            }
+
             Level8UIController ui = canvas.GetComponent<Level8UIController>();
-            if (ui != null) return ui;
+            if (ui == null)
+                ui = canvas.gameObject.AddComponent<Level8UIController>();
+            FindOrCreateChild(canvas.transform, "Level8_HUD_v2");
 
-            ui = canvas.gameObject.AddComponent<Level8UIController>();
+            Sprite cardSpr = StickerAssetFactory.GetCard();
+            Sprite cardShadowSpr = StickerAssetFactory.GetCardShadow();
+            Sprite pillSpr = StickerAssetFactory.GetPill();
+            Sprite btnPrimarySpr = StickerAssetFactory.GetButtonPrimary();
+            Sprite btnSecondarySpr = StickerAssetFactory.GetButtonSecondary();
+            Sprite btnShadowSpr = StickerAssetFactory.GetButtonShadow();
+            Sprite circleSpr = StickerAssetFactory.GetCircle();
+            Sprite circleShadowSpr = StickerAssetFactory.GetCircleShadow();
+            Sprite trackSpr = StickerAssetFactory.GetProgressTrack();
+            Sprite fillSpr = StickerAssetFactory.GetProgressFill();
 
-            // 1. Mission Card (Top-Left: 380 x 120)
-            GameObject mCard = CreateUIPanel(canvas.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(20f, -20f), new Vector2(380f, 125f), new Color(0.08f, 0.12f, 0.18f, 0.94f));
-            TMP_Text mBadge = CreateUIText(mCard.transform, "Badge", "MISSION 1 / 5", 13f, TextAlignmentOptions.Left, new Vector2(240f, 20f), new Vector2(14f, -12f), new Vector2(0f, 1f));
-            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "KNOW YOUR ROAD", 16f, TextAlignmentOptions.Left, new Vector2(350f, 24f), new Vector2(14f, -34f), new Vector2(0f, 1f));
-            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Maintain safe distance and overtake only in the permitted dashed section.", 12f, TextAlignmentOptions.Left, new Vector2(350f, 44f), new Vector2(14f, -60f), new Vector2(0f, 1f));
-            TMP_Text mChecklist = CreateUIText(mCard.transform, "Checklist", "", 11f, TextAlignmentOptions.Left, new Vector2(350f, 20f), new Vector2(14f, -104f), new Vector2(0f, 1f));
+            // 1. Mission Card (Top-Left: 420 x 140)
+            GameObject mShadow = CreateUIPanel(canvas.transform, "MissionCard_Shadow", new Vector2(0f, 1f), new Vector2(25f, -31f), new Vector2(320f, 145f), ThemeColors.Ink);
+            mShadow.GetComponent<Image>().sprite = cardShadowSpr;
+            mShadow.GetComponent<Image>().raycastTarget = false;
 
-            // 2. Score Card (Top-Right: 340 x 115)
-            GameObject sCard = CreateUIPanel(canvas.transform, "ScoreCard", new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(340f, 115f), new Color(0.08f, 0.12f, 0.18f, 0.94f));
-            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreText", "SCORE: 100", 16f, TextAlignmentOptions.Right, new Vector2(310f, 22f), new Vector2(-14f, -12f), new Vector2(1f, 1f));
-            TMP_Text sfVal = CreateUIText(sCard.transform, "SafetyText", "SAFETY: 100%", 13.5f, TextAlignmentOptions.Left, new Vector2(140f, 20f), new Vector2(14f, -38f), new Vector2(0f, 1f));
-            GameObject barTrough = CreateUIPanel(sCard.transform, "BarTrough", new Vector2(1f, 1f), new Vector2(-14f, -40f), new Vector2(150f, 12f), new Color(0.2f, 0.25f, 0.32f, 0.8f));
-            GameObject barFillObj = CreateUIPanel(barTrough.transform, "BarFill", new Vector2(0f, 0f), Vector2.zero, new Vector2(150f, 12f), new Color(0.18f, 0.78f, 0.35f, 1f));
-            Image barFill = barFillObj.GetComponent<Image>();
+            GameObject mCard = CreateUIPanel(canvas.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(25f, -25f), new Vector2(320f, 145f), ThemeColors.SunYellow);
+            mCard.GetComponent<Image>().sprite = cardSpr;
+
+            GameObject mBadgeObj = CreateUIPanel(mCard.transform, "BadgePill", new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(160f, 32f), ThemeColors.Purple);
+            mBadgeObj.GetComponent<Image>().sprite = pillSpr;
+            TMP_Text mBadge = CreateUIText(mBadgeObj.transform, "Badge", "MISSION 1 / 5", 14f, TextAlignmentOptions.Center, new Vector2(150f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            mBadge.color = Color.white;
+            mBadge.fontStyle = FontStyles.Bold;
+
+            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "KNOW YOUR ROAD", 22f, TextAlignmentOptions.Left, new Vector2(380f, 28f), new Vector2(16f, -54f), new Vector2(0f, 1f));
+            mTitle.fontStyle = FontStyles.Bold;
+            mTitle.color = ThemeColors.Ink;
+
+            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Maintain safe distance and follow road rules.", 14f, TextAlignmentOptions.Left, new Vector2(380f, 36f), new Vector2(16f, -84f), new Vector2(0f, 1f));
+            mObj.color = ThemeColors.Ink;
+
+            TMP_Text mChecklist = CreateUIText(mCard.transform, "Checklist", "", 12.5f, TextAlignmentOptions.Left, new Vector2(380f, 22f), new Vector2(16f, -116f), new Vector2(0f, 1f));
+            mChecklist.color = ThemeColors.Ink;
+
+            // 2. Score Card (Top-Right, left of PauseButton matching Levels 3/6/7)
+            GameObject sCard = CreateUIPanel(canvas.transform, "ScoreCard", new Vector2(1f, 1f), new Vector2(-95f, -25f), new Vector2(220f, 108f), ThemeColors.SunYellow, cardSpr, true, -6f);
+
+            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreText", "SCORE: 100", 19f, TextAlignmentOptions.Center, new Vector2(190f, 26f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
+            sVal.fontStyle = FontStyles.Bold;
+            sVal.color = ThemeColors.Ink;
+
+            TMP_Text sfVal = CreateUIText(sCard.transform, "SafetyText", "SAFETY: 100%", 12.5f, TextAlignmentOptions.Left, new Vector2(188f, 18f), new Vector2(16f, -42f), new Vector2(0f, 1f));
+            sfVal.fontStyle = FontStyles.Bold;
+            sfVal.color = ThemeColors.Ink;
+
+            GameObject barTrough = CreateUIPanel(sCard.transform, "BarTrough", new Vector2(0f, 1f), new Vector2(16f, -64f), new Vector2(188f, 14f), ThemeColors.White, trackSpr);
+
+            GameObject barFillObj = FindOrCreateChild(barTrough.transform, "BarFill");
+            StickerHUDHelper.SetFullScreen(GetOrAdd<RectTransform>(barFillObj));
+            Image barFill = GetOrAdd<Image>(barFillObj);
+            barFill.sprite = fillSpr;
+            barFill.color = ThemeColors.GoGreen;
             barFill.type = Image.Type.Filled;
             barFill.fillMethod = Image.FillMethod.Horizontal;
             barFill.fillAmount = 1f;
-            TMP_Text statsVal = CreateUIText(sCard.transform, "StatsText", "Overtakes: 0  |  Safe Waits: 0", 12f, TextAlignmentOptions.Left, new Vector2(310f, 20f), new Vector2(14f, -70f), new Vector2(0f, 1f));
 
-            // 3. Overtake Status Pill (Top-Center: 320 x 48)
-            GameObject pill = CreateUIPanel(canvas.transform, "OvertakeStatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(320f, 48f), new Color(0.15f, 0.75f, 0.35f, 0.95f));
+            TMP_Text statsVal = CreateUIText(sCard.transform, "StatsText", "Overtakes: 0  |  Safe Waits: 0", 11.5f, TextAlignmentOptions.Left, new Vector2(188f, 16f), new Vector2(16f, -84f), new Vector2(0f, 1f));
+            statsVal.fontStyle = FontStyles.Bold;
+            statsVal.color = ThemeColors.Ink;
+
+            // Pause Button cleanly anchored at Top-Right corner
+            StickerHUDHelper.EnsurePauseButton(canvas.transform, ui.TogglePause);
+
+            // 3. Status Pill (Top-Center: crisp sliced pill with drop shadow)
+            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(360f, 56f), ThemeColors.GoGreen, pillSpr, true, -5f);
             Image pillBg = pill.GetComponent<Image>();
-            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[SAFE TO OVERTAKE]", 14.5f, TextAlignmentOptions.Center, new Vector2(300f, 20f), new Vector2(0f, -6f), new Vector2(0.5f, 1f));
+            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[SAFE TO OVERTAKE]", 15.5f, TextAlignmentOptions.Center, new Vector2(340f, 22f), new Vector2(0f, -6f), new Vector2(0.5f, 1f));
             pTitle.fontStyle = FontStyles.Bold;
-            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Road Clear Ahead", 11.5f, TextAlignmentOptions.Center, new Vector2(300f, 18f), new Vector2(0f, -26f), new Vector2(0.5f, 1f));
+            pTitle.color = Color.white;
+            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Road Clear Ahead", 12f, TextAlignmentOptions.Center, new Vector2(340f, 20f), new Vector2(0f, -28f), new Vector2(0.5f, 1f));
+            pReason.color = Color.white;
 
-            // 4. Controls Card (Bottom-Left: 270 x 65)
-            GameObject ctrlCard = CreateUIPanel(canvas.transform, "ControlsCard", new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(270f, 65f), new Color(0.08f, 0.12f, 0.18f, 0.88f));
-            CreateUIText(ctrlCard.transform, "CtrlTitle", "CONTROLS", 11.5f, TextAlignmentOptions.Left, new Vector2(240f, 16f), new Vector2(14f, -8f), new Vector2(0f, 1f));
-            CreateUIText(ctrlCard.transform, "CtrlBody", "W/S : Drive/Brake | A/D : Steer\nQ / E : Turn Signals | H : Hazard", 11.5f, TextAlignmentOptions.Left, new Vector2(240f, 34f), new Vector2(14f, -26f), new Vector2(0f, 1f));
+            // 4. Standardized KeyCap Controls Hints (Bottom-Left)
+            StickerHUDHelper.EnsureKeyCapHints(canvas.transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("Q / E", "Signals")
+            });
+            GameObject ctrlCard = canvas.transform.Find("KeyCapBar")?.gameObject;
 
-            // 5. Feedback Banner (Bottom-Center: 580 x 44, positioned at Y = 78 above the indicator HUD)
-            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 0f), new Vector2(0f, 78f), new Vector2(580f, 44f), new Color(0.06f, 0.09f, 0.14f, 0.94f));
+            // 5. Feedback Banner (Purple Speech Bubble / Toast)
+            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 0f), new Vector2(0f, 85f), new Vector2(560f, 48f), ThemeColors.Purple, pillSpr, true, -5f);
             CanvasGroup fGroup = fBanner.AddComponent<CanvasGroup>();
-            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Observe road conditions before overtaking.", 13.5f, TextAlignmentOptions.Center, new Vector2(560f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Drive safely.", 15f, TextAlignmentOptions.Center, new Vector2(540f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            fText.fontStyle = FontStyles.Bold;
+            fText.color = Color.white;
+            fBanner.SetActive(false);
 
-            // 6. Completion Modal (Overlay)
-            GameObject compModal = CreateUIPanel(canvas.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 360f), new Color(0.06f, 0.09f, 0.14f, 0.98f));
+            // 6. Completion Modal (Centered overlay)
+            GameObject overlayObj = FindOrCreateChild(canvas.transform, "CompletionModalOverlay");
+            RectTransform overlayRt = GetOrAdd<RectTransform>(overlayObj);
+            StickerHUDHelper.SetFullScreen(overlayRt);
+            Image overlayImg = GetOrAdd<Image>(overlayObj);
+            overlayImg.color = new Color(0.09f, 0.09f, 0.09f, 0.60f); // 60% Ink backdrop
+            overlayImg.raycastTarget = true;
+
+            GameObject modalShadow = CreateUIPanel(overlayObj.transform, "ModalCard_Shadow", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(620f, 540f), ThemeColors.Ink);
+            modalShadow.GetComponent<Image>().sprite = cardShadowSpr;
+            modalShadow.GetComponent<Image>().raycastTarget = false;
+
+            GameObject compModal = CreateUIPanel(overlayObj.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 540f), ThemeColors.SunYellow);
+            compModal.GetComponent<Image>().sprite = cardSpr;
             CanvasGroup compGroup = compModal.AddComponent<CanvasGroup>();
-            TMP_Text cTitle = CreateUIText(compModal.transform, "Title", "LEVEL 8 COMPLETED!", 24f, TextAlignmentOptions.Center, new Vector2(480f, 36f), new Vector2(0f, -25f), new Vector2(0.5f, 1f));
-            cTitle.fontStyle = FontStyles.Bold;
-            TMP_Text cSub = CreateUIText(compModal.transform, "Sub", "Master of Safe Overtaking", 14f, TextAlignmentOptions.Center, new Vector2(480f, 22f), new Vector2(0f, -62f), new Vector2(0.5f, 1f));
-            TMP_Text cStars = CreateUIText(compModal.transform, "Stars", "★★★", 28f, TextAlignmentOptions.Center, new Vector2(480f, 36f), new Vector2(0f, -90f), new Vector2(0.5f, 1f));
-            cStars.color = new Color(1f, 0.82f, 0.15f, 1f);
-            TMP_Text cScore = CreateUIText(compModal.transform, "Score", "FINAL SCORE: 145", 18f, TextAlignmentOptions.Center, new Vector2(480f, 26f), new Vector2(0f, -135f), new Vector2(0.5f, 1f));
-            TMP_Text cStats = CreateUIText(compModal.transform, "Stats", "Safety: 100% | Overtakes: 4 | Safe Waits: 2", 13.5f, TextAlignmentOptions.Center, new Vector2(480f, 40f), new Vector2(0f, -170f), new Vector2(0.5f, 1f));
 
-            Button replayBtn = CreateUIButton(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-150f, 40f), new Vector2(130f, 42f), new Color(0.2f, 0.28f, 0.4f, 1f));
-            Button nextBtn = CreateUIButton(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, 40f), new Vector2(140f, 42f), new Color(0.18f, 0.72f, 0.35f, 1f));
-            Button menuBtn = CreateUIButton(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(150f, 40f), new Vector2(130f, 42f), new Color(0.2f, 0.28f, 0.4f, 1f));
-            compModal.SetActive(false);
+            TMP_Text cTitle = CreateUIText(compModal.transform, "Title", "LEVEL 8 COMPLETED!", 30f, TextAlignmentOptions.Center, new Vector2(580f, 40f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
+            cTitle.fontStyle = FontStyles.Bold;
+            cTitle.color = ThemeColors.Ink;
+
+            GameObject subPill = CreateUIPanel(compModal.transform, "SubPill", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(360f, 32f), ThemeColors.Lilac);
+            subPill.GetComponent<Image>().sprite = pillSpr;
+            TMP_Text cSub = CreateUIText(subPill.transform, "Sub", "Master of Safe Overtaking", 14f, TextAlignmentOptions.Center, new Vector2(340f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            cSub.fontStyle = FontStyles.Bold;
+            cSub.color = ThemeColors.Ink;
+
+            // White Star & Score Card
+            GameObject innerCard = CreateUIPanel(compModal.transform, "InnerCard", new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(560f, 110f), ThemeColors.White);
+            innerCard.GetComponent<Image>().sprite = cardSpr;
+
+            TMP_Text cStars = CreateUIText(innerCard.transform, "Stars", "*** 3 / 3 STARS ***", 30f, TextAlignmentOptions.Center, new Vector2(520f, 40f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
+            cStars.fontStyle = FontStyles.Bold;
+            cStars.color = ThemeColors.Amber;
+
+            TMP_Text cScore = CreateUIText(innerCard.transform, "Score", "FINAL SCORE: 150", 24f, TextAlignmentOptions.Center, new Vector2(520f, 36f), new Vector2(0f, -55f), new Vector2(0.5f, 1f));
+            cScore.fontStyle = FontStyles.Bold;
+            cScore.color = ThemeColors.Ink;
+
+            TMP_Text cStats = CreateUIText(compModal.transform, "Stats", "Safety Rating: 100% | Well Done!", 16f, TextAlignmentOptions.Center, new Vector2(560f, 60f), new Vector2(0f, -230f), new Vector2(0.5f, 1f));
+            cStats.fontStyle = FontStyles.Bold;
+            cStats.color = ThemeColors.Ink;
+
+            // Buttons: Stacked Primary & Secondary
+            Button nextBtn = CreateStickerBtn(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, -320f), new Vector2(420f, 76f), ThemeColors.Purple, Color.white, 8f);
+            Button replayBtn = CreateStickerBtn(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
+            Button menuBtn = CreateStickerBtn(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
+
+            overlayObj.SetActive(false);
 
             // Bind Fields via Reflection
             SetField(ui, "missionBadge", mBadge);
             SetField(ui, "missionTitle", mTitle);
             SetField(ui, "missionObjective", mObj);
             SetField(ui, "missionChecklistText", mChecklist);
-
             SetField(ui, "scoreText", sVal);
             SetField(ui, "safetyText", sfVal);
             SetField(ui, "statsText", statsVal);
             SetField(ui, "safetyBarFill", barFill);
-
             SetField(ui, "statusPillRoot", pill);
             SetField(ui, "statusPillBg", pillBg);
             SetField(ui, "statusTitleText", pTitle);
             SetField(ui, "statusReasonText", pReason);
-
             SetField(ui, "feedbackBanner", fBanner);
             SetField(ui, "feedbackGroup", fGroup);
             SetField(ui, "feedbackText", fText);
-
             SetField(ui, "controlsCard", ctrlCard);
-
-            SetField(ui, "completionModal", compModal);
+            SetField(ui, "completionModal", overlayObj);
             SetField(ui, "completionGroup", compGroup);
             SetField(ui, "completionTitle", cTitle);
             SetField(ui, "completionSubtitle", cSub);
@@ -447,84 +771,43 @@ namespace TrafficTown2D.Level8
             return ui;
         }
 
-        private static GameObject CreateUIPanel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color)
+        private static Button CreateStickerBtn(Transform parent, string name, string label, Vector2 pos, Vector2 size, Color fillCol, Color textCol, float shadowOffset)
         {
-            GameObject obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
+            GameObject root = new GameObject(name, typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            RectTransform rootRt = root.GetComponent<RectTransform>();
+            rootRt.anchorMin = new Vector2(0.5f, 1f);
+            rootRt.anchorMax = new Vector2(0.5f, 1f);
+            rootRt.pivot = new Vector2(0.5f, 0.5f);
+            rootRt.anchoredPosition = pos;
+            rootRt.sizeDelta = size;
 
-            RectTransform rt = obj.AddComponent<RectTransform>();
-            rt.anchorMin = anchor;
-            rt.anchorMax = anchor;
-            rt.pivot = anchor;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
+            GameObject shadow = new GameObject("Shadow", typeof(RectTransform), typeof(Image));
+            shadow.transform.SetParent(root.transform, false);
+            StickerHUDHelper.SetRect(shadow.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -shadowOffset), size);
+            Image sImg = shadow.GetComponent<Image>();
+            sImg.sprite = StickerAssetFactory.GetButtonShadow();
+            sImg.color = ThemeColors.Ink;
+            sImg.raycastTarget = false;
 
-            Image img = obj.AddComponent<Image>();
-            img.color = color;
+            GameObject face = new GameObject("Face", typeof(RectTransform), typeof(Image), typeof(Button), typeof(StickerButton));
+            face.transform.SetParent(root.transform, false);
+            StickerHUDHelper.SetRect(face.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
+            Image fImg = face.GetComponent<Image>();
+            fImg.sprite = fillCol == ThemeColors.Purple ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
+            fImg.color = fillCol;
+            fImg.raycastTarget = true;
 
-            Sprite rounded = LoadSpriteAsset(RoundedPanelPath);
-            if (rounded != null)
-            {
-                img.sprite = rounded;
-                img.type = Image.Type.Sliced;
-            }
+            TMP_Text lbl = CreateUIText(face.transform, "Label", label, size.y > 70f ? 26f : 20f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
+            lbl.fontStyle = FontStyles.Bold;
+            lbl.color = textCol;
 
-            return obj;
+            StickerButton sticker = face.GetComponent<StickerButton>();
+            sticker.Configure(shadow.GetComponent<RectTransform>(), face.GetComponent<RectTransform>(), shadowOffset);
+
+            return face.GetComponent<Button>();
         }
-
-        private static TMP_Text CreateUIText(Transform parent, string name, string text, float fontSize, TextAlignmentOptions align, Vector2 size, Vector2 pos, Vector2 pivot)
-        {
-            GameObject obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
-
-            TextMeshProUGUI tmp = obj.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = fontSize;
-            tmp.alignment = align;
-            tmp.color = Color.white;
-            tmp.textWrappingMode = TextWrappingModes.Normal;
-            tmp.raycastTarget = false;
-
-            RectTransform rt = tmp.rectTransform;
-            rt.pivot = pivot;
-            rt.anchorMin = pivot;
-            rt.anchorMax = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-
-            return tmp;
-        }
-
-        private static Button CreateUIButton(Transform parent, string name, string text, Vector2 pos, Vector2 size, Color color)
-        {
-            GameObject obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
-
-            RectTransform rt = obj.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0f);
-            rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-
-            Image img = obj.AddComponent<Image>();
-            img.color = color;
-            img.raycastTarget = true;
-            Sprite rounded = LoadSpriteAsset(RoundedPanelPath);
-            if (rounded != null)
-            {
-                img.sprite = rounded;
-                img.type = Image.Type.Sliced;
-            }
-
-            Button btn = obj.AddComponent<Button>();
-
-            TMP_Text txt = CreateUIText(obj.transform, "Label", text, 14f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
-            txt.fontStyle = FontStyles.Bold;
-            txt.raycastTarget = false;
-
-            return btn;
-        }
+        private static bool introShownThisSession = false;
 
         private static void EnsureIntroPanel(Level3PlayerCar playerCar)
         {
@@ -533,6 +816,24 @@ namespace TrafficTown2D.Level8
 
             Transform introT = canvas.transform.Find("LevelIntroPanel") ?? canvas.transform.Find("IntroPanel");
             GameObject introPanel = introT != null ? introT.gameObject : null;
+
+            if (introPanel != null)
+            {
+                var ctrl = introPanel.GetComponent<LevelIntroController>();
+                if (ctrl != null && ctrl.hasDismissed)
+                {
+                    introPanel.SetActive(false);
+                    return;
+                }
+            }
+            if (introShownThisSession)
+            {
+                if (introPanel != null) introPanel.SetActive(false);
+                Time.timeScale = 1f;
+                GameManager.Instance?.SetState(GameState.Playing);
+                if (playerCar != null) playerCar.SetControlEnabled(true);
+                return;
+            }
 
             if (introPanel == null)
             {
@@ -544,7 +845,7 @@ namespace TrafficTown2D.Level8
             GameObject cardObj = cardT != null ? cardT.gameObject : null;
             if (cardObj == null)
             {
-                cardObj = CreateUIPanel(introPanel.transform, "IntroCard", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 400f), new Color(0.96f, 0.97f, 0.98f, 1f));
+                cardObj = CreateUIPanel(introPanel.transform, "IntroCard", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 400f), ThemeColors.SunYellow);
             }
             else
             {
@@ -566,7 +867,7 @@ namespace TrafficTown2D.Level8
                 trt.anchoredPosition = new Vector2(0f, 155f);
                 trt.sizeDelta = new Vector2(460f, 36f);
             }
-            titleText.text = "🚗 THE OVERTAKE";
+            titleText.text = "THE OVERTAKE";
             titleText.color = new Color(0.10f, 0.15f, 0.25f, 1f);
             titleText.fontStyle = FontStyles.Bold;
             titleText.raycastTarget = false;
@@ -598,7 +899,7 @@ namespace TrafficTown2D.Level8
             Button gotItBtn = btnT != null ? btnT.GetComponent<Button>() : null;
             if (gotItBtn == null)
             {
-                gotItBtn = CreateUIButton(cardObj.transform, "GotItButton", "GOT IT!", new Vector2(0f, -150f), new Vector2(200f, 48f), new Color(0.12f, 0.55f, 0.84f, 1f));
+                gotItBtn = CreateUIButton(cardObj.transform, "GotItButton", "GOT IT!", new Vector2(0f, -150f), new Vector2(200f, 48f), ThemeColors.Purple);
             }
             else
             {
@@ -607,6 +908,7 @@ namespace TrafficTown2D.Level8
                 brt.sizeDelta = new Vector2(200f, 48f);
             }
             gotItBtn.interactable = true;
+            gotItBtn.navigation = new Navigation { mode = Navigation.Mode.None };
 
             // Crucial: ensure GotItButton's own graphic receives raycasts and child labels do NOT block them!
             Graphic btnGraphic = gotItBtn.GetComponent<Graphic>();
@@ -631,6 +933,13 @@ namespace TrafficTown2D.Level8
             gotItBtn.onClick.RemoveAllListeners();
             gotItBtn.onClick.AddListener(() =>
             {
+                EventSystem.current?.SetSelectedGameObject(null);
+                introShownThisSession = true;
+                if (introCtrl != null)
+                {
+                    introCtrl.hasDismissed = true;
+                    introCtrl.DismissIntro();
+                }
                 introPanel.SetActive(false);
                 Time.timeScale = 1f;
                 GameManager.Instance?.SetState(GameState.Playing);
@@ -705,7 +1014,7 @@ namespace TrafficTown2D.Level8
         private static GameObject CreateSprite(Transform parent, string name, Vector3 pos, Vector3 scale, Color color, int sortingOrder, Sprite sprite)
         {
             GameObject obj = FindOrCreateChild(parent, name);
-            obj.transform.position = pos;
+            obj.transform.localPosition = pos;
             obj.transform.localScale = scale;
 
             SpriteRenderer sr = obj.GetComponent<SpriteRenderer>();
@@ -732,5 +1041,70 @@ namespace TrafficTown2D.Level8
             if (f != null) f.SetValue(target, val);
         }
         #endregion
+
+        private static GameObject CreateUIPanel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color color, Sprite spr = null, bool addShadow = false, float shadowOffset = -6f)
+        {
+            GameObject obj = FindOrCreateChild(parent, name);
+            RectTransform rt = GetOrAdd<RectTransform>(obj);
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            Image img = GetOrAdd<Image>(obj);
+            img.color = color;
+            if (spr != null)
+            {
+                img.sprite = spr;
+                img.type = Image.Type.Sliced;
+            }
+            if (addShadow)
+            {
+                Shadow sh = GetOrAdd<Shadow>(obj);
+                sh.effectColor = ThemeColors.Ink;
+                sh.effectDistance = new Vector2(0f, shadowOffset);
+                sh.useGraphicAlpha = true;
+            }
+            return obj;
+        }
+
+        private static TMP_Text CreateUIText(Transform parent, string name, string text, float fontSize, TextAlignmentOptions align, Vector2 size, Vector2 pos, Vector2 anchor)
+        {
+            GameObject obj = FindOrCreateChild(parent, name);
+            RectTransform rt = GetOrAdd<RectTransform>(obj);
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            TMP_Text tmp = GetOrAdd<TextMeshProUGUI>(obj);
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.alignment = align;
+            tmp.color = Color.white;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static GameObject CreateUIButton(Transform parent, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color bgCol)
+        {
+            GameObject btnObj = CreateUIPanel(parent, name, anchor, pos, size, bgCol);
+            Button btn = GetOrAdd<Button>(btnObj);
+            TMP_Text txt = CreateUIText(btnObj.transform, "Label", label, 13.5f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
+            txt.fontStyle = FontStyles.Bold;
+            return btnObj;
+        }
+
+        private static Button CreateUIButton(Transform parent, string name, string label, Vector2 pos, Vector2 size, Color bgCol)
+        {
+            GameObject btnObj = CreateUIPanel(parent, name, new Vector2(0.5f, 0.5f), pos, size, bgCol);
+            Button btn = GetOrAdd<Button>(btnObj);
+            TMP_Text txt = CreateUIText(btnObj.transform, "Label", label, 16f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
+            txt.fontStyle = FontStyles.Bold;
+            txt.color = Color.white;
+            return btn;
+        }
     }
 }

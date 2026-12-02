@@ -164,6 +164,12 @@ namespace TrafficTown2D.Level5
 
         private void CompleteCurrentMission()
         {
+            if (safetyManager != null && safetyManager.SafetyScore < 40f)
+            {
+                FailMission("Safety Rating too low! Avoid vehicle collisions and traffic lockups to pass.");
+                return;
+            }
+
             isMissionRunning = false;
             Level5MissionConfig completed = CurrentMission;
 

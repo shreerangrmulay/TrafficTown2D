@@ -49,6 +49,7 @@ namespace TrafficTown2D.Level9
         private bool hasSignaledExit = false;
         private float wrongWayTimer = 0f;
         private float pillResetTimer = 0f;
+        private float wrongLaneCooldown = 0f;
 
         // Events
         public event Action<RoundaboutPillStatus, string> PillStatusChanged;
@@ -89,10 +90,19 @@ namespace TrafficTown2D.Level9
                 }
             }
 
+            if (wrongLaneCooldown > 0f)
+            {
+                wrongLaneCooldown -= Time.deltaTime;
+            }
+
             // Continuously evaluate circulation direction if inside a roundabout
             if (isInsideCirculation)
             {
                 EvaluateCirculationDirection();
+            }
+            else
+            {
+                EvaluateConnectingRoadLanes();
             }
 
             // Check if player is near any crossing with a pedestrian
@@ -108,6 +118,7 @@ namespace TrafficTown2D.Level9
             switch (zone.zoneType)
             {
                 case RoundaboutZoneType.Approach:
+                    hasYieldedAtCurrentEntry = false;
                     EvaluateApproachSpeed(zone);
                     break;
 
@@ -164,13 +175,31 @@ namespace TrafficTown2D.Level9
 
         private void EvaluateGiveWayAtEntry(RoundaboutZoneTrigger zone)
         {
+            if (hasYieldedAtCurrentEntry)
+            {
+                SetPill(RoundaboutPillStatus.SafeGapMerge, "SAFE GAP - MERGE NOW");
+                return;
+            }
+
+            if (playerCar.CurrentSpeedKmh < 6f || playerCar.IsStopped)
+            {
+                hasYieldedAtCurrentEntry = true;
+                SetPill(RoundaboutPillStatus.GiveWayTraffic, "YIELDING - WAITING FOR GAP");
+                OnSafeActionReward?.Invoke("Good patience! Waiting for safe gap.");
+                if (Level9RoundaboutManager.Instance != null)
+                {
+                    Level9RoundaboutManager.Instance.RecordSafeYield();
+                }
+                return;
+            }
+
             // Find closest circulating vehicle
             RoundaboutTrafficVehicle conflictVehicle = FindConflictingVehicle(zone.transform.position);
 
             if (conflictVehicle != null)
             {
                 // Conflict vehicle approaching from right
-                if (playerCar.CurrentSpeedKmh > 10f)
+                if (playerCar.CurrentSpeedKmh > 12f)
                 {
                     // Player rushed through without yielding!
                     SetPill(RoundaboutPillStatus.GiveWayTraffic, "FAILED TO GIVE WAY");
@@ -199,6 +228,47 @@ namespace TrafficTown2D.Level9
                 if (Level9RoundaboutManager.Instance != null)
                 {
                     Level9RoundaboutManager.Instance.AddScore(10, "Clear roundabout entry.");
+                }
+            }
+        }
+
+        private void EvaluateConnectingRoadLanes()
+        {
+            if (playerCar == null || isInsideCirculation) return;
+
+            Vector2 pos = playerCar.transform.position;
+
+            // Connecting Road 1 (Straight along Y = 0 from X = 12 to 28)
+            // Player travels East (+X). Designated lane is South lane (Y < 0, between -3.6 and 0).
+            // Oncoming lane is North lane (Y > 0).
+            if (pos.x >= 12f && pos.x <= 28f && Mathf.Abs(pos.y) <= 3.8f)
+            {
+                if (pos.y > 0.6f && wrongLaneCooldown <= 0f)
+                {
+                    SetPill(RoundaboutPillStatus.WrongWay, "WRONG LANE / ONCOMING TRAFFIC!");
+                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Stay in your lane!");
+                    if (Level9RoundaboutManager.Instance != null)
+                    {
+                        Level9RoundaboutManager.Instance.RecordMistake(15, "Driving in the oncoming traffic lane!");
+                    }
+                    wrongLaneCooldown = 3.0f;
+                }
+            }
+
+            // Connecting Road 2 (Straight along Y = 53 from X = 12 to 30)
+            // Player travels West (-X). Designated lane is North lane (Y > 53, between 53 and 56.6).
+            // Oncoming lane is South lane (Y < 53).
+            if (pos.x >= 12f && pos.x <= 30f && Mathf.Abs(pos.y - 53f) <= 3.8f)
+            {
+                if (pos.y < 52.4f && wrongLaneCooldown <= 0f)
+                {
+                    SetPill(RoundaboutPillStatus.WrongWay, "WRONG LANE / ONCOMING TRAFFIC!");
+                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Stay in your lane!");
+                    if (Level9RoundaboutManager.Instance != null)
+                    {
+                        Level9RoundaboutManager.Instance.RecordMistake(15, "Driving in the oncoming traffic lane!");
+                    }
+                    wrongLaneCooldown = 3.0f;
                 }
             }
         }

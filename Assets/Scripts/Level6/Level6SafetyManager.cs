@@ -143,6 +143,8 @@ namespace TrafficTown2D.Level6
         }
 
         private float offRoadAccTimer = 0f;
+        private float wrongLaneAccTimer = 0f;
+        private float noHazardLightsAccTimer = 0f;
 
         public void RegisterOffRoadTick(float dt)
         {
@@ -155,7 +157,61 @@ namespace TrafficTown2D.Level6
                 SafetyScoreChanged?.Invoke(SafetyScore);
                 AddScore(-5);
                 FeedbackTriggered?.Invoke("[!] OFF-ROAD! Steered off marked roadway onto grass. (-5 pts)");
+                CheckSafetyFail("Safety Rating dropped to 0% from driving off-road!");
             }
+        }
+
+        public void RegisterWrongLaneTick(float dt)
+        {
+            wrongLaneAccTimer += dt;
+            if (wrongLaneAccTimer >= 0.9f)
+            {
+                wrongLaneAccTimer = 0f;
+                mistakesCount++;
+                safetyScore = Mathf.Max(0f, safetyScore - 5f);
+                routeSafetyScore = Mathf.Max(0f, routeSafetyScore - 4f);
+                SafetyScoreChanged?.Invoke(SafetyScore);
+                RouteSafetyChanged?.Invoke(RouteSafetyScore);
+                AddScore(-8);
+                FeedbackTriggered?.Invoke("[!] Wrong Lane! Stay in your lane! (-8 pts)");
+                CheckSafetyFail("Safety Rating dropped to 0% from driving in the oncoming lane!");
+            }
+        }
+
+        public void ResetWrongLaneTimer()
+        {
+            wrongLaneAccTimer = 0.7f; // Warn quickly when drifting across centerline
+        }
+
+        public void RegisterHazardLightsActivated()
+        {
+            safeActionsCount++;
+            AddScore(15);
+            safetyScore = Mathf.Min(MaxSafetyCap, safetyScore + 5f);
+            routeSafetyScore = Mathf.Min(100f, routeSafetyScore + 5f);
+            SafetyScoreChanged?.Invoke(SafetyScore);
+            RouteSafetyChanged?.Invoke(RouteSafetyScore);
+            FeedbackTriggered?.Invoke("[+] Hazard lights activated in low visibility! (+15 pts)");
+        }
+
+        public void RegisterNoHazardLightsInFogTick(float dt)
+        {
+            noHazardLightsAccTimer += dt;
+            if (noHazardLightsAccTimer >= 5.0f)
+            {
+                noHazardLightsAccTimer = 0f;
+                mistakesCount++;
+                safetyScore = Mathf.Max(0f, safetyScore - 5f);
+                SafetyScoreChanged?.Invoke(SafetyScore);
+                AddScore(-10);
+                FeedbackTriggered?.Invoke("[!] Low visibility! Press [H] to turn ON Hazard Lights! (-10 pts)");
+                CheckSafetyFail("Safety Rating dropped to 0% from driving in low visibility without hazard lights!");
+            }
+        }
+
+        public void ResetNoHazardLightsTimer()
+        {
+            noHazardLightsAccTimer = 0f;
         }
 
         public void RegisterSevereHazardImpact(string hazardType, float penalty)
@@ -167,6 +223,37 @@ namespace TrafficTown2D.Level6
             RouteSafetyChanged?.Invoke(RouteSafetyScore);
             AddScore(-15);
             FeedbackTriggered?.Invoke($"[DANGER] Drove into severe {hazardType}!");
+            CheckSafetyFail($"Safety Rating dropped to 0% after severe {hazardType} impact!");
+        }
+
+        public void RegisterTrafficCollision(string vehicleName, bool isHeadOn)
+        {
+            if (collisionCooldown > 0f) return;
+            collisionCooldown = 1.6f;
+
+            collisionCount++;
+            mistakesCount++;
+            AddScore(-40);
+
+            safetyScore = Mathf.Clamp(safetyScore - 35f, 0f, MaxSafetyCap);
+            routeSafetyScore = Mathf.Max(0f, routeSafetyScore - 20f);
+
+            SafetyScoreChanged?.Invoke(SafetyScore);
+            RouteSafetyChanged?.Invoke(RouteSafetyScore);
+            FeedbackTriggered?.Invoke($"[CRASH] Collided with {vehicleName}! (-40 pts, -35% Safety)");
+
+            if (isHeadOn)
+            {
+                if (Level6MissionManager.Instance != null)
+                {
+                    Level6MissionManager.Instance.FailMission(
+                        $"Severe head-on collision with {vehicleName}! Keep inside your right-hand lane and watch for oncoming traffic in extreme weather."
+                    );
+                }
+                return;
+            }
+
+            CheckSafetyFail("Safety Rating dropped to 0% after vehicle collision! Maintain safe following distance and lane discipline.");
         }
 
         public void RegisterCollision(string obstacleName)
@@ -186,12 +273,14 @@ namespace TrafficTown2D.Level6
             RouteSafetyChanged?.Invoke(RouteSafetyScore);
             FeedbackTriggered?.Invoke($"[CRASH] Impact with {obstacleName}! Severe safety deduction.");
 
-            if (safetyScore <= 0f)
+            CheckSafetyFail("Safety Rating dropped to 0%! Vehicle disabled by collisions.");
+        }
+
+        private void CheckSafetyFail(string reason)
+        {
+            if (safetyScore <= 0f && Level6MissionManager.Instance != null)
             {
-                if (Level6MissionManager.Instance != null)
-                {
-                    Level6MissionManager.Instance.FailMission("Safety Rating dropped to 0%! Vehicle disabled by collisions.");
-                }
+                Level6MissionManager.Instance.FailMission(reason);
             }
         }
 
@@ -211,7 +300,34 @@ namespace TrafficTown2D.Level6
 
         public void ResetMissionScores()
         {
-            // Retain cumulative totals or keep progressive tracking
+            wrongLaneAccTimer = 0.7f;
+            noHazardLightsAccTimer = 0f;
+            offRoadAccTimer = 0f;
+            if (safetyScore <= 0f)
+            {
+                safetyScore = 60f;
+                SafetyScoreChanged?.Invoke(SafetyScore);
+            }
+        }
+
+        public void ResetAllScores()
+        {
+            totalScore = 0;
+            safetyScore = 100f;
+            routeSafetyScore = 100f;
+            collisionCount = 0;
+            hazardsAvoided = 0;
+            uTurnsCompleted = 0;
+            safeActionsCount = 0;
+            mistakesCount = 0;
+            collisionCooldown = 0f;
+            offRoadAccTimer = 0f;
+            wrongLaneAccTimer = 0.7f;
+            noHazardLightsAccTimer = 0f;
+
+            ScoreChanged?.Invoke(totalScore);
+            SafetyScoreChanged?.Invoke(SafetyScore);
+            RouteSafetyChanged?.Invoke(RouteSafetyScore);
         }
     }
 }

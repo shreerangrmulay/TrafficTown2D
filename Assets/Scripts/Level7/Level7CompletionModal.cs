@@ -1,3 +1,4 @@
+using TrafficTown2D.UI;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +22,7 @@ namespace TrafficTown2D.Level7
         [SerializeField] private TMP_Text unsafeValueText;
         [SerializeField] private TMP_Text safeStopsValueText;
         [SerializeField] private TMP_Text educationalText;
+        [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button playAgainButton;
         [SerializeField] private Button mainMenuButton;
 
@@ -33,6 +35,11 @@ namespace TrafficTown2D.Level7
 
         public void WireButtons()
         {
+            if (nextLevelButton != null)
+            {
+                nextLevelButton.onClick.RemoveAllListeners();
+                nextLevelButton.onClick.AddListener(OnNextLevelClicked);
+            }
             if (playAgainButton != null)
             {
                 playAgainButton.onClick.RemoveAllListeners();
@@ -45,42 +52,52 @@ namespace TrafficTown2D.Level7
             }
         }
 
-        public void Show(int score, float safety, float focus, int ignored, int unsafeCount, int safeStops)
+        public void OnNextLevelClicked()
         {
-            gameObject.SetActive(true);
-            transform.SetAsLastSibling();
-            WireButtons();
+            Time.timeScale = 1f;
+            SceneLoader sl = SceneLoader.Instance ?? UnityEngine.Object.FindAnyObjectByType<SceneLoader>();
+            if (sl != null) sl.LoadLevelByNumber(8);
+            else SceneManager.LoadScene(SceneLoader.EighthLevelSceneName);
+        }
 
-            if (titleText != null) titleText.text = "LEVEL 7 COMPLETED!";
-            if (subtitleText != null) subtitleText.text = "DISTRACTED DRIVING CHALLENGE CERTIFICATE";
-
+        public void Show(int score, float safety, float focus, int ignored, int unsafeCount, int safeStops, int completedMissions = 5, int totalMissions = 5)
+        {
+            Time.timeScale = 0f;
             int stars = 3;
             if (safety < 60f || focus < 60f) stars = 1;
             else if (safety < 80f || focus < 80f) stars = 2;
 
-            if (starsText != null)
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedMissions >= requiredMissions;
+
+            if (canAdvance)
             {
-                starsText.text = stars == 3 ? "*** 3 / 3 STARS ***" : (stars == 2 ? "** 2 / 3 STARS **" : "* 1 / 3 STARS *");
+                if (stars > PlayerPrefs.GetInt("Level_7_Stars", 0)) PlayerPrefs.SetInt("Level_7_Stars", stars);
+                if (score > PlayerPrefs.GetInt("Level_7_Score", 0)) PlayerPrefs.SetInt("Level_7_Score", score);
+                PlayerPrefs.SetInt("Level_7_Completed", 1);
+                PlayerPrefs.SetInt("Level7_Completed", 1);
+                PlayerPrefs.SetInt("Level8_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 7);
+                PlayerPrefs.Save();
             }
 
-            if (scoreValueText != null) scoreValueText.text = $"FINAL SCORE: {score}";
-            if (safetyValueText != null) safetyValueText.text = $"{Mathf.RoundToInt(safety)}%";
-            if (focusValueText != null) focusValueText.text = $"{Mathf.RoundToInt(focus)}%";
-            if (ignoredValueText != null) ignoredValueText.text = ignored.ToString();
-            if (unsafeValueText != null) unsafeValueText.text = unsafeCount.ToString();
-            if (safeStopsValueText != null) safeStopsValueText.text = safeStops.ToString();
-
-            if (educationalText != null)
-            {
-                educationalText.text = "<b>ROAD FIRST.</b>\nYour attention belongs on the road. If a distraction needs your attention, pull over somewhere safe before interacting with it.";
-            }
-
-            if (canvasGroup != null)
-            {
-                canvasGroup.alpha = 1f;
-                canvasGroup.interactable = true;
-                canvasGroup.blocksRaycasts = true;
-            }
+            GameObject winModal = StickerHUDHelper.CreateWinModal(
+                transform.parent ?? transform,
+                score,
+                stars,
+                completedMissions,
+                totalMissions,
+                () => {
+                    Time.timeScale = 1f;
+                    SceneLoader sl = SceneLoader.Instance ?? UnityEngine.Object.FindAnyObjectByType<SceneLoader>();
+                    if (sl != null) sl.LoadLevelByNumber(8);
+                    else SceneManager.LoadScene(SceneLoader.EighthLevelSceneName);
+                },
+                PlayAgain,
+                BackToMainMenu
+            );
+            winModal.SetActive(true);
+            winModal.transform.SetAsLastSibling();
 
             Debug.Log($"[Level7CompletionModal] Show called -- Score: {score}, Safety: {safety}%, Focus: {focus}%");
         }

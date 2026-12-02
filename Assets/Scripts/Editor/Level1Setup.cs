@@ -111,19 +111,19 @@ namespace TrafficTown2D.Editor
             VehicleController greenPrefab;
             VehicleController purplePrefab;
             CreateVehiclePrefabs(light, out bluePrefab, out redPrefab, out yellowPrefab, out greenPrefab, out purplePrefab);
-            Transform spawn = CreateVisual(traffic.transform, "CarSpawnPoint", new Vector3(12.5f, -1.2f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
+            Transform spawn = CreateVisual(traffic.transform, "CarSpawnPoint", new Vector3(8.0f, -1.2f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
             VehicleSpawner spawner = GetOrAdd(FindOrCreateChild(traffic.transform, "Cars"), typeof(VehicleSpawner)) as VehicleSpawner;
             SetReference(spawner, "vehiclePrefab", bluePrefab);
             SetReference(spawner, "spawnPoint", spawn);
             SetReference(spawner, "trafficLight", light);
-            Transform carStopPoint = CreateVisual(traffic.transform, "CarStopPoint", new Vector3(2.9f, -1.2f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform carStopPoint = CreateVisual(traffic.transform, "CarStopPoint", new Vector3(3.4f, -1.2f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
             SetReference(spawner, "carStopPoint", carStopPoint);
-            Transform carExitPoint = CreateVisual(traffic.transform, "CarExitPoint", new Vector3(-12.5f, -1.2f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform carExitPoint = CreateVisual(traffic.transform, "CarExitPoint", new Vector3(-8.1f, -1.2f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
             SetReference(spawner, "carExitPoint", carExitPoint);
-            SetFloat(spawner, "spawnInterval", 3f);
+            SetFloat(spawner, "spawnInterval", 3.2f);
             SetInt(spawner, "maximumActiveVehicles", 3);
             SetFloat(spawner, "vehicleSpeed", 2.5f);
-            SetFloat(spawner, "stoppingPoint", 2.9f);
+            SetFloat(spawner, "stoppingPoint", 3.4f);
             SetObjectArray(spawner, "vehiclePrefabs", new Object[] { bluePrefab, redPrefab, yellowPrefab, greenPrefab, purplePrefab });
             CreateInitialCars(traffic.transform, bluePrefab, redPrefab, yellowPrefab, greenPrefab, purplePrefab);
 
@@ -286,7 +286,7 @@ namespace TrafficTown2D.Editor
         {
             GameObject signs = ResetVisualGroup(parent, "TrafficSigns");
             CreateSignPost(signs.transform, "CrossingSign", new Vector3(-2.55f, 2.55f, 0f), new Color(0.12f, 0.46f, 0.86f, 1f), "XING", true);
-            CreateSignPost(signs.transform, "SpeedLimitSign", new Vector3(6.4f, 2.45f, 0f), Color.white, "30", false);
+            CreateSignPost(signs.transform, "RoadsideCrossingSign", new Vector3(6.4f, 2.45f, 0f), new Color(1f, 0.82f, 0.12f, 1f), "CROSSING", true);
             CreateSignPost(signs.transform, "StopSign", new Vector3(3.55f, -2.45f, 0f), new Color(0.9f, 0.12f, 0.1f, 1f), "STOP", false);
         }
 
@@ -380,13 +380,28 @@ namespace TrafficTown2D.Editor
             sign.transform.localScale = Vector3.one;
             CreateWorldSprite(sign.transform, "Post", new Vector3(0f, -0.45f, 0f), new Vector3(0.08f, 0.9f, 1f), new Color(0.29f, 0.31f, 0.32f, 1f), 12, false);
             CreateWorldSprite(sign.transform, "Base", new Vector3(0f, -0.92f, 0f), new Vector3(0.5f, 0.08f, 1f), new Color(0.29f, 0.31f, 0.32f, 1f), 12, false);
-            GameObject face = CreateWorldSprite(sign.transform, "Face", new Vector3(0f, 0.2f, 0f), diamond ? new Vector3(0.72f, 0.72f, 1f) : new Vector3(0.74f, 0.48f, 1f), faceColor, 13, diamond);
+            GameObject face = CreateWorldSprite(sign.transform, "Face", new Vector3(0f, 0.2f, 0f), diamond ? new Vector3(0.74f, 0.74f, 1f) : new Vector3(0.74f, 0.48f, 1f), faceColor, 13, diamond);
             face.transform.localRotation = diamond ? Quaternion.Euler(0f, 0f, 45f) : Quaternion.identity;
 
             if (diamond)
             {
-                CreateWorldSprite(sign.transform, "PedestrianIconHead", new Vector3(0f, 0.34f, -0.02f), new Vector3(0.12f, 0.12f, 1f), Color.white, 15, true);
-                CreateWorldSprite(sign.transform, "PedestrianIconBody", new Vector3(0f, 0.2f, -0.02f), new Vector3(0.06f, 0.24f, 1f), Color.white, 15, false);
+                // Black inner border for pedestrian warning diamond
+                GameObject innerBorder = CreateWorldSprite(sign.transform, "InnerBorder", new Vector3(0f, 0.2f, -0.01f), new Vector3(0.64f, 0.64f, 1f), Color.black, 14, true);
+                innerBorder.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+                GameObject innerFace = CreateWorldSprite(sign.transform, "InnerFace", new Vector3(0f, 0.2f, -0.015f), new Vector3(0.58f, 0.58f, 1f), faceColor, 14, true);
+                innerFace.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+                // Silhouette pedestrian walking across stripes
+                CreateWorldSprite(sign.transform, "PedestrianIconHead", new Vector3(0f, 0.34f, -0.02f), new Vector3(0.11f, 0.11f, 1f), Color.black, 15, true);
+                CreateWorldSprite(sign.transform, "PedestrianIconBody", new Vector3(0f, 0.22f, -0.02f), new Vector3(0.07f, 0.16f, 1f), Color.black, 15, false);
+                CreateWorldSprite(sign.transform, "PedestrianIconLegL", new Vector3(-0.05f, 0.11f, -0.02f), new Vector3(0.05f, 0.12f, 1f), Color.black, 15, false);
+                CreateWorldSprite(sign.transform, "PedestrianIconLegR", new Vector3(0.05f, 0.10f, -0.02f), new Vector3(0.05f, 0.12f, 1f), Color.black, 15, false);
+
+                // Zebra crossing stripes beneath the walking figure
+                CreateWorldSprite(sign.transform, "ZebraStripe1", new Vector3(-0.14f, 0.02f, -0.02f), new Vector3(0.08f, 0.035f, 1f), Color.black, 15, false);
+                CreateWorldSprite(sign.transform, "ZebraStripe2", new Vector3(0f, 0.02f, -0.02f), new Vector3(0.08f, 0.035f, 1f), Color.black, 15, false);
+                CreateWorldSprite(sign.transform, "ZebraStripe3", new Vector3(0.14f, 0.02f, -0.02f), new Vector3(0.08f, 0.035f, 1f), Color.black, 15, false);
             }
             else if (name.Contains("Stop"))
             {
@@ -1397,7 +1412,7 @@ namespace TrafficTown2D.Editor
         private static void SetObjectArray(Object target, string property, Object[] values) { SerializedObject serialized = new SerializedObject(target); SerializedProperty serializedProperty = serialized.FindProperty(property); if (serializedProperty == null) return; serializedProperty.ClearArray(); for (int index = 0; index < values.Length; index++) { serializedProperty.InsertArrayElementAtIndex(index); serializedProperty.GetArrayElementAtIndex(index).objectReferenceValue = values[index]; } serialized.ApplyModifiedPropertiesWithoutUndo(); }
         private static void SetFloat(Object target, string property, float value) { SerializedObject serialized = new SerializedObject(target); serialized.FindProperty(property).floatValue = value; serialized.ApplyModifiedPropertiesWithoutUndo(); }
         private static void SetInt(Object target, string property, int value) { SerializedObject serialized = new SerializedObject(target); serialized.FindProperty(property).intValue = value; serialized.ApplyModifiedPropertiesWithoutUndo(); }
-        private static void EnsureBuildSettingsScenes() { List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes); if (!scenes.Exists(scene => scene.path == "Assets/Scenes/Level1.unity")) scenes.Add(new EditorBuildSettingsScene("Assets/Scenes/Level1.unity", true)); EditorBuildSettings.scenes = scenes.ToArray(); }
+        private static void EnsureBuildSettingsScenes() { BuildSettingsUtility.EnsureAllScenesInBuildSettings(); }
     }
 }
 #endif

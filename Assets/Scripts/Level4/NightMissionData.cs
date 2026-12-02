@@ -57,7 +57,7 @@ namespace TrafficTown2D.Level4
                     index = 1,
                     name = "LEARN THE NIGHT",
                     subtitle = "HEADLIGHTS & SAFE SPEED",
-                    objective = "Turn headlights ON [H], keep speed under 40 km/h, and stay centered in your lane.",
+                    objective = "Turn headlights ON [H], keep speed under 40 km/h, and stay centred in your lane.",
                     speedLimit = 40f,
                     reward = 30,
                     speedingPenalty = 20,

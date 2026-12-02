@@ -1,0 +1,585 @@
+fileFormatVersion: 2
+guid: 646c00cf4f28412429aa2b35b01fd3a4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7524014802767175418
+    second: sticker_city_skyline_0
+  - first:
+      213: 1110355527166244738
+    second: sticker_city_skyline_1
+  - first:
+      213: -4350893032051989004
+    second: sticker_city_skyline_2
+  - first:
+      213: 2710652582804412045
+    second: sticker_city_skyline_3
+  - first:
+      213: 2537146960262217442
+    second: sticker_city_skyline_4
+  - first:
+      213: -8125571345389753533
+    second: sticker_city_skyline_5
+  - first:
+      213: -455691870268518908
+    second: sticker_city_skyline_6
+  - first:
+      213: -5628337731826407876
+    second: sticker_city_skyline_7
+  - first:
+      213: 8324742028009953529
+    second: sticker_city_skyline_8
+  - first:
+      213: -4692013214157677871
+    second: sticker_city_skyline_9
+  - first:
+      213: -1936183878184543410
+    second: sticker_city_skyline_10
+  - first:
+      213: -3419023333317027557
+    second: sticker_city_skyline_11
+  - first:
+      213: -6306303377066372667
+    second: sticker_city_skyline_12
+  - first:
+      213: -5299647425709368698
+    second: sticker_city_skyline_13
+  - first:
+      213: -6293937405182251264
+    second: sticker_city_skyline_14
+  - first:
+      213: 8019325260921492567
+    second: sticker_city_skyline_15
+  - first:
+      213: 2598004601730408228
+    second: sticker_city_skyline_16
+  - first:
+      213: 382960727101580400
+    second: sticker_city_skyline_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sticker_city_skyline_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 111
+        height: 201
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 601284c9664559790800000000000000
+      internalID: -7524014802767175418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_1
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 0
+        width: 97
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 287b2231876c86f00800000000000000
+      internalID: 1110355527166244738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_2
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 117
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f5a1d0e6d58e93c0800000000000000
+      internalID: -4350893032051989004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_3
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 0
+        width: 92
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d865d83992c2e9520800000000000000
+      internalID: 2710652582804412045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_4
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 0
+        width: 112
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ee346dc7b1c53320800000000000000
+      internalID: 2537146960262217442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_5
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 0
+        width: 92
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34b63f899eb2c3f80800000000000000
+      internalID: -8125571345389753533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_6
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 0
+        width: 87
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40e8c9988ae0da9f0800000000000000
+      internalID: -455691870268518908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 0
+        width: 82
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c362f8237a024e1b0800000000000000
+      internalID: -5628337731826407876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_8
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 0
+        width: 97
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f85c42a4cc678370800000000000000
+      internalID: 8324742028009953529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_9
+      rect:
+        serializedVersion: 2
+        x: 959
+        y: 0
+        width: 92
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1da51b057de92eeb0800000000000000
+      internalID: -4692013214157677871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_10
+      rect:
+        serializedVersion: 2
+        x: 1059
+        y: 0
+        width: 87
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4bd8f8650b4125e0800000000000000
+      internalID: -1936183878184543410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_11
+      rect:
+        serializedVersion: 2
+        x: 1154
+        y: 0
+        width: 92
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b19ddd2a4603d80d0800000000000000
+      internalID: -3419023333317027557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_12
+      rect:
+        serializedVersion: 2
+        x: 1254
+        y: 0
+        width: 92
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c1dc14ad728b78a0800000000000000
+      internalID: -6306303377066372667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_13
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 0
+        width: 102
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68a97cbbebed376b0800000000000000
+      internalID: -5299647425709368698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_14
+      rect:
+        serializedVersion: 2
+        x: 1464
+        y: 0
+        width: 92
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00f6195d64177a8a0800000000000000
+      internalID: -6293937405182251264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_15
+      rect:
+        serializedVersion: 2
+        x: 1564
+        y: 0
+        width: 112
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 754da8b26dd5a4f60800000000000000
+      internalID: 8019325260921492567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_16
+      rect:
+        serializedVersion: 2
+        x: 1684
+        y: 0
+        width: 97
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42f98f2ab67fd0420800000000000000
+      internalID: 2598004601730408228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sticker_city_skyline_17
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 0
+        width: 131
+        height: 231
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 074a0d590cc805500800000000000000
+      internalID: 382960727101580400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sticker_city_skyline_0: -7524014802767175418
+      sticker_city_skyline_1: 1110355527166244738
+      sticker_city_skyline_10: -1936183878184543410
+      sticker_city_skyline_11: -3419023333317027557
+      sticker_city_skyline_12: -6306303377066372667
+      sticker_city_skyline_13: -5299647425709368698
+      sticker_city_skyline_14: -6293937405182251264
+      sticker_city_skyline_15: 8019325260921492567
+      sticker_city_skyline_16: 2598004601730408228
+      sticker_city_skyline_17: 382960727101580400
+      sticker_city_skyline_2: -4350893032051989004
+      sticker_city_skyline_3: 2710652582804412045
+      sticker_city_skyline_4: 2537146960262217442
+      sticker_city_skyline_5: -8125571345389753533
+      sticker_city_skyline_6: -455691870268518908
+      sticker_city_skyline_7: -5628337731826407876
+      sticker_city_skyline_8: 8324742028009953529
+      sticker_city_skyline_9: -4692013214157677871
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

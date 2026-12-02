@@ -1,3 +1,4 @@
+using TrafficTown2D.UI;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -61,6 +62,7 @@ namespace TrafficTown2D.Level4
 
         private void Awake()
         {
+            StickerHUDHelper.HideLegacyHUD(transform);
             if (completionPanel != null) completionPanel.SetActive(false);
             if (feedbackBanner != null) feedbackBanner.SetActive(false);
 
@@ -78,13 +80,25 @@ namespace TrafficTown2D.Level4
             }
         }
 
+        private GameObject pauseModalInstance;
+        private bool currentLightsOn = false;
+        private float currentVis01 = 0.45f;
+        private int currentSpeedLimit = 40;
+        private int currentMissionIndex = 1;
+        private int totalMissionsCount = 5;
+        private string currentTitle = "Learn The Night";
+        private string currentObjective = "";
+        private int currentGoalStatus = 0;
+
         private void Start()
         {
+            StickerHUDHelper.HideLegacyHUD(transform);
+            EnsureStickerHUD();
+            LevelIntroController.Ensure(transform);
             if (playerCar != null)
             {
                 playerCar.SpeedChanged += OnPlayerSpeedChanged;
             }
-
             if (playerHeadlights != null)
             {
                 playerHeadlights.HeadlightModeChanged += UpdateHeadlightBadge;
@@ -94,7 +108,6 @@ namespace TrafficTown2D.Level4
             {
                 UpdateHeadlightBadge(HeadlightMode.Off);
             }
-
             if (visibilityController != null)
             {
                 visibilityController.VisibilityChanged += UpdateVisibilityUI;
@@ -102,6 +115,67 @@ namespace TrafficTown2D.Level4
             }
         }
 
+        private void EnsureStickerHUD()
+        {
+            StickerHUDHelper.HideLegacyHUD(transform);
+            if (completionPanel != null) completionPanel.SetActive(false);
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "MISSION 1 / 4",
+                "Night Driving",
+                new string[] { "Turn headlights ON [H]", "Stay centred in your lane", "Keep speed under 40 km/h" },
+                new bool[] { false, false, false }
+            );
+
+            StickerHUDHelper.EnsureScoreAndMeterCard(transform, 100, currentVis01, isNightVisibility: true);
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
+            StickerHUDHelper.EnsureNightStatusCard(transform, currentLightsOn, currentVis01);
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("Q", "Left"),
+                ("H", "Lights"),
+                ("E", "Right")
+            });
+            StickerHUDHelper.EnsureSpeedometerCard(transform, 0, currentSpeedLimit);
+        }
+
+        public void TogglePause()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+
+        public void PauseGame()
+        {
+            Time.timeScale = 0f;
+            GameManager.Instance?.SetState(GameState.Paused);
+
+            if (pauseModalInstance == null)
+            {
+                pauseModalInstance = StickerHUDHelper.CreatePauseModal(
+                    transform.parent ?? transform,
+                    ResumeGame,
+                    OnRetryClicked,
+                    OnBackToMenuClicked
+                );
+            }
+            pauseModalInstance.SetActive(true);
+            pauseModalInstance.transform.SetAsLastSibling();
+        }
+
+        public void ResumeGame()
+        {
+            Time.timeScale = 1f;
+            GameManager.Instance?.SetState(GameState.Playing);
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+        }
         private void OnDestroy()
         {
             if (playerCar != null)
@@ -140,103 +214,112 @@ namespace TrafficTown2D.Level4
             }
         }
 
-        public void SetMissionInfo(int missionIndex, int totalMissions, string title, string subtitle, string objective, float speedLimit)
+        public void SetMissionInfo(int missionIndex, int totalMissions, string title, string subtitle, string objective, float speedLimit, int goalStatus = 0)
         {
-            if (missionBadgeText != null)
-            {
-                missionBadgeText.text = $"MISSION {missionIndex} / {totalMissions}";
-            }
-            if (missionTitleText != null)
-            {
-                missionTitleText.text = title;
-            }
-            if (missionObjectiveText != null)
-            {
-                missionObjectiveText.text = objective;
-            }
-            if (speedLimitText != null)
-            {
-                speedLimitText.text = $"LIMIT: {Mathf.RoundToInt(speedLimit)} KM/H";
-            }
+            currentSpeedLimit = Mathf.RoundToInt(speedLimit);
+            currentMissionIndex = missionIndex;
+            totalMissionsCount = totalMissions;
+            currentTitle = title;
+            currentObjective = objective;
+            currentGoalStatus = goalStatus;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                $"MISSION {missionIndex} / {totalMissions}",
+                title,
+                new string[] { objective },
+                new int[] { goalStatus }
+            );
+
+            if (missionBadgeText != null) missionBadgeText.text = $"MISSION {missionIndex} / {totalMissions}";
+            if (missionTitleText != null) missionTitleText.text = title;
+            if (missionObjectiveText != null) missionObjectiveText.text = objective;
+            if (speedLimitText != null) speedLimitText.text = $"LIMIT: {currentSpeedLimit} KM/H";
+        }
+
+        public void SetMissionGoalStatus(int status)
+        {
+            currentGoalStatus = status;
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                $"MISSION {currentMissionIndex} / {totalMissionsCount}",
+                currentTitle,
+                new string[] { currentObjective },
+                new int[] { currentGoalStatus }
+            );
         }
 
         public void UpdateScores(int score, int safety)
         {
-            if (scoreValueText != null)
-            {
-                scoreValueText.text = $"{score}";
-            }
-            if (safetyValueText != null)
-            {
-                safetyValueText.text = $"{Mathf.Clamp(safety, 0, 100)}%";
-            }
+            StickerHUDHelper.EnsureScoreAndMeterCard(transform, score, currentVis01, isNightVisibility: true);
+
+            if (scoreValueText != null) scoreValueText.text = $"{score}";
+            if (safetyValueText != null) safetyValueText.text = $"{Mathf.Clamp(safety, 0, 100)}%";
             if (safetyMeterFill != null)
             {
                 safetyMeterFill.fillAmount = Mathf.Clamp01(safety / 100f);
-                safetyMeterFill.color = safety >= 70 ? new Color(0.2f, 0.85f, 0.35f, 1f) :
-                                       safety >= 40 ? new Color(1f, 0.75f, 0.2f, 1f) :
-                                                      new Color(0.95f, 0.25f, 0.25f, 1f);
+                safetyMeterFill.color = safety >= 70 ? ThemeColors.GoGreen : safety >= 40 ? ThemeColors.Amber : ThemeColors.StopRed;
             }
         }
 
         private void OnPlayerSpeedChanged(float speedKmh, float limitKmh)
         {
-            if (currentSpeedText != null)
-            {
-                currentSpeedText.text = $"{Mathf.RoundToInt(speedKmh)}";
-            }
+            int spd = Mathf.RoundToInt(speedKmh);
+            int lim = Mathf.RoundToInt(limitKmh);
+            currentSpeedLimit = lim;
+            StickerHUDHelper.EnsureSpeedometerCard(transform, spd, lim);
 
+            if (currentSpeedText != null) currentSpeedText.text = $"{spd}";
             if (speedometerBadge != null)
             {
                 bool isSpeeding = speedKmh > limitKmh + 2f;
-                speedometerBadge.color = isSpeeding ? new Color(0.95f, 0.22f, 0.22f, 0.9f) : new Color(0.12f, 0.22f, 0.35f, 0.85f);
+                speedometerBadge.color = isSpeeding ? ThemeColors.StopRed : ThemeColors.Purple;
             }
         }
 
         public void UpdateHeadlightBadge(HeadlightMode mode)
         {
-            if (headlightBadgeText == null) return;
+            currentLightsOn = mode != HeadlightMode.Off;
+            StickerHUDHelper.EnsureNightStatusCard(transform, currentLightsOn, currentVis01);
 
+            if (headlightBadgeText == null) return;
             switch (mode)
             {
                 case HeadlightMode.Off:
-                    headlightBadgeText.text = "❌ LIGHTS OFF [H]";
-                    if (headlightBadgeBackground != null)
-                        headlightBadgeBackground.color = new Color(0.85f, 0.2f, 0.2f, 0.9f);
+                    headlightBadgeText.text = "LIGHTS OFF [H]";
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.StopRed;
                     break;
-
                 case HeadlightMode.LowBeam:
-                    headlightBadgeText.text = "💡 LOW BEAM [H/F]";
-                    if (headlightBadgeBackground != null)
-                        headlightBadgeBackground.color = new Color(0.15f, 0.65f, 0.35f, 0.9f);
+                    headlightBadgeText.text = "LOW BEAM [H]";
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.GoGreen;
                     break;
-
                 case HeadlightMode.HighBeam:
-                    headlightBadgeText.text = "🔦 HIGH BEAM [F]";
-                    if (headlightBadgeBackground != null)
-                        headlightBadgeBackground.color = new Color(0.2f, 0.55f, 0.95f, 0.9f);
+                    headlightBadgeText.text = "HIGH BEAM [H]";
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.Purple;
                     break;
             }
         }
 
         public void UpdateVisibilityUI(float visPercent)
         {
-            if (visibilityText != null)
-            {
-                visibilityText.text = $"VISIBILITY: {Mathf.RoundToInt(visPercent)}%";
-            }
+            currentVis01 = Mathf.Clamp01(visPercent / 100f);
+            StickerHUDHelper.EnsureNightStatusCard(transform, currentLightsOn, currentVis01);
+            int score = 100;
+            if (scoreValueText != null && int.TryParse(scoreValueText.text, out int parsed)) score = parsed;
+            StickerHUDHelper.EnsureScoreAndMeterCard(transform, score, currentVis01, isNightVisibility: true);
+
+            if (visibilityText != null) visibilityText.text = $"VISIBILITY: {Mathf.RoundToInt(visPercent)}%";
             if (visibilityMeterFill != null)
             {
-                visibilityMeterFill.fillAmount = Mathf.Clamp01(visPercent / 100f);
-                if (visibilityController != null)
-                {
-                    visibilityMeterFill.color = visibilityController.GetVisibilityColor();
-                }
+                visibilityMeterFill.fillAmount = currentVis01;
+                visibilityMeterFill.color = ThemeColors.Amber;
             }
         }
 
         public void ShowFeedback(string message, bool isPositive)
         {
+            if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
+            if (!gameObject.activeInHierarchy) return;
             if (feedbackRoutine != null)
             {
                 StopCoroutine(feedbackRoutine);
@@ -290,34 +373,24 @@ namespace TrafficTown2D.Level4
             feedbackRoutine = null;
         }
 
-        public void ShowCompletionPanel(int totalScore, int safetyScore, int safeActions, int violations)
+        public void ShowCompletionPanel(int totalScore, int safetyScore, int safeActions, int violations, int completedMissions = 5, int totalMissions = 5)
         {
-            if (completionPanel == null) return;
+            Time.timeScale = 0f;
+            if (completionPanel != null) completionPanel.SetActive(false);
 
-            completionPanel.SetActive(true);
-
-            if (finalScoreText != null) finalScoreText.text = $"{totalScore}";
-            if (safetyScoreText != null) safetyScoreText.text = $"{Mathf.Clamp(safetyScore, 0, 100)}%";
-            if (safeActionsText != null) safeActionsText.text = $"{safeActions}";
-            if (violationsText != null) violationsText.text = $"{violations}";
-
-            string stars = "⭐⭐⭐";
-            string subtitle = "NIGHT DRIVING MASTER!";
-            if (safetyScore < 60)
-            {
-                stars = "⭐";
-                subtitle = "PRACTICE CAUTION AT NIGHT!";
-            }
-            else if (safetyScore < 85)
-            {
-                stars = "⭐⭐";
-                subtitle = "WELL DONE!";
-            }
-
-            if (starRatingText != null) starRatingText.text = stars;
-            if (completionSubtitleText != null) completionSubtitleText.text = subtitle;
-
-            StartCoroutine(FadeInCompletionPanel());
+            int starCount = safetyScore >= 85 ? 3 : safetyScore >= 60 ? 2 : 1;
+            GameObject winModal = StickerHUDHelper.CreateWinModal(
+                transform.parent ?? transform,
+                totalScore,
+                starCount,
+                completedMissions,
+                totalMissions,
+                OnNextLevelClicked,
+                OnRetryClicked,
+                OnBackToMenuClicked
+            );
+            winModal.SetActive(true);
+            winModal.transform.SetAsLastSibling();
         }
 
         private IEnumerator FadeInCompletionPanel()

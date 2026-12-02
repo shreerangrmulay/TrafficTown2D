@@ -81,8 +81,12 @@ namespace TrafficTown2D.Player
         private void Start()
         {
             ApplyVisualState();
-            // Automatically ensure that the HUD exists on the active canvas
-            CarIndicatorHUD.EnsureHUD(this);
+            // Automatically ensure that the HUD exists on the active canvas (except in Level 6)
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Level6" &&
+                FindFirstObjectByType<TrafficTown2D.Level6.Level6PlayerCar>() == null)
+            {
+                CarIndicatorHUD.EnsureHUD(this);
+            }
         }
 
         private void Update()
@@ -251,8 +255,9 @@ namespace TrafficTown2D.Player
         {
             if (sr == null) return;
             sr.color = active ? AmberActiveColor : AmberDimColor;
-            float s = active ? 0.38f : 0.28f;
+            float s = active ? (currentState == IndicatorState.Hazard ? 0.48f : 0.40f) : 0.28f;
             sr.transform.localScale = new Vector3(s, s, 1f);
+            sr.sortingOrder = active ? 18 : 16;
         }
 
         private void UpdateOverheadMarkerTransform()

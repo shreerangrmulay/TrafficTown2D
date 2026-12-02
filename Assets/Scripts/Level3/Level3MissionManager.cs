@@ -41,6 +41,8 @@ namespace TrafficTown2D.Level3
         private int safeActionsCount = 0;
         private int violationsCount = 0;
         private bool isLevelCompleted = false;
+        private int[] missionStatus = new int[5];
+        private int violationsAtMission5Start = 0;
 
         // Mission 1 State
         private bool schoolZoneEntered;
@@ -71,6 +73,14 @@ namespace TrafficTown2D.Level3
 
         // Collision cooldown
         private float collisionCooldown;
+
+        // Controlled mission transition flags
+        private Coroutine activeTransitionRoutine;
+        private bool mission1Completed;
+        private bool mission2Completed;
+        private bool mission3Completed;
+        private bool mission4Completed;
+        private bool mission5Completed;
 
         public int CurrentMissionIndex => currentMissionIndex;
         public int TotalScore => totalScore;
@@ -134,6 +144,13 @@ namespace TrafficTown2D.Level3
 
             if (collisionCooldown > 0f) collisionCooldown -= Time.deltaTime;
 
+            // Failsafe finish line check: if player has crossed the finish line gantry, complete immediately!
+            if (playerY >= finishLineY)
+            {
+                CompleteLevel();
+                return;
+            }
+
             // Mission 1: School Zone
             HandleMission1SchoolZone(playerY, playerSpeedKmh);
 
@@ -153,7 +170,7 @@ namespace TrafficTown2D.Level3
         #region Mission 1 — School Zone
         private void HandleMission1SchoolZone(float playerY, float playerSpeed)
         {
-            if (currentMissionIndex != 1) return;
+            if (currentMissionIndex != 1 || mission1Completed) return;
 
             // Enter School Zone
             if (!schoolZoneEntered && playerY >= schoolZoneStartY)
@@ -195,6 +212,8 @@ namespace TrafficTown2D.Level3
                 if (playerCar.IsStopped)
                 {
                     schoolStoppedAwarded = true;
+                    missionStatus[0] = 1;
+                    uiController.SetMissionGoalStatus(1);
                     AwardSafety(20, "GOOD STOP! Yielding to school children.");
                 }
             }
@@ -203,23 +222,31 @@ namespace TrafficTown2D.Level3
             if (schoolPedestrian != null && schoolPedestrian.IsCrossing && playerY > schoolCrosswalkStopY + 1.2f && !schoolStoppedAwarded)
             {
                 schoolStoppedAwarded = true; // prevent duplicate penalty
+                missionStatus[0] = 2;
+                uiController.SetMissionGoalStatus(2);
                 DeductSafety(30, "MISTAKE! Did not stop for school children!");
             }
 
-            // Fallback progression past school zone
-            if (playerY >= schoolZoneEndY && currentMissionIndex == 1)
+            // Progression past school zone
+            if (playerY >= schoolZoneEndY && !mission1Completed)
             {
-                StartCoroutine(TransitionToMission(2, schoolStoppedAwarded ? 20 : 0));
+                mission1Completed = true;
+                if (missionStatus[0] == 0) missionStatus[0] = schoolStoppedAwarded ? 1 : 2;
+                TriggerMissionTransition(2, schoolStoppedAwarded ? 20 : 0);
             }
         }
 
         private void OnSchoolPedestrianCompleted()
         {
-            if (currentMissionIndex == 1)
+            if (currentMissionIndex == 1 && !mission1Completed)
             {
+                mission1Completed = true;
+                if (missionStatus[0] == 0) missionStatus[0] = 1;
+                uiController.SetMissionGoalStatus(1);
                 AwardSafety(10, "Pedestrians crossed safely. You may proceed!");
-                StartCoroutine(TransitionToMission(2, 30));
+                TriggerMissionTransition(2, 20);
             }
+
         }
         #endregion
 
@@ -252,6 +279,8 @@ namespace TrafficTown2D.Level3
                     if (playerCar.IsStopped)
                     {
                         intersectionStoppedAwarded = true;
+                        missionStatus[1] = 1;
+                        uiController.SetMissionGoalStatus(1);
                         AwardSafety(20, "EXCELLENT! Stopped safely at the red light.");
                     }
                 }
@@ -260,24 +289,21 @@ namespace TrafficTown2D.Level3
                 if (!intersectionViolationDeducted && playerY > intersectionStopY + 1.5f)
                 {
                     intersectionViolationDeducted = true;
+                    missionStatus[1] = 2;
+                    uiController.SetMissionGoalStatus(2);
                     DeductSafety(25, "RED LIGHT VIOLATION! Always stop on red!");
                 }
             }
 
             // Cleared the intersection
-            if (!intersectionCleared && playerY >= intersectionClearY)
+            if (!intersectionCleared && playerY >= intersectionClearY && !mission2Completed)
             {
                 intersectionCleared = true;
+                mission2Completed = true;
                 SetCrossTrafficActive(false);
 
-                if (!intersectionViolationDeducted)
-                {
-                    StartCoroutine(TransitionToMission(3, 40));
-                }
-                else
-                {
-                    StartCoroutine(TransitionToMission(3, 10));
-                }
+                int reward = !intersectionViolationDeducted ? 25 : 10;
+                TriggerMissionTransition(3, reward);
             }
         }
 
@@ -333,6 +359,8 @@ namespace TrafficTown2D.Level3
                 if (playerX > 0.6f && (playerCar.IsStopped || playerSpeed < 8f))
                 {
                     emergencyPulledOverAwarded = true;
+                    missionStatus[2] = 1;
+                    uiController.SetMissionGoalStatus(1);
                     AwardSafety(30, "PERFECT! Pulled over safely for the ambulance.");
                 }
             }
@@ -355,20 +383,37 @@ namespace TrafficTown2D.Level3
                 }
 
                 // Fallback: player reached Mission 4 boundary
-                if (playerY >= distractionTriggerY - 4f)
+                if (playerY >= distractionTriggerY - 2f)
                 {
                     ambulancePassed = true;
                 }
 
-                if (ambulancePassed)
+                if (ambulancePassed && !emergencyCompleted && !mission3Completed)
                 {
                     emergencyCompleted = true;
+                    mission3Completed = true;
                     if (!emergencyPulledOverAwarded)
                     {
-                        DeductSafety(30, "MISTAKE! Did not pull over for emergency vehicle.");
+                        missionStatus[2] = 2;
+                        uiController.SetMissionGoalStatus(2);
+                        DeductSafety(25, "MISTAKE! Did not pull over for emergency vehicle.");
                     }
-                    StartCoroutine(TransitionToMission(4, emergencyPulledOverAwarded ? 40 : 10));
+                    else
+                    {
+                        missionStatus[2] = 1;
+                        uiController.SetMissionGoalStatus(1);
+                    }
+                    int reward = emergencyPulledOverAwarded ? 25 : 10;
+                    TriggerMissionTransition(4, reward);
                 }
+            }
+
+            // Fallback progression to Mission 4 if ambulance was bypassed
+            if (playerY >= distractionTriggerY - 2f && !emergencyCompleted && !mission3Completed)
+            {
+                emergencyCompleted = true;
+                mission3Completed = true;
+                TriggerMissionTransition(4, 10);
             }
         }
         #endregion
@@ -376,23 +421,24 @@ namespace TrafficTown2D.Level3
         #region Mission 4 — Distraction
         private void HandleMission4Distraction(float playerY)
         {
-            if (currentMissionIndex != 4) return;
+            if (mission4Completed) return;
 
             if (!distractionTriggered && playerY >= distractionTriggerY)
             {
                 distractionTriggered = true;
                 if (playerCar != null)
                 {
+                    playerCar.StopCar();
                     playerCar.SetControlEnabled(false);
                 }
                 uiController.ShowDistractionPopup(OnDistractionChoice);
             }
             else if (!distractionTriggered && playerY >= finalZoneStartY - 2f)
             {
-                // Fallback if player somehow passed trigger coordinate
                 distractionTriggered = true;
                 if (playerCar != null)
                 {
+                    playerCar.StopCar();
                     playerCar.SetControlEnabled(false);
                 }
                 uiController.ShowDistractionPopup(OnDistractionChoice);
@@ -401,8 +447,9 @@ namespace TrafficTown2D.Level3
 
         private void OnDistractionChoice(bool choseIgnore)
         {
-            if (distractionResolved) return;
+            if (distractionResolved || mission4Completed) return;
             distractionResolved = true;
+            mission4Completed = true;
 
             if (playerCar != null)
             {
@@ -411,13 +458,17 @@ namespace TrafficTown2D.Level3
 
             if (choseIgnore)
             {
+                missionStatus[3] = 1;
+                uiController.SetMissionGoalStatus(1);
                 AwardSafety(30, "GOOD DECISION! Stay focused on the road while driving.");
-                StartCoroutine(TransitionToMission(5, 30));
+                TriggerMissionTransition(5, 20);
             }
             else
             {
+                missionStatus[3] = 2;
+                uiController.SetMissionGoalStatus(2);
                 DeductSafety(25, "DISTRACTED DRIVING! Never check phone while driving.");
-                StartCoroutine(TransitionToMission(5, 0));
+                TriggerMissionTransition(5, 0);
             }
         }
         #endregion
@@ -425,7 +476,11 @@ namespace TrafficTown2D.Level3
         #region Mission 5 — Final City Drive
         private void HandleMission5FinalDrive(float playerY, float playerSpeed)
         {
-            if (currentMissionIndex != 5) return;
+            if (currentMissionIndex < 5 && (mission4Completed || distractionResolved || playerY >= finalZoneStartY))
+            {
+                currentMissionIndex = 5;
+                UpdateMissionUI();
+            }
 
             if (!finalZoneEntered && playerY >= finalZoneStartY)
             {
@@ -441,26 +496,43 @@ namespace TrafficTown2D.Level3
             }
 
             // Finish Line Reached
-            if (playerY >= finishLineY)
+            if (playerY >= finishLineY && !isLevelCompleted)
             {
+                mission5Completed = true;
+                bool safe = (violationsCount - violationsAtMission5Start) == 0;
+                missionStatus[4] = safe ? 1 : 2;
+                uiController.SetMissionGoalStatus(missionStatus[4]);
                 CompleteLevel();
             }
         }
         #endregion
 
+        private void TriggerMissionTransition(int nextIndex, int rewardPoints)
+        {
+            if (activeTransitionRoutine != null)
+            {
+                StopCoroutine(activeTransitionRoutine);
+            }
+            activeTransitionRoutine = StartCoroutine(TransitionToMission(nextIndex, rewardPoints));
+        }
+
         private IEnumerator TransitionToMission(int nextIndex, int rewardPoints)
         {
+            int prevIndex = currentMissionIndex;
+            currentMissionIndex = nextIndex;
+
             if (rewardPoints > 0)
             {
-                totalScore += rewardPoints;
+                totalScore = Mathf.Clamp(totalScore + rewardPoints, 0, 500);
                 uiController.UpdateScoreAndSafety(totalScore, safetyScore);
-                uiController.ShowFeedback($"MISSION {currentMissionIndex} COMPLETE! +{rewardPoints} PTS", false);
+                uiController.ShowFeedback($"MISSION {prevIndex} COMPLETE! +{rewardPoints} PTS", false);
             }
+
+            UpdateMissionUI();
 
             yield return new WaitForSeconds(1.8f);
 
-            currentMissionIndex = nextIndex;
-            UpdateMissionUI();
+            activeTransitionRoutine = null;
         }
 
         private void UpdateMissionUI()
@@ -470,14 +542,19 @@ namespace TrafficTown2D.Level3
             int idx = Mathf.Clamp(currentMissionIndex - 1, 0, missions.Length - 1);
             MissionConfig mission = missions[idx];
 
-            uiController.UpdateMissionDisplay(currentMissionIndex, missions.Length, mission.name, mission.objective);
+            if (currentMissionIndex == 5)
+            {
+                violationsAtMission5Start = violationsCount;
+            }
+
+            uiController.UpdateMissionDisplay(currentMissionIndex, missions.Length, mission.name, mission.objective, missionStatus[idx]);
         }
 
         public void AwardSafety(int points, string message)
         {
             safeActionsCount++;
-            totalScore += points;
-            safetyScore = Mathf.Min(100, safetyScore + 10);
+            totalScore = Mathf.Clamp(totalScore + points, 0, 500);
+            safetyScore = Mathf.Clamp(safetyScore + 10, 0, 100);
             uiController.UpdateScoreAndSafety(totalScore, safetyScore);
             uiController.ShowFeedback(message, false);
         }
@@ -515,12 +592,38 @@ namespace TrafficTown2D.Level3
                 playerCar.SetControlEnabled(false);
             }
 
-            totalScore += 50; // Finish line bonus
+            totalScore = Mathf.Clamp(totalScore + 30, 0, 500); // Finish line bonus
             uiController.UpdateScoreAndSafety(totalScore, safetyScore);
 
-            if (GameManager.Instance != null)
+            int completedCount = 0;
+            for (int i = 0; i < 5; i++)
             {
-                GameManager.Instance.SetState(GameState.LevelComplete);
+                if (missionStatus[i] == 1) completedCount++;
+            }
+            bool canAdvance = completedCount >= 5;
+
+            if (canAdvance)
+            {
+                int stars = (safetyScore >= 80 && violationsCount <= 1) ? 3 : (safetyScore >= 50 ? 2 : 1);
+                if (stars > PlayerPrefs.GetInt("Level_3_Stars", 0)) PlayerPrefs.SetInt("Level_3_Stars", stars);
+                if (totalScore > PlayerPrefs.GetInt("Level_3_Score", 0)) PlayerPrefs.SetInt("Level_3_Score", totalScore);
+                PlayerPrefs.SetInt("Level_3_Completed", 1);
+                PlayerPrefs.SetInt("Level3_Completed", 1);
+                PlayerPrefs.SetInt("Level4_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 3);
+                PlayerPrefs.Save();
+
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.LevelComplete);
+                }
+            }
+            else
+            {
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.GameOver);
+                }
             }
 
             // Show level completion dialog with full statistics
@@ -529,7 +632,7 @@ namespace TrafficTown2D.Level3
                 safetyScore: safetyScore,
                 safeActions: safeActionsCount,
                 violations: violationsCount,
-                missionsCompleted: 5
+                missionsCompleted: completedCount
             );
         }
     }

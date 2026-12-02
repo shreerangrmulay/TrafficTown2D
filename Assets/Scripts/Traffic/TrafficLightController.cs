@@ -47,19 +47,25 @@ namespace TrafficTown2D.Traffic
                 return false;
             }
 
-            return direction < 0f ? vehiclePosition > stoppingPoint : vehiclePosition < stoppingPoint;
+            // Only stop if approaching the stopping point. If already past, clear the crossing!
+            return direction < 0f ? vehiclePosition >= (stoppingPoint - 0.2f) : vehiclePosition <= (stoppingPoint + 0.2f);
         }
 
         private IEnumerator CycleLights()
         {
             while (true)
             {
-                SetState(TrafficLightState.Red);
-                yield return new WaitForSeconds(redDuration);
+                // State A: Cars Go (Traffic Light = GREEN, Pedestrian Signal = RED)
                 SetState(TrafficLightState.Green);
                 yield return new WaitForSeconds(greenDuration);
+
+                // Transition: Traffic Light = YELLOW (Cars decelerate)
                 SetState(TrafficLightState.Yellow);
                 yield return new WaitForSeconds(yellowDuration);
+
+                // State B: Cars Stop (Traffic Light = RED, Pedestrian Signal = GREEN WALK)
+                SetState(TrafficLightState.Red);
+                yield return new WaitForSeconds(redDuration);
             }
         }
 

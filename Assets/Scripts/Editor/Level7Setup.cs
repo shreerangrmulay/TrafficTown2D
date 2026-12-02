@@ -11,7 +11,7 @@ namespace TrafficTown2D.Editor
     public static class Level7Setup
     {
         private const string ScenePath = "Assets/Scenes/Level7.unity";
-        private const string AutoRunPrefKey = "TrafficTown_Level7_AutoSetup_v3";
+        private const string AutoRunPrefKey = "TrafficTown_Level7_AutoSetup_v9";
         private const string FlagPath = "Temp/RunLevel7Setup.flag";
         private const string ResultPath = "Temp/Level7SetupAutoRun.log";
 

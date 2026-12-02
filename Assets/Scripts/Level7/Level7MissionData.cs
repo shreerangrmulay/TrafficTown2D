@@ -10,6 +10,7 @@ namespace TrafficTown2D.Level7
         public int missionNumber;
         public string title;
         public string shortObjective;
+        public string[] subObjectives;
         public string detailedInstructions;
 
         public Vector3 playerSpawnPosition;
@@ -63,13 +64,18 @@ namespace TrafficTown2D.Level7
                     smartDistractionType = DistractionType.Notification
                 },
 
-                // Mission 2: Multiple Distractions
+                // Mission 2: Multiple Distractions + Construction Detour
                 new MissionDefinition
                 {
                     missionNumber = 2,
                     title = "MULTIPLE DISTRACTIONS",
-                    shortObjective = "Navigate the curved park way to North Vista.",
-                    detailedInstructions = "Phone messages, notifications, and music changes will compete for your attention. Keep driving and do not tap them!",
+                    shortObjective = "Observe road closure & navigate detour to North Vista.",
+                    subObjectives = new string[]
+                    {
+                        "Observe road construction closure and follow detour",
+                        "Navigate the curved park way to North Vista"
+                    },
+                    detailedInstructions = "Drive up to the top avenue, spot the road construction blocking the straight eastbound lane, take the curved parkway detour downward, and continue to North Vista.",
                     playerSpawnPosition = new Vector3(-35f, -8f, 0f),
                     playerSpawnRotationZ = 0f, // Facing North on West Ave
                     destinationPosition = new Vector3(25f, 20f, 0f), // North Vista Plaza
@@ -111,6 +117,11 @@ namespace TrafficTown2D.Level7
                     missionNumber = 4,
                     title = "SAFE STOP PULL-OVER",
                     shortObjective = "Pull into the Safe Stop Bay to check the alert.",
+                    subObjectives = new string[]
+                    {
+                        "Pull into the green Safe Stop Bay and stop completely",
+                        "Proceed to South Terminal checkpoint"
+                    },
                     detailedInstructions = "When the navigation update appears, DO NOT tap it while moving. Pull into the green Safe Stop Bay, stop completely, and interact safely!",
                     playerSpawnPosition = new Vector3(-25f, -20f, 0f),
                     playerSpawnRotationZ = -90f, // Facing East on South Ave
@@ -122,7 +133,7 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 13f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m4_safestop_trigger",
-                    smartTriggerLocation = new Vector3(2f, -20f, 0f),
+                    smartTriggerLocation = new Vector3(6f, -20f, 0f),
                     smartDistractionType = DistractionType.NavigationUpdate,
                     requireSafeStopInteraction = true
                 },
@@ -134,8 +145,8 @@ namespace TrafficTown2D.Level7
                     title = "FOCUS UNDER PRESSURE",
                     shortObjective = "Complete the city circuit & yield to the ambulance!",
                     detailedInstructions = "The ultimate test: All distractions are active. When you hear and see the ambulance, yield safely without taking your attention off the road!",
-                    playerSpawnPosition = new Vector3(35f, -18f, 0f),
-                    playerSpawnRotationZ = 0f, // Facing North on East Blvd
+                    playerSpawnPosition = new Vector3(36.8f, -18f, 0f),
+                    playerSpawnRotationZ = 0f, // Facing North in right lane on East Blvd
                     destinationPosition = new Vector3(0f, 0f, 0f), // Central Civic Hub
                     destinationRadius = 4.5f,
                     destinationName = "Central Civic Hub",
@@ -150,15 +161,15 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 12f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m5_ambulance_trigger",
-                    smartTriggerLocation = new Vector3(35f, 5f, 0f),
+                    smartTriggerLocation = new Vector3(36.8f, -6f, 0f),
                     smartDistractionType = DistractionType.PassengerInteraction,
                     spawnAmbulance = true,
                     ambulanceRoute = new Vector3[]
                     {
-                        new Vector3(35f, 25f, 0f),
-                        new Vector3(35f, 10f, 0f),
-                        new Vector3(35f, -10f, 0f),
-                        new Vector3(35f, -20f, 0f),
+                        new Vector3(33.2f, 25f, 0f),
+                        new Vector3(33.2f, 10f, 0f),
+                        new Vector3(33.2f, -10f, 0f),
+                        new Vector3(33.2f, -20f, 0f),
                         new Vector3(15f, -20f, 0f),
                         new Vector3(-10f, -20f, 0f)
                     }

@@ -22,8 +22,8 @@ namespace TrafficTown2D.Level7
 
         [Header("Animation Settings")]
         [SerializeField] private float slideDuration = 0.28f;
-        [SerializeField] private Vector2 hiddenOffset = new Vector2(380f, 0f);
-        [SerializeField] private Vector2 shownOffset = Vector2.zero;
+        [SerializeField] private Vector2 hiddenOffset = new Vector2(420f, 25f);
+        [SerializeField] private Vector2 shownOffset = new Vector2(-42f, 25f);
 
         private DistractionEventData currentData;
         private Coroutine activeAnimRoutine;
@@ -41,18 +41,42 @@ namespace TrafficTown2D.Level7
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
             if (cardRect == null) cardRect = GetComponent<RectTransform>();
 
-            if (actionButton != null)
-            {
-                actionButton.onClick.AddListener(HandleActionClicked);
-            }
-            if (ignoreButton != null)
-            {
-                ignoreButton.onClick.AddListener(HandleIgnoreClicked);
-            }
+            shownOffset = new Vector2(-42f, 25f);
+            hiddenOffset = new Vector2(420f, 25f);
+
+            WireButtons();
 
             // Start hidden and deactivated
             SnapHidden();
             gameObject.SetActive(false);
+        }
+
+        private void Start()
+        {
+            WireButtons();
+        }
+
+        public void WireButtons()
+        {
+            if (actionButton == null && transform != null)
+            {
+                actionButton = (transform.Find("Content/ButtonRow/ActionButton") ?? transform.Find("ActionButton"))?.GetComponent<Button>();
+            }
+            if (ignoreButton == null && transform != null)
+            {
+                ignoreButton = (transform.Find("Content/ButtonRow/IgnoreButton") ?? transform.Find("IgnoreButton"))?.GetComponent<Button>();
+            }
+
+            if (actionButton != null)
+            {
+                actionButton.onClick.RemoveListener(HandleActionClicked);
+                actionButton.onClick.AddListener(HandleActionClicked);
+            }
+            if (ignoreButton != null)
+            {
+                ignoreButton.onClick.RemoveListener(HandleIgnoreClicked);
+                ignoreButton.onClick.AddListener(HandleIgnoreClicked);
+            }
         }
 
         public void SnapHidden()
@@ -65,6 +89,7 @@ namespace TrafficTown2D.Level7
         public void SetupCard(DistractionEventData data)
         {
             currentData = data;
+            WireButtons();
             if (data == null) return;
 
             if (titleText != null) titleText.text = data.headerTitle;
@@ -160,14 +185,16 @@ namespace TrafficTown2D.Level7
 
         private void HandleActionClicked()
         {
-            if (!isVisible) return;
+            if (!isVisible && !gameObject.activeInHierarchy) return;
             ActionClicked?.Invoke(currentData);
+            HideDistraction();
         }
 
         private void HandleIgnoreClicked()
         {
-            if (!isVisible) return;
+            if (!isVisible && !gameObject.activeInHierarchy) return;
             IgnoreClicked?.Invoke(currentData);
+            HideDistraction();
         }
     }
 }

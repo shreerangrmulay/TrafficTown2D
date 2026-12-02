@@ -34,6 +34,8 @@ namespace TrafficTown2D.Level8
         [SerializeField] private bool isMissionActive = false;
 
         // Mission 4 Step Checklist Tracking
+        private bool m4StoppedAtStopLine = false;
+        private bool m4PedestriansCleared = false;
         private bool m4SafeDistanceConfirmed = false;
         private bool m4SignaledLeft = false;
         private bool m4MovedIntoPassingLane = false;
@@ -45,6 +47,7 @@ namespace TrafficTown2D.Level8
         // Mission 2 & 3 Patient Waiting Tracking
         private bool patientWaitAwarded = false;
         private float patientWaitTimer = 0f;
+        private bool hadCollisionInCurrentMission = false;
 
         // Mission Definitions
         private readonly List<OvertakeMissionData> missions = new List<OvertakeMissionData>
@@ -82,12 +85,12 @@ namespace TrafficTown2D.Level8
             new OvertakeMissionData
             {
                 missionNumber = 4,
-                title = "COMPLETE THE OVERTAKE",
-                subtitle = "Master the safe 7-step sequence",
-                objective = "Perform the full manoeuvre: Keep distance -> Signal Left [Q] -> Move out -> Pass -> Check clearance -> Signal Right [E] -> Return.",
+                title = "PEDESTRIAN CROSSING & OVERTAKE",
+                subtitle = "Yield to crossing pedestrians and obey crosswalk overtaking restrictions",
+                objective = "Approach the zebra crossing. STOP behind the white stop line while pedestrians cross from left and right. DO NOT overtake near the crosswalk. Proceed once all pedestrians clear!",
                 startY = 175f,
                 targetY = 230f,
-                requiresWaitDecision = false
+                requiresWaitDecision = true
             },
             new OvertakeMissionData
             {
@@ -109,20 +112,67 @@ namespace TrafficTown2D.Level8
         public OvertakeMissionData CurrentMission => (currentMissionIndex >= 0 && currentMissionIndex < missions.Count) ? missions[currentMissionIndex] : missions[0];
         public int CurrentMissionNumber => currentMissionIndex + 1;
         public int TotalMissions => missions.Count;
+        public bool M4StoppedAtStopLine => m4StoppedAtStopLine;
+        public bool M4ReturnedSafely => m4ReturnedSafely;
+
+        private void OnEnable()
+        {
+            Level8Pedestrian.PedestrianCleared += HandlePedestrianCleared;
+        }
+
+        private void OnDisable()
+        {
+            Level8Pedestrian.PedestrianCleared -= HandlePedestrianCleared;
+        }
+
+        private void HandlePedestrianCleared()
+        {
+            if (currentMissionIndex == 3)
+            {
+                int cleared = Level8Pedestrian.GetClearedPedestrianCount();
+                int total = Mathf.Max(5, Level8Pedestrian.GetTotalPedestrianCount());
+                StepProgressUpdated?.Invoke($"Pedestrians crossing: {cleared}/{total} cleared.");
+            }
+        }
 
         public void BindDependencies(Level3PlayerCar car, OvertakeSafetyEvaluator eval, OvertakeScenarioController scen)
         {
+            if (playerCar != null)
+            {
+                playerCar.CarCollided -= HandleCarCollision;
+            }
             playerCar = car;
             evaluator = eval;
             scenarioController = scen;
+            if (playerCar != null)
+            {
+                playerCar.CarCollided += HandleCarCollision;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (playerCar != null)
+            {
+                playerCar.CarCollided -= HandleCarCollision;
+            }
+        }
+
+        private void HandleCarCollision(Collision2D col)
+        {
+            hadCollisionInCurrentMission = true;
+            if (currentMissionIndex == 2)
+            {
+                StepProgressUpdated?.Invoke("[!] COLLISION! Do not tailgate or hit vehicles in blind bends.");
+            }
         }
 
         private void Start()
         {
-            StartMission(0);
+            StartMission(0, true);
         }
 
-        public void StartMission(int index)
+        public void StartMission(int index, bool resetPlayerPose = true)
         {
             if (index < 0 || index >= missions.Count) return;
 
@@ -130,7 +180,16 @@ namespace TrafficTown2D.Level8
             isMissionActive = true;
             patientWaitAwarded = false;
             patientWaitTimer = 0f;
+            hadCollisionInCurrentMission = false;
             ResetMission4Checklist();
+
+            var intro = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.UI.LevelIntroController>();
+            if (intro == null || !intro.IsShowing)
+            {
+                Time.timeScale = 1f;
+                TrafficTown2D.Core.GameManager.Instance?.SetState(TrafficTown2D.Core.GameState.Playing);
+                if (playerCar != null) playerCar.SetControlEnabled(true);
+            }
 
             OvertakeMissionData mission = missions[currentMissionIndex];
 
@@ -144,8 +203,8 @@ namespace TrafficTown2D.Level8
                 }
             }
 
-            // Position player at mission start
-            if (playerCar != null)
+            // Only reposition and halt the car on initial start or explicit retry/restart — never interrupt driving between missions
+            if (resetPlayerPose && playerCar != null)
             {
                 playerCar.transform.position = new Vector3(1.5f, mission.startY, 0f);
                 playerCar.transform.rotation = Quaternion.identity;
@@ -157,7 +216,8 @@ namespace TrafficTown2D.Level8
 
         public void RetryCurrentMission()
         {
-            StartMission(currentMissionIndex);
+            Level8OvertakeManager.Instance?.ResetMissionStatusForRetry(currentMissionIndex);
+            StartMission(currentMissionIndex, true);
         }
 
         private void Update()
@@ -182,6 +242,19 @@ namespace TrafficTown2D.Level8
             // Check if player reached the target Y position for this mission
             if (playerY >= mission.targetY)
             {
+                if (currentMissionIndex == 2 && hadCollisionInCurrentMission)
+                {
+                    // Collided in blind bend - do not complete mission!
+                    return;
+                }
+                if (currentMissionIndex == 3)
+                {
+                    if (Level8Pedestrian.AreAnyPedestriansCrossing())
+                    {
+                        // Must wait for all pedestrians to clear crosswalk
+                        return;
+                    }
+                }
                 CompleteCurrentMission();
             }
         }
@@ -194,12 +267,20 @@ namespace TrafficTown2D.Level8
                 if (evaluator.CurrentState == OvertakeSafetyState.Wait || evaluator.CurrentState == OvertakeSafetyState.Prohibited)
                 {
                     patientWaitTimer += Time.deltaTime;
-                    if (patientWaitTimer >= 2.5f)
+                    if (patientWaitTimer >= 7.0f)
                     {
                         patientWaitAwarded = true;
                         if (Level8OvertakeManager.Instance != null)
                         {
                             Level8OvertakeManager.Instance.RecordSafeWaitDecision();
+                        }
+                        if (currentMissionIndex == 2)
+                        {
+                            if (!hadCollisionInCurrentMission)
+                            {
+                                StepProgressUpdated?.Invoke("[OK] Excellent Patience! Safely waited behind the truck in the blind bend.");
+                                CompleteCurrentMission();
+                            }
                         }
                     }
                 }
@@ -212,72 +293,86 @@ namespace TrafficTown2D.Level8
 
         private void ProcessMission4Steps()
         {
-            if (evaluator == null) return;
+            if (evaluator == null || playerCar == null) return;
 
+            float playerY = playerCar.transform.position.y;
             var ind = playerCar.GetComponent<CarIndicatorController>();
 
-            // Step 1: Safe Distance
-            if (!m4SafeDistanceConfirmed && evaluator.IsPlayerInRightLane && evaluator.DistanceToLead < 12f && evaluator.DistanceToLead >= 3.2f)
+            // Phase 1: Crosswalk Yield
+            // Step A: Stop behind white stop line (Y in [180, 194.5])
+            if (!m4StoppedAtStopLine && playerY >= 180f && playerY <= 194.5f)
             {
-                m4SafeDistanceConfirmed = true;
-                StepProgressUpdated?.Invoke("[1/7] Safe following distance confirmed.");
-            }
-
-            // Step 2: Signal Left (Q)
-            if (m4SafeDistanceConfirmed && !m4SignaledLeft && ind != null && ind.LeftSignalActive)
-            {
-                m4SignaledLeft = true;
-                StepProgressUpdated?.Invoke("[2/7] Left signal engaged with [Q]!");
-            }
-
-            // Step 3: Move to passing lane
-            if (m4SignaledLeft && !m4MovedIntoPassingLane && evaluator.IsPlayerInPassingLane)
-            {
-                m4MovedIntoPassingLane = true;
-                StepProgressUpdated?.Invoke("[3/7] Moved into passing lane safely.");
-            }
-
-            // Step 4: Pass vehicle
-            if (m4MovedIntoPassingLane && !m4PassedVehicle && scenarioController.CurrentLeadVehicle != null)
-            {
-                if (playerCar.transform.position.y > scenarioController.CurrentLeadVehicle.position.y + 0.5f)
+                if (playerCar.IsStopped || playerCar.ForwardSpeed < 0.6f)
                 {
-                    m4PassedVehicle = true;
-                    StepProgressUpdated?.Invoke("[4/7] Vehicle passed!");
+                    m4StoppedAtStopLine = true;
+                    StepProgressUpdated?.Invoke("[OK] Safely stopped behind white stop line for pedestrians!");
                 }
             }
 
-            // Step 5: Check clearance (> 3m ahead)
-            if (m4PassedVehicle && !m4ClearanceConfirmed && scenarioController.CurrentLeadVehicle != null)
+            // Step B: Pedestrians clearing
+            bool pedsCleared = Level8Pedestrian.HaveAllPedestriansCleared();
+            if (m4StoppedAtStopLine && !m4PedestriansCleared && pedsCleared)
             {
-                if (playerCar.transform.position.y > scenarioController.CurrentLeadVehicle.position.y + 3.0f)
+                m4PedestriansCleared = true;
+                StepProgressUpdated?.Invoke("[OK] All 5 pedestrians cleared the crosswalk! Safe to proceed across.");
+            }
+
+            // Phase 2: Overtake Sequence Beyond Crossing (playerY > 198)
+            if (playerY > 198f)
+            {
+                // Step 1: Safe Distance behind lead
+                if (!m4SafeDistanceConfirmed && evaluator.IsPlayerInRightLane && evaluator.DistanceToLead < 14f && evaluator.DistanceToLead >= 3.0f)
                 {
-                    m4ClearanceConfirmed = true;
-                    StepProgressUpdated?.Invoke("[5/7] Safe clearance ahead confirmed.");
+                    m4SafeDistanceConfirmed = true;
+                    StepProgressUpdated?.Invoke("[1/5] Safe following distance confirmed.");
                 }
-            }
 
-            // Step 6: Signal Right (E)
-            if (m4ClearanceConfirmed && !m4SignaledRight && ind != null && ind.RightSignalActive)
-            {
-                m4SignaledRight = true;
-                StepProgressUpdated?.Invoke("[6/7] Right signal engaged with [E]!");
-            }
-
-            // Step 7: Return safely to lane
-            if (m4SignaledRight && !m4ReturnedSafely && evaluator.IsPlayerInRightLane)
-            {
-                m4ReturnedSafely = true;
-                StepProgressUpdated?.Invoke("[7/7] Safe return completed! Full sequence mastered.");
-                if (Level8OvertakeManager.Instance != null)
+                // Step 2: Signal Left (Q)
+                if (m4SafeDistanceConfirmed && !m4SignaledLeft && ind != null && ind.LeftSignalActive)
                 {
-                    Level8OvertakeManager.Instance.RecordSafeOvertake();
+                    m4SignaledLeft = true;
+                    StepProgressUpdated?.Invoke("[2/5] Left signal engaged with [Q]!");
+                }
+
+                // Step 3: Move to passing lane
+                if (m4SignaledLeft && !m4MovedIntoPassingLane && evaluator.IsPlayerInPassingLane)
+                {
+                    m4MovedIntoPassingLane = true;
+                    StepProgressUpdated?.Invoke("[3/5] Moved into passing lane safely.");
+                }
+
+                // Step 4: Pass vehicle & Signal Right (E)
+                if (m4MovedIntoPassingLane && !m4PassedVehicle && scenarioController.CurrentLeadVehicle != null)
+                {
+                    if (playerCar.transform.position.y > scenarioController.CurrentLeadVehicle.position.y + 0.5f)
+                    {
+                        m4PassedVehicle = true;
+                        StepProgressUpdated?.Invoke("[4/5] Vehicle passed! Check clearance & signal [E] to return.");
+                    }
+                }
+
+                if (m4PassedVehicle && !m4SignaledRight && ind != null && ind.RightSignalActive)
+                {
+                    m4SignaledRight = true;
+                }
+
+                // Step 5: Return safely to lane
+                if (m4PassedVehicle && !m4ReturnedSafely && evaluator.IsPlayerInRightLane)
+                {
+                    m4ReturnedSafely = true;
+                    StepProgressUpdated?.Invoke("[5/5] Safe return completed! Crosswalk & overtake mastered.");
+                    if (Level8OvertakeManager.Instance != null)
+                    {
+                        Level8OvertakeManager.Instance.RecordSafeOvertake();
+                    }
                 }
             }
         }
 
         private void ResetMission4Checklist()
         {
+            m4StoppedAtStopLine = false;
+            m4PedestriansCleared = false;
             m4SafeDistanceConfirmed = false;
             m4SignaledLeft = false;
             m4MovedIntoPassingLane = false;
@@ -289,13 +384,15 @@ namespace TrafficTown2D.Level8
 
         public string GetMission4ChecklistStatus()
         {
-            return $"1. Distance: {(m4SafeDistanceConfirmed ? "[OK]" : "..")}  " +
-                   $"2. Left [Q]: {(m4SignaledLeft ? "[OK]" : "..")}  " +
-                   $"3. Pull Out: {(m4MovedIntoPassingLane ? "[OK]" : "..")}\n" +
+            int clearedPeds = Level8Pedestrian.GetClearedPedestrianCount();
+            int totalPeds = Mathf.Max(5, Level8Pedestrian.GetTotalPedestrianCount());
+            bool pedsDone = Level8Pedestrian.HaveAllPedestriansCleared();
+
+            return $"1. Stop at Line: {(m4StoppedAtStopLine ? "[OK]" : "..")}  " +
+                   $"2. Pedestrians: {clearedPeds}/{totalPeds} {(pedsDone ? "[CLEAR]" : "[WAIT]")}\n" +
+                   $"3. Signal [Q]: {(m4SignaledLeft ? "[OK]" : "..")}  " +
                    $"4. Pass: {(m4PassedVehicle ? "[OK]" : "..")}  " +
-                   $"5. Clearance: {(m4ClearanceConfirmed ? "[OK]" : "..")}  " +
-                   $"6. Right [E]: {(m4SignaledRight ? "[OK]" : "..")}  " +
-                   $"7. Return: {(m4ReturnedSafely ? "[OK]" : "..")}";
+                   $"5. Return [E]: {(m4ReturnedSafely ? "[OK]" : "..")}";
         }
 
         private void CompleteCurrentMission()
@@ -312,10 +409,10 @@ namespace TrafficTown2D.Level8
 
             MissionCompleted?.Invoke(completedMissionNum, scoreBonus);
 
-            // Auto-advance to next mission or trigger Level Complete if Mission 5
+            // Auto-advance seamlessly to next mission (preserving player momentum) or trigger Level Complete if Mission 5
             if (currentMissionIndex < missions.Count - 1)
             {
-                StartMission(currentMissionIndex + 1);
+                StartMission(currentMissionIndex + 1, false);
             }
             else
             {

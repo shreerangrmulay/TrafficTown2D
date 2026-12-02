@@ -90,7 +90,6 @@ namespace TrafficTown2D.UI
 
         public void PlayLevel(int levelNumber)
         {
-            DestroyMenuCanvas();
             Time.timeScale = 1f;
 
             if (sceneLoader != null)
@@ -119,7 +118,6 @@ namespace TrafficTown2D.UI
 
         public void Quiz()
         {
-            DestroyMenuCanvas();
             Time.timeScale = 1f;
 
             if (sceneLoader != null)
@@ -135,6 +133,52 @@ namespace TrafficTown2D.UI
             }
 
             UnityEngine.SceneManagement.SceneManager.LoadScene("Quiz");
+        }
+
+        public void ToggleSound()
+        {
+            AudioListener.pause = !AudioListener.pause;
+        }
+
+        private void Update()
+        {
+            bool escapePressed = false;
+#if ENABLE_INPUT_SYSTEM
+            try
+            {
+                if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    escapePressed = true;
+                }
+            }
+            catch { }
+#endif
+            if (!escapePressed)
+            {
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.Escape))
+                    {
+                        escapePressed = true;
+                    }
+                }
+                catch (System.InvalidOperationException)
+                {
+                    // Switched active Input handling to Input System package
+                }
+            }
+
+            if (escapePressed)
+            {
+                if (levelSelectPanel != null && levelSelectPanel.activeSelf)
+                {
+                    CloseLevelSelect();
+                }
+                else
+                {
+                    Exit();
+                }
+            }
         }
 
         public void OpenLevelSelect()
@@ -180,6 +224,9 @@ namespace TrafficTown2D.UI
         public void Exit()
         {
             ExitRequested?.Invoke();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#endif
             Application.Quit();
         }
 

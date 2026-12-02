@@ -1,7 +1,9 @@
+using TrafficTown2D.UI;
 using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 namespace TrafficTown2D.Level7
@@ -36,13 +38,20 @@ namespace TrafficTown2D.Level7
         [SerializeField] private Level7CompletionModal completionModal;
 
         [Header("Colors")]
-        [SerializeField] private Color goodFeedbackColor = new Color(0.16f, 0.70f, 0.32f, 0.95f);
-        [SerializeField] private Color badFeedbackColor = new Color(0.88f, 0.22f, 0.20f, 0.95f);
-        [SerializeField] private Color focusHighColor = new Color(0.18f, 0.85f, 0.40f, 1f);
-        [SerializeField] private Color focusMidColor = new Color(0.95f, 0.75f, 0.15f, 1f);
-        [SerializeField] private Color focusLowColor = new Color(0.92f, 0.25f, 0.20f, 1f);
+        [SerializeField] private Color goodFeedbackColor = ThemeColors.GoGreen;
+        [SerializeField] private Color badFeedbackColor = ThemeColors.StopRed;
+        [SerializeField] private Color focusHighColor = ThemeColors.GoGreen;
+        [SerializeField] private Color focusMidColor = ThemeColors.Amber;
+        [SerializeField] private Color focusLowColor = ThemeColors.StopRed;
 
         private Coroutine activeFeedbackRoutine;
+        private int currentMissionIndex = 1;
+        private int totalMissionsCount = 5;
+        private string currentMissionTitle = "";
+        private string currentMissionObjective = "";
+        private int currentGoalStatus = 0;
+        private string[] currentSubObjectives = null;
+        private int[] currentSubStatuses = null;
 
         public Level7DistractionUI DistractionUI => distractionUI;
         public Level7MiniMapController MiniMap => miniMap;
@@ -63,6 +72,7 @@ namespace TrafficTown2D.Level7
 
         private void Start()
         {
+            LevelIntroController.Ensure(transform);
             if (safeStopBanner != null) safeStopBanner.SetActive(false);
             if (feedbackBanner != null) feedbackBanner.SetActive(false);
 
@@ -94,11 +104,76 @@ namespace TrafficTown2D.Level7
             Level7SafeStopZone.AnySafeStopChanged -= OnSafeStopChanged;
         }
 
-        public void SetMission(int index, int totalMissions, string title, string objective)
+        public void SetMission(int index, int totalMissions, string title, string[] objectives, int[] goalStatuses)
         {
+            currentMissionIndex = index;
+            totalMissionsCount = totalMissions;
+            currentMissionTitle = title;
+            currentSubObjectives = objectives;
+            currentSubStatuses = goalStatuses;
+            currentMissionObjective = (objectives != null && objectives.Length > 0) ? objectives[0] : "";
+            currentGoalStatus = (goalStatuses != null && goalStatuses.Length > 0) ? goalStatuses[0] : 0;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                $"MISSION {index} / {totalMissions}",
+                title,
+                objectives,
+                goalStatuses
+            );
+
             if (missionNumberText != null) missionNumberText.text = $"MISSION {index} / {totalMissions}";
             if (missionTitleText != null) missionTitleText.text = title.ToUpper();
-            if (missionObjectiveText != null) missionObjectiveText.text = objective;
+            if (missionObjectiveText != null) missionObjectiveText.text = currentMissionObjective;
+        }
+
+        public void SetMission(int index, int totalMissions, string title, string objective, int goalStatus = 0)
+        {
+            SetMission(index, totalMissions, title, new string[] { objective }, new int[] { goalStatus });
+        }
+
+        public void SetMissionSubGoalStatus(int goalIndex, int status)
+        {
+            if (currentSubStatuses != null && goalIndex >= 0 && goalIndex < currentSubStatuses.Length)
+            {
+                currentSubStatuses[goalIndex] = status;
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {currentMissionIndex} / {totalMissionsCount}",
+                    currentMissionTitle,
+                    currentSubObjectives,
+                    currentSubStatuses
+                );
+            }
+        }
+
+        public void SetMissionGoalStatus(int status)
+        {
+            currentGoalStatus = status;
+            if (currentSubObjectives != null && currentSubObjectives.Length > 1)
+            {
+                if (currentSubStatuses != null && currentSubStatuses.Length > 0)
+                {
+                    for (int i = 0; i < currentSubStatuses.Length; i++) currentSubStatuses[i] = status;
+                }
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {currentMissionIndex} / {totalMissionsCount}",
+                    currentMissionTitle,
+                    currentSubObjectives,
+                    currentSubStatuses
+                );
+            }
+            else
+            {
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {currentMissionIndex} / {totalMissionsCount}",
+                    currentMissionTitle,
+                    new string[] { currentMissionObjective },
+                    new int[] { currentGoalStatus }
+                );
+            }
         }
 
         public void ShowFeedback(string message, bool isPositive)
@@ -133,7 +208,7 @@ namespace TrafficTown2D.Level7
             }
         }
 
-        public void ShowCompletionModal(int score, float safety, float focus, int ignored, int unsafeCount, int safeStops)
+        public void ShowCompletionModal(int score, float safety, float focus, int ignored, int unsafeCount, int safeStops, int completedMissions = 5, int totalMissions = 5)
         {
             if (safeStopBanner != null) safeStopBanner.SetActive(false);
             if (feedbackBanner != null) feedbackBanner.SetActive(false);
@@ -146,7 +221,7 @@ namespace TrafficTown2D.Level7
 
             if (completionModal != null)
             {
-                completionModal.Show(score, safety, focus, ignored, unsafeCount, safeStops);
+                completionModal.Show(score, safety, focus, ignored, unsafeCount, safeStops, completedMissions, totalMissions);
             }
             else
             {
@@ -185,6 +260,33 @@ namespace TrafficTown2D.Level7
                 else if (fill > 0.3f) focusMeterFill.color = focusMidColor;
                 else focusMeterFill.color = focusLowColor;
             }
+        }
+
+        private GameObject failModalInstance;
+
+        public void ShowFailModal(string reason)
+        {
+            Time.timeScale = 0f;
+            if (safeStopBanner != null) safeStopBanner.SetActive(false);
+            if (feedbackBanner != null) feedbackBanner.SetActive(false);
+            if (distractionUI != null) distractionUI.HideDistraction();
+
+            if (failModalInstance != null) Destroy(failModalInstance);
+            Transform parentCanvas = transform.parent != null ? transform.parent : transform;
+            failModalInstance = StickerHUDHelper.CreateFailModal(
+                parentCanvas,
+                string.IsNullOrEmpty(reason) ? "Distracted driving violation! Keep your eyes on the road and pull over to use your device." : reason,
+                () => {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+                },
+                () => {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene("MainMenu");
+                }
+            );
+            failModalInstance.SetActive(true);
+            failModalInstance.transform.SetAsLastSibling();
         }
     }
 }

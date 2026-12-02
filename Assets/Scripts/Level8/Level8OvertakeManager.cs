@@ -27,6 +27,7 @@ namespace TrafficTown2D.Level8
         [SerializeField] private int completedOvertakes = 0;
         [SerializeField] private int safeWaitDecisions = 0;
         [SerializeField] private int mistakesCount = 0;
+        private int[] missionStatus = new int[5];
 
         private float collisionCooldown = 0f;
 
@@ -95,6 +96,7 @@ namespace TrafficTown2D.Level8
             if (missionController != null)
             {
                 missionController.MissionStarted += OnMissionStarted;
+                missionController.MissionCompleted += OnMissionCompleted;
                 missionController.StepProgressUpdated += OnStepProgress;
             }
 
@@ -116,6 +118,7 @@ namespace TrafficTown2D.Level8
             if (missionController != null)
             {
                 missionController.MissionStarted -= OnMissionStarted;
+                missionController.MissionCompleted -= OnMissionCompleted;
                 missionController.StepProgressUpdated -= OnStepProgress;
             }
 
@@ -166,6 +169,13 @@ namespace TrafficTown2D.Level8
             if (collisionCooldown > 0f) return;
             collisionCooldown = 2.0f;
 
+            int currentNum = missionController != null ? missionController.CurrentMissionNumber : 1;
+            if (currentNum >= 1 && currentNum <= 5)
+            {
+                missionStatus[currentNum - 1] = 2;
+                uiController?.SetMissionGoalStatus(2);
+            }
+
             if (collision != null && collision.collider != null)
             {
                 if (collision.collider.name.Contains("Curb") || collision.collider.name.Contains("Wall"))
@@ -173,14 +183,80 @@ namespace TrafficTown2D.Level8
                     RecordMistake(10, "CURB CONTACT! Keep your vehicle centered in the road.");
                     return;
                 }
+                if (collision.collider.name.Contains("Oncoming"))
+                {
+                    RecordMistake(50, "HEAD-ON COLLISION! Never pull out in front of oncoming traffic.");
+                    TriggerFail($"Mission {currentNum} Failed!\n\nHead-on collision with oncoming traffic! Only overtake when there is a guaranteed safe passing gap.");
+                    return;
+                }
             }
 
-            RecordMistake(25, "COLLISION! Always keep a safe distance from other vehicles.");
+            if (currentNum == 3)
+            {
+                RecordMistake(25, "[!] COLLISION! Do not tailgate or hit vehicles in blind bends. Maintain safe distance.");
+                TriggerFail("Mission 3 Failed!\n\nYou collided with a vehicle in the blind bend! Maintain safe following distance and never tailgate or crash into vehicles.");
+            }
+            else
+            {
+                RecordMistake(25, "COLLISION! Always keep a safe distance from other vehicles.");
+            }
+        }
+
+        public void ResetMissionStatusForRetry(int missionIndex)
+        {
+            if (missionIndex >= 0 && missionIndex < missionStatus.Length)
+            {
+                missionStatus[missionIndex] = 0;
+            }
+        }
+
+        public void TriggerFail(string reason)
+        {
+            Time.timeScale = 0f;
+            int currentNum = missionController != null ? missionController.CurrentMissionNumber : 1;
+            if (currentNum >= 1 && currentNum <= 5)
+            {
+                missionStatus[currentNum - 1] = 2;
+                uiController?.SetMissionGoalStatus(2);
+            }
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetState(GameState.GameOver);
+            }
+            if (uiController != null)
+            {
+                uiController.ShowFailModal(reason, () => {
+                    Time.timeScale = 1f;
+                    if (GameManager.Instance != null)
+                    {
+                        GameManager.Instance.SetState(GameState.Playing);
+                    }
+                    if (missionController != null)
+                    {
+                        missionController.RetryCurrentMission();
+                    }
+                    else
+                    {
+                        RestartLevel();
+                    }
+                }, () => {
+                    Time.timeScale = 1f;
+                    if (SceneLoader.Instance != null)
+                        SceneLoader.Instance.LoadScene("MainMenu");
+                    else
+                        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+                });
+            }
         }
 
         private void OnUnsafeAction(string reason)
         {
             RecordMistake(15, reason);
+            int currentNum = missionController != null ? missionController.CurrentMissionNumber : 1;
+            if (currentNum == 3 && reason.Contains("blind bend"))
+            {
+                TriggerFail("Mission 3 Failed!\n\nYou crossed into the oncoming lane in a blind bend! Overtaking is strictly prohibited on solid lines and blind bends.");
+            }
         }
 
         private void OnSafeAction(string feedback)
@@ -198,10 +274,20 @@ namespace TrafficTown2D.Level8
 
         private void OnMissionStarted(OvertakeMissionData mission)
         {
+            int idx = Mathf.Clamp(mission.missionNumber - 1, 0, 4);
             if (uiController != null)
             {
-                uiController.UpdateMissionInfo(mission.missionNumber, missionController.TotalMissions, mission.title, mission.objective);
+                uiController.UpdateMissionInfo(mission.missionNumber, missionController.TotalMissions, mission.title, mission.objective, missionStatus[idx]);
                 uiController.ShowFeedback($"Mission {mission.missionNumber}: {mission.title}", false);
+            }
+        }
+
+        private void OnMissionCompleted(int missionNum, int scoreBonus)
+        {
+            if (missionNum >= 1 && missionNum <= 5)
+            {
+                missionStatus[missionNum - 1] = 1;
+                uiController?.SetMissionGoalStatus(1);
             }
         }
 
@@ -226,21 +312,42 @@ namespace TrafficTown2D.Level8
         #region Level Progression & Completion
         public void TriggerLevelCompletion()
         {
-            Time.timeScale = 1f;
+            Time.timeScale = 0f;
 
-            // Save Level 8 completion and unlock Level 9
-            PlayerPrefs.SetInt("Level8_Completed", 1);
-            PlayerPrefs.SetInt("Level9_Unlocked", 1);
-            PlayerPrefs.Save();
-
-            if (GameManager.Instance != null)
+            int completedMissions = 0;
+            for (int i = 0; i < 5; i++)
             {
-                GameManager.Instance.SetState(GameState.LevelComplete);
+                if (missionStatus[i] == 1) completedMissions++;
+            }
+            int totalMissions = missionController != null ? missionController.TotalMissions : 5;
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedMissions >= requiredMissions && safetyPercentage >= 40;
+
+            if (canAdvance)
+            {
+                // Save Level 8 completion and unlock Level 9
+                PlayerPrefs.SetInt("Level_8_Completed", 1);
+                PlayerPrefs.SetInt("Level8_Completed", 1);
+                PlayerPrefs.SetInt("Level9_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 8);
+                PlayerPrefs.Save();
+
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.LevelComplete);
+                }
+            }
+            else
+            {
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.SetState(GameState.GameOver);
+                }
             }
 
             if (uiController != null)
             {
-                uiController.ShowCompletionModal(currentScore, safetyPercentage, completedOvertakes, safeWaitDecisions);
+                uiController.ShowCompletionModal(currentScore, safetyPercentage, completedOvertakes, safeWaitDecisions, completedMissions, totalMissions);
             }
         }
 
@@ -251,10 +358,17 @@ namespace TrafficTown2D.Level8
             completedOvertakes = 0;
             safeWaitDecisions = 0;
             mistakesCount = 0;
+            Array.Clear(missionStatus, 0, missionStatus.Length);
+
+            Time.timeScale = 1f;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SetState(GameState.Playing);
+            }
 
             if (missionController != null)
             {
-                missionController.StartMission(0);
+                missionController.StartMission(0, true);
             }
             UpdateUI();
         }

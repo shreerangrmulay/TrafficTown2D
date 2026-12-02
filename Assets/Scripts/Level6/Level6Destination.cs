@@ -66,7 +66,7 @@ namespace TrafficTown2D.Level6
         {
             if (isReached) return;
 
-            Level6PlayerCar car = collision.GetComponent<Level6PlayerCar>();
+            Level6PlayerCar car = collision.GetComponentInParent<Level6PlayerCar>();
             if (car != null)
             {
                 isReached = true;
@@ -77,6 +77,11 @@ namespace TrafficTown2D.Level6
                 DestinationReached?.Invoke(this);
                 PlayerArrived?.Invoke();
             }
+        }
+
+        private void OnTriggerStay2D(Collider2D collision)
+        {
+            OnTriggerEnter2D(collision);
         }
 
         public void ResetDestination()

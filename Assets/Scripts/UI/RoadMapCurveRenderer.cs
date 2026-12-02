@@ -16,7 +16,7 @@ namespace TrafficTown2D.UI
         [SerializeField] private List<RectTransform> levelAnchors = new List<RectTransform>();
 
         [Header("Road Styling")]
-        [SerializeField] private float roadWidth = 84f;
+        [SerializeField] private float roadWidth = 88f;
         [SerializeField] private float centerLineWidth = 8f;
         [SerializeField] private float dashLength = 28f;
         [SerializeField] private float dashGap = 20f;

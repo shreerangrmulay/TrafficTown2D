@@ -26,6 +26,7 @@ namespace TrafficTown2D.Level7
         private Level7PlayerCar playerCar;
 
         public bool IsActive => isActive;
+        public bool HasYielded => yieldRewarded;
 
         public void ActivateAmbulance(Vector3[] route)
         {
@@ -90,6 +91,10 @@ namespace TrafficTown2D.Level7
                     currentPointIndex++;
                     if (currentPointIndex >= pathPoints.Length)
                     {
+                        if (!blockPenalized)
+                        {
+                            yieldRewarded = true;
+                        }
                         DeactivateAmbulance();
                         return;
                     }
@@ -100,16 +105,21 @@ namespace TrafficTown2D.Level7
             if (playerCar != null && !yieldRewarded && !blockPenalized)
             {
                 float dist = Vector2.Distance(playerCar.transform.position, transform.position);
-                if (dist < yieldCheckDistance)
+                if (dist < 18f && !yieldRewarded)
                 {
                     // If player is stopped or in a safe stop zone or driving slowly to the side
-                    bool pulledAside = playerCar.IsStopped || Level7SafeStopZone.IsPlayerInAnySafeStop() || playerCar.CurrentSpeedKmh < 15f;
+                    bool pulledAside = playerCar.IsStopped || Level7SafeStopZone.IsPlayerInAnySafeStop() || playerCar.CurrentSpeedKmh < 12f;
                     if (pulledAside)
                     {
                         yieldRewarded = true;
                         if (Level7FocusManager.Instance != null)
                         {
                             Level7FocusManager.Instance.RecordSafeAction("EMERGENCY YIELD: Successfully pulled aside for ambulance!", 25);
+                        }
+                        Level7UIController ui = FindAnyObjectByType<Level7UIController>();
+                        if (ui != null)
+                        {
+                            ui.ShowFeedback("[OK] EMERGENCY YIELD: Successfully yielded to ambulance!", true);
                         }
                     }
                     else if (dist < 4.0f && playerCar.ForwardSpeed > 0f)
@@ -118,6 +128,19 @@ namespace TrafficTown2D.Level7
                         if (Level7FocusManager.Instance != null)
                         {
                             Level7FocusManager.Instance.RecordViolation("FAILURE TO YIELD: Ambulance was blocked while moving!", 35, 20f);
+                        }
+                        Level7UIController ui = FindAnyObjectByType<Level7UIController>();
+                        if (ui != null)
+                        {
+                            ui.ShowFeedback("[!] FAILED TO YIELD: Pulled in front of emergency vehicle!", false);
+                        }
+                    }
+                    else if (dist < 14f)
+                    {
+                        Level7UIController ui = FindAnyObjectByType<Level7UIController>();
+                        if (ui != null)
+                        {
+                            ui.ShowFeedback("[!] EMERGENCY VEHICLE APPROACHING! Slow down and pull aside to yield!", false);
                         }
                     }
                 }

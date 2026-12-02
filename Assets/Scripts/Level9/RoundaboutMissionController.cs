@@ -78,38 +78,38 @@ namespace TrafficTown2D.Level9
 
             missions.Add(new RoundaboutMissionData(
                 2,
-                "BUSY TRAFFIC MERGE",
-                "Drive along connecting road to Roundabout 2. Observe busy circulating traffic, wait for an opening, and merge.",
-                "Safe Gap Selection",
-                "Never force your way into moving traffic. Come to a halt at the give-way line if necessary.",
+                "CONNECTING ROAD & APPROACH",
+                "Navigate Connecting Road 1 safely in your lane, avoiding oncoming traffic, to reach Roundabout 2 approach.",
+                "Stay In Single Lane",
+                "Keep to your side of the road. Do not cross the centerline into oncoming traffic.",
                 20
             ));
 
             missions.Add(new RoundaboutMissionData(
                 3,
-                "PEDESTRIAN PRIORITY",
-                "Navigate to Roundabout 2 North exit. Stop before the zebra crossing to let the pedestrian safely cross.",
-                "Yield to Pedestrians",
-                "Pedestrians crossing road entry and exit arms have right of way at zebra crossings.",
-                20
+                "MULTI-VEHICLE YIELD & EXIT",
+                "Stop at Roundabout 2 give-way line, wait for gap in circulating traffic, enter clockwise, signal, and exit North past zebra crossing.",
+                "Safe Multi-Vehicle Gap",
+                "Yield to multiple circulating cars. Enter only when a clear gap appears, and yield to pedestrians at the exit crossing.",
+                25
             ));
 
             missions.Add(new RoundaboutMissionData(
                 4,
                 "CHOOSE YOUR EXIT",
-                "Navigate Connecting Road 2 to Roundabout 3. Follow signposts: Take 3rd Exit (North) towards Town Center.",
+                "Navigate Connecting Road 2 to Roundabout 3. Follow signposts: prepare to take 3rd Exit (North) towards Town Center.",
                 "Lane and Exit Selection",
-                "Plan ahead, maintain clockwise circulation, and prepare to exit into the correct street.",
+                "Plan ahead, maintain single lane driving, and prepare to enter Roundabout 3.",
                 20
             ));
 
             missions.Add(new RoundaboutMissionData(
                 5,
                 "ROUNDABOUT MASTER",
-                "Signal with turn indicators (Q / E), clear the final crossing, and cross the Town Center Finish Line!",
+                "Circulate Roundabout 3, signal exit with turn indicators [Q]/[E], yield to final pedestrian, and cross Town Center Finish Line!",
                 "Indicate Before Exiting",
                 "Signal your exit clearly to inform oncoming drivers, cyclists, and pedestrians.",
-                25
+                30
             ));
         }
 
@@ -152,43 +152,47 @@ namespace TrafficTown2D.Level9
             switch (checkpointId)
             {
                 case "R1_ExitEast":
-                    if (currentMissionIndex == 0)
+                    if (currentMissionIndex <= 0)
                     {
-                        StepProgressUpdated?.Invoke("Roundabout 1 Cleared! Proceed along Connecting Road 1.");
+                        StepProgressUpdated?.Invoke("Roundabout 1 Cleared! Drive along Connecting Road 1.");
                         CompleteCurrentMission();
                     }
                     break;
 
-                case "R2_Entered":
-                    if (currentMissionIndex == 1)
+                case "R2_Approach":
+                    if (currentMissionIndex <= 1)
                     {
-                        StepProgressUpdated?.Invoke("Merged safely into Roundabout 2!");
+                        while (currentMissionIndex < 1) CompleteCurrentMission();
+                        StepProgressUpdated?.Invoke("Approaching Roundabout 2! Stop at give-way line and yield to traffic.");
                         CompleteCurrentMission();
                     }
                     break;
 
                 case "R2_PedestrianCleared":
-                    if (currentMissionIndex == 2)
+                    if (currentMissionIndex <= 2)
                     {
-                        StepProgressUpdated?.Invoke("Pedestrian yield completed! Head towards Roundabout 3.");
+                        while (currentMissionIndex < 2) CompleteCurrentMission();
+                        StepProgressUpdated?.Invoke("Roundabout 2 Cleared! Proceed along Connecting Road 2.");
                         CompleteCurrentMission();
                     }
                     break;
 
                 case "R3_Approach":
-                    if (currentMissionIndex == 3)
+                    if (currentMissionIndex <= 3)
                     {
-                        StepProgressUpdated?.Invoke("Approaching Roundabout 3: Take 3rd Exit (North)!");
+                        while (currentMissionIndex < 3) CompleteCurrentMission();
+                        StepProgressUpdated?.Invoke("Approaching Roundabout 3: Take 3rd Exit North to Town Center!");
                         CompleteCurrentMission();
                     }
                     break;
 
                 case "FinishLine":
-                    if (currentMissionIndex == 4)
+                    while (currentMissionIndex < 4)
                     {
-                        StepProgressUpdated?.Invoke("Congratulations! Town Center Reached!");
                         CompleteCurrentMission();
                     }
+                    StepProgressUpdated?.Invoke("Congratulations! Town Center Reached!");
+                    CompleteCurrentMission();
                     break;
             }
         }

@@ -12,6 +12,8 @@ namespace TrafficTown2D.Player
         private Rigidbody2D body;
         private Vector2 movementInput;
 
+        public bool IsMovementLocked { get; set; }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
@@ -21,12 +23,18 @@ namespace TrafficTown2D.Player
 
         private void Update()
         {
+            if (IsMovementLocked)
+            {
+                movementInput = Vector2.zero;
+                return;
+            }
+
             movementInput = ReadMovementInput();
         }
 
         private void FixedUpdate()
         {
-            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            if (IsMovementLocked || (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing))
             {
                 body.linearVelocity = Vector2.zero;
                 return;

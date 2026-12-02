@@ -20,12 +20,20 @@ namespace TrafficTown2D.Level7
         private bool playerInside = false;
         private bool isCurrentlySafeStop = false;
         private Level7PlayerCar playerCar;
+        private BoxCollider2D boxCol;
+        private float stoppedDuration = 0f;
+        private bool hasRecordedThisStop = false;
 
         public string ZoneName => zoneName;
         public bool PlayerInside => playerInside;
         public bool IsCurrentlySafeStop => isCurrentlySafeStop;
 
         public static event Action<bool, string> AnySafeStopChanged;
+
+        private void Awake()
+        {
+            boxCol = GetComponent<BoxCollider2D>();
+        }
 
         private void OnEnable()
         {
@@ -39,6 +47,19 @@ namespace TrafficTown2D.Level7
             {
                 isCurrentlySafeStop = false;
                 AnySafeStopChanged?.Invoke(false, zoneName);
+            }
+        }
+
+        public static void ResetAllZones()
+        {
+            for (int i = 0; i < AllZones.Count; i++)
+            {
+                if (AllZones[i] != null)
+                {
+                    AllZones[i].hasRecordedThisStop = false;
+                    AllZones[i].stoppedDuration = 0f;
+                    AllZones[i].SetSafeStopState(false);
+                }
             }
         }
 
@@ -62,6 +83,77 @@ namespace TrafficTown2D.Level7
             return null;
         }
 
+        private void Update()
+        {
+            if (playerCar == null)
+            {
+                playerCar = FindAnyObjectByType<Level7PlayerCar>();
+            }
+
+            if (playerCar != null)
+            {
+                if (boxCol != null)
+                {
+                    Vector2 carPos = playerCar.transform.position;
+                    // Check bounds directly in case physics trigger was missed or sleeping
+                    bool inBounds = boxCol.bounds.Contains(carPos);
+                    if (inBounds)
+                    {
+                        playerInside = true;
+                    }
+                    else if (playerInside && Vector2.Distance(carPos, transform.position) > (boxCol.size.x + 2f))
+                    {
+                        playerInside = false;
+                    }
+                }
+
+                if (playerInside)
+                {
+                    bool stopped = playerCar.IsStopped || playerCar.CurrentSpeedKmh < 2.0f;
+                    SetSafeStopState(stopped);
+
+                    if (stopped)
+                    {
+                        stoppedDuration += Time.deltaTime;
+                        if (stoppedDuration >= 0.15f && !hasRecordedThisStop)
+                        {
+                            hasRecordedThisStop = true;
+                            if (Level7MissionManager.Instance != null)
+                            {
+                                Level7MissionManager.Instance.HasCompletedSafeStopInCurrentMission = true;
+                                Level7MissionManager.Instance.OnSafeStopCompleted();
+                            }
+                            if (Level7FocusManager.Instance != null)
+                            {
+                                Level7FocusManager.Instance.RecordSafeStopInteraction(null);
+                            }
+                            Level7UIController ui = FindAnyObjectByType<Level7UIController>();
+                            if (ui != null)
+                            {
+                                ui.ShowFeedback("[OK] SAFE STOP COMPLETED! Pull-over requirement satisfied. Proceed to South Terminal.", true);
+                                ui.SetMissionSubGoalStatus(0, 1);
+                                ui.SetMissionGoalStatus(1);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        stoppedDuration = 0f;
+                    }
+                }
+                else
+                {
+                    stoppedDuration = 0f;
+                    hasRecordedThisStop = false;
+                    SetSafeStopState(false);
+                    if (Level7MissionManager.Instance != null && Level7MissionManager.Instance.HasCompletedSafeStopInCurrentMission)
+                    {
+                        Level7DistractionManager.Instance?.DismissDistraction(false);
+                    }
+                }
+            }
+        }
+
         private void OnTriggerEnter2D(Collider2D collision)
         {
             Level7PlayerCar car = collision.GetComponent<Level7PlayerCar>();
@@ -71,15 +163,18 @@ namespace TrafficTown2D.Level7
             {
                 playerInside = true;
                 playerCar = car;
-                UpdateSafeStatus();
             }
         }
 
         private void OnTriggerStay2D(Collider2D collision)
         {
-            if (playerInside && playerCar != null)
+            if (playerCar == null)
             {
-                UpdateSafeStatus();
+                playerCar = collision.GetComponent<Level7PlayerCar>() ?? collision.GetComponentInParent<Level7PlayerCar>();
+            }
+            if (playerCar != null)
+            {
+                playerInside = true;
             }
         }
 
@@ -91,21 +186,14 @@ namespace TrafficTown2D.Level7
             if (car != null)
             {
                 playerInside = false;
-                playerCar = null;
+                stoppedDuration = 0f;
+                hasRecordedThisStop = false;
                 SetSafeStopState(false);
+                if (Level7MissionManager.Instance != null && Level7MissionManager.Instance.HasCompletedSafeStopInCurrentMission)
+                {
+                    Level7DistractionManager.Instance?.DismissDistraction(false);
+                }
             }
-        }
-
-        private void UpdateSafeStatus()
-        {
-            if (!playerInside || playerCar == null)
-            {
-                SetSafeStopState(false);
-                return;
-            }
-
-            bool stopped = playerCar.IsStopped;
-            SetSafeStopState(stopped);
         }
 
         private void SetSafeStopState(bool safe)

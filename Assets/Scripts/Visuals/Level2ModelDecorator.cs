@@ -74,6 +74,19 @@ namespace TrafficTown2D.Visuals
             CreateWaitingPedestrian(models.transform, sprite, "PedestrianBottom", new Vector2(-5.25f, -2.9f), new Color(0.46f, 0.42f, 0.82f));
             CreateCrosswalkBeacon(models.transform, sprite, "BeaconLeft", new Vector2(-2.25f, -2.35f));
             CreateCrosswalkBeacon(models.transform, sprite, "BeaconRight", new Vector2(2.25f, -2.35f));
+
+            Transform road = environment.transform.Find("Road");
+            if (road != null)
+            {
+                if (road.Find("StopLineTop") == null)
+                {
+                    CreatePiece(road, "StopLineTop", sprite, new Vector2(-3.2f, 1.1f), new Vector2(0.25f, 2.0f), Color.white, 2);
+                }
+                if (road.Find("StopLineBottom") == null)
+                {
+                    CreatePiece(road, "StopLineBottom", sprite, new Vector2(3.2f, -1.1f), new Vector2(0.25f, 2.0f), Color.white, 2);
+                }
+            }
         }
 
         private static void CreateBusStop(Transform parent, Sprite sprite, Vector2 position)

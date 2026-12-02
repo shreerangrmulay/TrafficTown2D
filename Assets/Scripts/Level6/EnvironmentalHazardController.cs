@@ -15,6 +15,12 @@ namespace TrafficTown2D.Level6
         [SerializeField] private GameObject roadClosureObject;
         [SerializeField] private GameObject debrisContainer;
 
+        private FloodHazardZone[] floodZones;
+        private MudHazardZone[] mudZones;
+        private FallenTreeBlockage[] fallenTrees;
+        private RoadClosureBarrier[] closureBarriers;
+        private DebrisHazard[] debrisHazards;
+
         public event Action<string> HazardAlertTriggered;
 
         private void Awake()
@@ -39,60 +45,82 @@ namespace TrafficTown2D.Level6
             HazardAlertTriggered?.Invoke(message);
         }
 
+        private void EnsureHazardListsCached()
+        {
+            if (floodZones == null || floodZones.Length == 0) floodZones = GetComponentsInChildren<FloodHazardZone>(true);
+            if (mudZones == null || mudZones.Length == 0) mudZones = GetComponentsInChildren<MudHazardZone>(true);
+            if (fallenTrees == null || fallenTrees.Length == 0) fallenTrees = GetComponentsInChildren<FallenTreeBlockage>(true);
+            if (closureBarriers == null || closureBarriers.Length == 0) closureBarriers = GetComponentsInChildren<RoadClosureBarrier>(true);
+            if (debrisHazards == null || debrisHazards.Length == 0) debrisHazards = GetComponentsInChildren<DebrisHazard>(true);
+        }
+
+        private static void SetGroupActive<T>(T[] items, bool active) where T : Component
+        {
+            if (items == null) return;
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] != null) items[i].gameObject.SetActive(active);
+            }
+        }
+
         public void ConfigureMissionHazards(int missionIndex)
         {
-            // Reset approach warnings on all child hazards
+            EnsureHazardListsCached();
+
+            // Reset approach warnings & avoidance state on all child hazards
             var hazards = GetComponentsInChildren<EnvironmentalHazard>(true);
             for (int i = 0; i < hazards.Length; i++)
             {
                 hazards[i].ResetWarning();
+                if (hazards[i] is MudHazardZone mud) mud.ResetMudZone();
+                else if (hazards[i] is DebrisHazard deb) deb.ResetDebrisZone();
             }
 
             switch (missionIndex)
             {
                 case 1:
-                    // Mission 1: Heavy rain only, road network is open
-                    if (floodZoneObject != null) floodZoneObject.SetActive(false);
-                    if (mudZoneObject != null) mudZoneObject.SetActive(false);
-                    if (fallenTreeObject != null) fallenTreeObject.SetActive(false);
-                    if (roadClosureObject != null) roadClosureObject.SetActive(false);
-                    if (debrisContainer != null) debrisContainer.SetActive(false);
+                    // Mission 1: Heavy rain + road mud patch on curved valley road
+                    SetGroupActive(floodZones, false);
+                    SetGroupActive(mudZones, true);
+                    SetGroupActive(fallenTrees, false);
+                    SetGroupActive(closureBarriers, false);
+                    SetGroupActive(debrisHazards, false);
                     break;
 
                 case 2:
-                    // Mission 2: Flooded route on Fork Left (elevated safe route on Fork Right)
-                    if (floodZoneObject != null) floodZoneObject.SetActive(true);
-                    if (mudZoneObject != null) mudZoneObject.SetActive(false);
-                    if (fallenTreeObject != null) fallenTreeObject.SetActive(false);
-                    if (roadClosureObject != null) roadClosureObject.SetActive(false);
-                    if (debrisContainer != null) debrisContainer.SetActive(true);
+                    // Mission 2: Flooded route on Fork Left + mud & debris on detour
+                    SetGroupActive(floodZones, true);
+                    SetGroupActive(mudZones, true);
+                    SetGroupActive(fallenTrees, false);
+                    SetGroupActive(closureBarriers, false);
+                    SetGroupActive(debrisHazards, true);
                     break;
 
                 case 3:
-                    // Mission 3: Fog & strong wind around roundabout & curves
-                    if (floodZoneObject != null) floodZoneObject.SetActive(false);
-                    if (mudZoneObject != null) mudZoneObject.SetActive(false);
-                    if (fallenTreeObject != null) fallenTreeObject.SetActive(false);
-                    if (roadClosureObject != null) roadClosureObject.SetActive(false);
-                    if (debrisContainer != null) debrisContainer.SetActive(true);
+                    // Mission 3: Fog & wind around roundabout & curves + road debris
+                    SetGroupActive(floodZones, false);
+                    SetGroupActive(mudZones, false);
+                    SetGroupActive(fallenTrees, false);
+                    SetGroupActive(closureBarriers, false);
+                    SetGroupActive(debrisHazards, true);
                     break;
 
                 case 4:
-                    // Mission 4: Storm damage with fallen tree and road closure requiring U-turn
-                    if (floodZoneObject != null) floodZoneObject.SetActive(false);
-                    if (mudZoneObject != null) mudZoneObject.SetActive(true);
-                    if (fallenTreeObject != null) fallenTreeObject.SetActive(true);
-                    if (roadClosureObject != null) roadClosureObject.SetActive(true);
-                    if (debrisContainer != null) debrisContainer.SetActive(true);
+                    // Mission 4: Storm damage with fallen tree, road closure, mud, and debris
+                    SetGroupActive(floodZones, false);
+                    SetGroupActive(mudZones, true);
+                    SetGroupActive(fallenTrees, true);
+                    SetGroupActive(closureBarriers, true);
+                    SetGroupActive(debrisHazards, true);
                     break;
 
                 case 5:
-                    // Mission 5: The Grand Finale with full hazards
-                    if (floodZoneObject != null) floodZoneObject.SetActive(true);
-                    if (mudZoneObject != null) mudZoneObject.SetActive(true);
-                    if (fallenTreeObject != null) fallenTreeObject.SetActive(true);
-                    if (roadClosureObject != null) roadClosureObject.SetActive(true);
-                    if (debrisContainer != null) debrisContainer.SetActive(true);
+                    // Mission 5: Grand Finale - all storm hazards active except Mission 4 fallen tree & barricade
+                    SetGroupActive(floodZones, true);
+                    SetGroupActive(mudZones, true);
+                    SetGroupActive(fallenTrees, false);
+                    SetGroupActive(closureBarriers, false);
+                    SetGroupActive(debrisHazards, true);
                     break;
             }
         }
@@ -101,6 +129,12 @@ namespace TrafficTown2D.Level6
 
         public void BindHazards(FloodHazardZone[] floods, MudHazardZone[] muds, FallenTreeBlockage[] trees, RoadClosureBarrier[] barriers, DebrisHazard[] debrises)
         {
+            floodZones = floods;
+            mudZones = muds;
+            fallenTrees = trees;
+            closureBarriers = barriers;
+            debrisHazards = debrises;
+
             if (floods != null && floods.Length > 0) floodZoneObject = floods[0].gameObject;
             if (muds != null && muds.Length > 0) mudZoneObject = muds[0].gameObject;
             if (trees != null && trees.Length > 0) fallenTreeObject = trees[0].gameObject;

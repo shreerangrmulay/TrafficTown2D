@@ -18,6 +18,15 @@ namespace TrafficTown2D.Gameplay
         public event Action<int> ScoreChanged;
 
         private void Awake() => CurrentScore = startingScore;
+
+        public void ResetScore(int score = 100)
+        {
+            CurrentScore = score > 0 ? score : startingScore;
+            SafeActions = 0;
+            Mistakes = 0;
+            ScoreChanged?.Invoke(CurrentScore);
+        }
+
         public void RewardWait() => ChangeScore(waitReward, true);
         public void RewardCrossing() => ChangeScore(crossingReward, true);
         public void RewardCompletion() => ChangeScore(completionReward, true);

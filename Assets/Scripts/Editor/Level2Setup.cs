@@ -115,10 +115,10 @@ namespace TrafficTown2D.Editor
             SetReference(safety, "scoreManager", score);
             SetReference(safety, "feedback", feedbackController);
             SetReference(safety, "levelUI", ui);
-            SetFloat(safety, "stopZoneMinY", -3.45f);
-            SetFloat(safety, "stopZoneMaxY", -2.55f);
-            SetFloat(safety, "stopZoneCenterX", -2.2f);
-            SetFloat(safety, "stopZoneHalfWidth", 0.7f);
+            SetFloat(safety, "stopZoneMinY", -3.8f);
+            SetFloat(safety, "stopZoneMaxY", -2.2f);
+            SetFloat(safety, "stopZoneCenterX", -1.5f);
+            SetFloat(safety, "stopZoneHalfWidth", 1.8f);
             SetFloat(safety, "requiredStopSeconds", 1f);
 
             EnsureBuildSettingsScenes();
@@ -135,9 +135,9 @@ namespace TrafficTown2D.Editor
         private static void CreateTwoWayTrafficLanes(Transform parent, TrafficLightController light, VehicleController[] prefabs)
         {
             GameObject topLane = FindOrCreateChild(parent, "TopLane");
-            Transform topSpawn = CreateVisual(topLane.transform, "TopSpawnPoint", new Vector3(-9.5f, 1.1f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
-            Transform topStop = CreateVisual(topLane.transform, "TopCarStopPoint", new Vector3(-2.8f, 1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
-            Transform topExit = CreateVisual(topLane.transform, "TopCarExitPoint", new Vector3(9.5f, 1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform topSpawn = CreateVisual(topLane.transform, "TopSpawnPoint", new Vector3(-8.0f, 1.1f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
+            Transform topStop = CreateVisual(topLane.transform, "TopCarStopPoint", new Vector3(-3.4f, 1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform topExit = CreateVisual(topLane.transform, "TopCarExitPoint", new Vector3(8.1f, 1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
 
             VehicleSpawner topSpawner = GetOrAdd(FindOrCreateChild(topLane.transform, "TopSpawner"), typeof(VehicleSpawner)) as VehicleSpawner;
             SetReference(topSpawner, "vehiclePrefab", prefabs.Length > 0 ? prefabs[0] : null);
@@ -150,12 +150,13 @@ namespace TrafficTown2D.Editor
             SetInt(topSpawner, "maximumActiveVehicles", 3);
             SetFloat(topSpawner, "minVehicleSpeed", 2.5f);
             SetFloat(topSpawner, "maxVehicleSpeed", 3.5f);
+            SetFloat(topSpawner, "stoppingPoint", -3.4f);
             SetFloat(topSpawner, "travelDirection", 1f);
 
             GameObject bottomLane = FindOrCreateChild(parent, "BottomLane");
-            Transform bottomSpawn = CreateVisual(bottomLane.transform, "BottomSpawnPoint", new Vector3(9.5f, -1.1f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
-            Transform bottomStop = CreateVisual(bottomLane.transform, "BottomCarStopPoint", new Vector3(2.8f, -1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
-            Transform bottomExit = CreateVisual(bottomLane.transform, "BottomCarExitPoint", new Vector3(-9.5f, -1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform bottomSpawn = CreateVisual(bottomLane.transform, "BottomSpawnPoint", new Vector3(8.0f, -1.1f, 0f), new Vector3(0.2f, 0.2f, 0.2f), Color.clear).transform;
+            Transform bottomStop = CreateVisual(bottomLane.transform, "BottomCarStopPoint", new Vector3(3.4f, -1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
+            Transform bottomExit = CreateVisual(bottomLane.transform, "BottomCarExitPoint", new Vector3(-8.1f, -1.1f, -0.1f), new Vector3(0.15f, 0.15f, 0.15f), Color.clear).transform;
 
             VehicleSpawner bottomSpawner = GetOrAdd(FindOrCreateChild(bottomLane.transform, "BottomSpawner"), typeof(VehicleSpawner)) as VehicleSpawner;
             SetReference(bottomSpawner, "vehiclePrefab", prefabs.Length > 0 ? prefabs[0] : null);
@@ -168,6 +169,7 @@ namespace TrafficTown2D.Editor
             SetInt(bottomSpawner, "maximumActiveVehicles", 3);
             SetFloat(bottomSpawner, "minVehicleSpeed", 2.5f);
             SetFloat(bottomSpawner, "maxVehicleSpeed", 3.5f);
+            SetFloat(bottomSpawner, "stoppingPoint", 3.4f);
             SetFloat(bottomSpawner, "travelDirection", -1f);
         }
 
@@ -206,6 +208,9 @@ namespace TrafficTown2D.Editor
             {
                 CreateWorldSprite(centerLineGroup.transform, "Dash_" + x.ToString("F1"), new Vector3(x, 0f, -0.01f), new Vector3(0.7f, 0.08f, 1f), LaneMarkColor, 1, false);
             }
+
+            CreateWorldSprite(roadGroup.transform, "StopLineTop", new Vector3(-3.2f, 1.1f, -0.01f), new Vector3(0.25f, 2.0f, 1f), Color.white, 2, false);
+            CreateWorldSprite(roadGroup.transform, "StopLineBottom", new Vector3(3.2f, -1.1f, -0.01f), new Vector3(0.25f, 2.0f, 1f), Color.white, 2, false);
 
             CreateSidewalk(roadGroup.transform, "SidewalkTop", new Vector3(0f, 3.25f, 0f));
             CreateSidewalk(roadGroup.transform, "SidewalkBottom", new Vector3(0f, -3.25f, 0f));
@@ -434,7 +439,7 @@ namespace TrafficTown2D.Editor
             }
 
             if (player == null) player = FindOrCreate("Player");
-            player.transform.position = new Vector3(-2.2f, -3.55f, 0f);
+            player.transform.position = new Vector3(-2.2f, -3.1f, 0f);
             player.transform.localScale = Vector3.one;
 
             Rigidbody2D body = GetOrAdd(player, typeof(Rigidbody2D)) as Rigidbody2D;
@@ -927,16 +932,7 @@ namespace TrafficTown2D.Editor
 
         private static void EnsureBuildSettingsScenes()
         {
-            string[] requiredScenePaths = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Level1.unity", "Assets/Scenes/Level2.unity", "Assets/Scenes/Level3.unity" };
-            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (string path in requiredScenePaths)
-            {
-                if (!scenes.Exists(scene => scene.path == path) && File.Exists(path))
-                {
-                    scenes.Add(new EditorBuildSettingsScene(path, true));
-                }
-            }
-            EditorBuildSettings.scenes = scenes.ToArray();
+            BuildSettingsUtility.EnsureAllScenesInBuildSettings();
         }
 
         private static void RemoveUnwantedFloatingTextObjects(Transform root)

@@ -23,6 +23,8 @@ namespace TrafficTown2D.Level6
         [SerializeField] private ParticleSystem rainParticles;
         [SerializeField] private ParticleSystem windParticles;
         [SerializeField] private SpriteRenderer fogOverlay;
+        [SerializeField] private SpriteRenderer fogRadialVignette;
+        [SerializeField] private SpriteRenderer[] fogCloudLayers;
         [SerializeField] private AudioSource rainAudio;
         [SerializeField] private AudioSource windAudio;
 
@@ -46,9 +48,22 @@ namespace TrafficTown2D.Level6
         public void BindGlobalLight(UnityEngine.Rendering.Universal.Light2D light) => globalLight = light;
         public void BindRainParticles(ParticleSystem ps) => rainParticles = ps;
         public void BindFogOverlay(SpriteRenderer sr) => fogOverlay = sr;
+        public void BindCloudyFogRig(SpriteRenderer radialVignette, SpriteRenderer[] clouds)
+        {
+            fogRadialVignette = radialVignette;
+            fogCloudLayers = clouds;
+            if (fogOverlay != null && fogOverlay != radialVignette)
+            {
+                fogOverlay.gameObject.SetActive(false);
+            }
+        }
         public void BindWindParticles(ParticleSystem ps) => windParticles = ps;
 
         private Coroutine transitionRoutine;
+        private float fogBlendAlpha = 0f;
+        private Vector2[] cloudBaseOffsets;
+        private float[] cloudDriftSpeeds;
+        private float[] cloudPhaseOffsets;
 
         private void Awake()
         {
@@ -64,9 +79,78 @@ namespace TrafficTown2D.Level6
         {
             if (playerCar == null)
             {
-                SetPlayerCar(FindFirstObjectByType<Level6PlayerCar>());
+                SetPlayerCar(FindAnyObjectByType<Level6PlayerCar>());
             }
+            InitializeCloudMotion();
             ApplyWeatherImmediate(currentWeather);
+        }
+
+        private void InitializeCloudMotion()
+        {
+            if (fogOverlay != null && fogRadialVignette != null && fogOverlay != fogRadialVignette)
+            {
+                fogOverlay.gameObject.SetActive(false);
+            }
+            if (fogCloudLayers == null || fogCloudLayers.Length == 0) return;
+
+            cloudBaseOffsets = new Vector2[fogCloudLayers.Length];
+            cloudDriftSpeeds = new float[fogCloudLayers.Length];
+            cloudPhaseOffsets = new float[fogCloudLayers.Length];
+            for (int i = 0; i < fogCloudLayers.Length; i++)
+            {
+                if (fogCloudLayers[i] != null)
+                {
+                    cloudBaseOffsets[i] = fogCloudLayers[i].transform.localPosition;
+                }
+                cloudDriftSpeeds[i] = 0.45f + (i % 4) * 0.28f;
+                cloudPhaseOffsets[i] = i * 1.15f;
+            }
+        }
+
+        private void Update()
+        {
+            UpdateCloudyFogVisuals();
+        }
+
+        private void UpdateCloudyFogVisuals()
+        {
+            if (fogCloudLayers == null || fogCloudLayers.Length == 0) return;
+            if (cloudBaseOffsets == null || cloudBaseOffsets.Length != fogCloudLayers.Length)
+            {
+                InitializeCloudMotion();
+            }
+
+            bool isStorm = currentWeather == WeatherType.Storm;
+            Color fogTint = isStorm ? new Color(0.62f, 0.70f, 0.80f, 1f) : new Color(0.84f, 0.88f, 0.93f, 1f);
+
+            if (fogRadialVignette != null)
+            {
+                fogRadialVignette.gameObject.SetActive(fogBlendAlpha > 0.005f);
+                Color vc = fogTint;
+                vc.a = fogBlendAlpha * (isStorm ? 0.65f : 0.78f);
+                fogRadialVignette.color = vc;
+            }
+
+            float windMul = isStorm ? 1.8f : 1.0f;
+            for (int i = 0; i < fogCloudLayers.Length; i++)
+            {
+                SpriteRenderer sr = fogCloudLayers[i];
+                if (sr == null) continue;
+
+                sr.gameObject.SetActive(fogBlendAlpha > 0.005f);
+                if (fogBlendAlpha <= 0.005f) continue;
+
+                Vector3 lp = sr.transform.localPosition;
+                lp.x -= cloudDriftSpeeds[i] * windMul * Time.deltaTime;
+                if (lp.x < -22f) lp.x = 22f;
+                lp.y = cloudBaseOffsets[i].y + Mathf.Sin(Time.time * 0.45f + cloudPhaseOffsets[i]) * 0.9f;
+                sr.transform.localPosition = lp;
+
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.time * 0.7f + cloudPhaseOffsets[i]);
+                Color cc = fogTint;
+                cc.a = fogBlendAlpha * (isStorm ? 0.34f : 0.42f) * pulse;
+                sr.color = cc;
+            }
         }
 
         public void SetPlayerCar(Level6PlayerCar car)
@@ -87,16 +171,17 @@ namespace TrafficTown2D.Level6
 
         private IEnumerator TransitionWeatherRoutine(WeatherType targetType, float duration)
         {
-            WeatherType oldType = currentWeather;
             currentWeather = targetType;
 
             float targetGrip = GetTargetGrip(targetType);
             float targetVis = GetTargetVisibility(targetType);
             Vector2 targetWind = GetTargetWind(targetType);
+            float targetFogAlpha = GetTargetFogIntensity(targetType);
 
             float startGrip = roadGrip;
             float startVis = visibility;
             Vector2 startWind = activeWindForce;
+            float startFogAlpha = fogBlendAlpha;
 
             float startRainVol = rainAudio != null ? rainAudio.volume : 0f;
             float targetRainVol = (targetType == WeatherType.Rain || targetType == WeatherType.HeavyRain || targetType == WeatherType.Storm) ? (targetType == WeatherType.HeavyRain ? 0.65f : 0.45f) : 0f;
@@ -113,6 +198,7 @@ namespace TrafficTown2D.Level6
                 roadGrip = Mathf.Lerp(startGrip, targetGrip, t);
                 visibility = Mathf.Lerp(startVis, targetVis, t);
                 activeWindForce = Vector2.Lerp(startWind, targetWind, t);
+                fogBlendAlpha = Mathf.Lerp(startFogAlpha, targetFogAlpha, t);
 
                 if (globalLight != null)
                 {
@@ -122,11 +208,10 @@ namespace TrafficTown2D.Level6
                     globalLight.color = Color.Lerp(globalLight.color, targetColor, t);
                 }
 
-                if (fogOverlay != null)
+                if (fogOverlay != null && fogRadialVignette == null)
                 {
-                    float targetFogAlpha = (targetType == WeatherType.Fog) ? 0.22f : (targetType == WeatherType.Storm ? 0.16f : 0f);
-                    Color c = new Color(0.72f, 0.78f, 0.85f, targetFogAlpha);
-                    c.a = Mathf.Lerp(fogOverlay.color.a, targetFogAlpha, t);
+                    float legacyAlpha = (targetType == WeatherType.Fog) ? 0.16f : (targetType == WeatherType.Storm ? 0.12f : 0f);
+                    Color c = new Color(0.72f, 0.78f, 0.85f, Mathf.Lerp(fogOverlay.color.a, legacyAlpha, t));
                     fogOverlay.color = c;
                 }
 
@@ -173,6 +258,7 @@ namespace TrafficTown2D.Level6
             roadGrip = targetGrip;
             visibility = targetVis;
             activeWindForce = targetWind;
+            fogBlendAlpha = targetFogAlpha;
 
             if (playerCar != null)
             {
@@ -191,6 +277,7 @@ namespace TrafficTown2D.Level6
             roadGrip = GetTargetGrip(type);
             visibility = GetTargetVisibility(type);
             activeWindForce = GetTargetWind(type);
+            fogBlendAlpha = GetTargetFogIntensity(type);
 
             if (globalLight != null)
             {
@@ -198,11 +285,12 @@ namespace TrafficTown2D.Level6
                 globalLight.color = GetTargetLightColor(type);
             }
 
-            if (fogOverlay != null)
+            if (fogOverlay != null && fogRadialVignette == null)
             {
-                float targetFogAlpha = (type == WeatherType.Fog) ? 0.22f : (type == WeatherType.Storm ? 0.16f : 0f);
-                fogOverlay.color = new Color(0.72f, 0.78f, 0.85f, targetFogAlpha);
+                float legacyAlpha = (type == WeatherType.Fog) ? 0.16f : (type == WeatherType.Storm ? 0.12f : 0f);
+                fogOverlay.color = new Color(0.72f, 0.78f, 0.85f, legacyAlpha);
             }
+            UpdateCloudyFogVisuals();
 
             if (rainParticles != null)
             {
@@ -284,6 +372,17 @@ namespace TrafficTown2D.Level6
                     return new Vector2(-4.0f, -0.8f); // Stronger storm gusts requiring steering correction
                 default:
                     return Vector2.zero;
+            }
+        }
+
+        private float GetTargetFogIntensity(WeatherType type)
+        {
+            switch (type)
+            {
+                case WeatherType.Fog: return 0.95f;
+                case WeatherType.Storm: return 0.72f;
+                case WeatherType.HeavyRain: return 0.25f;
+                default: return 0f;
             }
         }
 

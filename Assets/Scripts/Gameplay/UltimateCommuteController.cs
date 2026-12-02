@@ -68,6 +68,11 @@ namespace TrafficTown2D.Gameplay
 
             if (playerCar.transform.position.x >= destinationX)
             {
+                if (totalCheckpoints > 0 && checkpointsReached < totalCheckpoints)
+                {
+                    FailLevel($"You missed traffic checkpoints ({checkpointsReached}/{totalCheckpoints})!\n\nAll traffic checkpoints must be reached safely to complete The Ultimate Commute.");
+                    return;
+                }
                 CompleteLevel();
             }
         }
@@ -78,6 +83,7 @@ namespace TrafficTown2D.Gameplay
             scoreManager?.RewardSafeAction(10);
             feedback?.Show("Checkpoint " + checkpointsReached + "/" + totalCheckpoints +
                            ": " + checkpoint.RuleDescription);
+            levelUI?.UpdateLevel10Objectives(checkpointsReached, false);
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
@@ -103,6 +109,7 @@ namespace TrafficTown2D.Gameplay
         private void CompleteLevel()
         {
             levelCompleted = true;
+            levelUI?.UpdateLevel10Objectives(checkpointsReached, true);
             bool perfect = ruleViolations == 0 && checkpointsReached >= totalCheckpoints;
             if (perfect)
             {

@@ -1,3 +1,4 @@
+using TrafficTown2D.UI;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -52,17 +53,61 @@ namespace TrafficTown2D.Level8
         [SerializeField] private Button menuButton;
 
         // Styling Colors
-        private static readonly Color StatusGreen = new Color(0.15f, 0.75f, 0.35f, 0.95f);
-        private static readonly Color StatusAmber = new Color(0.95f, 0.70f, 0.10f, 0.95f);
-        private static readonly Color StatusRed = new Color(0.90f, 0.22f, 0.20f, 0.95f);
+        private static readonly Color StatusGreen = ThemeColors.GoGreen;
+        private static readonly Color StatusAmber = ThemeColors.Amber;
+        private static readonly Color StatusRed = ThemeColors.StopRed;
 
         private Coroutine feedbackRoutine;
+        private GameObject pauseModalInstance;
+        private int currentMissionNumber = 1;
+        private int totalMissionsCount = 5;
+        private string currentMissionTitle = "";
+        private string currentMissionObjective = "";
+        private int currentGoalStatus = 0;
 
         private void Awake()
         {
             if (completionModal != null) completionModal.SetActive(false);
             if (feedbackGroup != null) feedbackGroup.alpha = 0f;
             EnsureButtonListeners();
+        }
+
+        public void TogglePause()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+
+        public void PauseGame()
+        {
+            Time.timeScale = 0f;
+            GameManager.Instance?.SetState(GameState.Paused);
+
+            if (pauseModalInstance == null)
+            {
+                Transform parentCanvas = transform.parent != null ? transform.parent : transform;
+                pauseModalInstance = StickerHUDHelper.CreatePauseModal(
+                    parentCanvas,
+                    ResumeGame,
+                    OnReplayClicked,
+                    OnMenuClicked
+                );
+            }
+            pauseModalInstance.SetActive(true);
+            pauseModalInstance.transform.SetAsLastSibling();
+        }
+
+        public void ResumeGame()
+        {
+            Time.timeScale = 1f;
+            GameManager.Instance?.SetState(GameState.Playing);
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
         }
 
         private void EnsureButtonListeners()
@@ -85,12 +130,26 @@ namespace TrafficTown2D.Level8
         }
 
         #region UI Updates
-        public void UpdateMissionInfo(int number, int total, string title, string objective)
+        public void UpdateMissionInfo(int number, int total, string title, string objective, int goalStatus = 0)
         {
+            currentMissionNumber = number;
+            totalMissionsCount = total;
+            currentMissionTitle = title;
+            currentMissionObjective = objective;
+            currentGoalStatus = goalStatus;
+
+            RefreshStickerMissionCard();
+
             if (missionBadge != null) missionBadge.text = $"MISSION {number} / {total}";
             if (missionTitle != null) missionTitle.text = title;
             if (missionObjective != null) missionObjective.text = objective;
             if (missionChecklistText != null) missionChecklistText.text = string.Empty;
+        }
+
+        public void SetMissionGoalStatus(int status)
+        {
+            currentGoalStatus = status;
+            RefreshStickerMissionCard();
         }
 
         public void UpdateChecklist(string text)
@@ -99,6 +158,47 @@ namespace TrafficTown2D.Level8
             {
                 missionChecklistText.text = text;
             }
+            RefreshStickerMissionCard();
+        }
+
+        private void RefreshStickerMissionCard()
+        {
+            if (currentMissionNumber == 4)
+            {
+                int clearedPeds = Level8Pedestrian.GetClearedPedestrianCount();
+                int totalPeds = Mathf.Max(5, Level8Pedestrian.GetTotalPedestrianCount());
+                bool pedsDone = Level8Pedestrian.HaveAllPedestriansCleared() && clearedPeds > 0;
+                var ctrl = UnityEngine.Object.FindAnyObjectByType<OvertakeMissionController>();
+                bool stopped = ctrl != null && ctrl.M4StoppedAtStopLine;
+                bool passed = ctrl != null && ctrl.M4ReturnedSafely;
+
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {currentMissionNumber} / {totalMissionsCount}",
+                    currentMissionTitle,
+                    new string[]
+                    {
+                        "Stop behind white stop line",
+                        $"Wait for pedestrians ({clearedPeds}/{totalPeds})",
+                        "Signal & overtake safely after crossing"
+                    },
+                    new int[]
+                    {
+                        stopped ? 1 : currentGoalStatus,
+                        pedsDone ? 1 : currentGoalStatus,
+                        passed ? 1 : currentGoalStatus
+                    }
+                );
+                return;
+            }
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                $"MISSION {currentMissionNumber} / {totalMissionsCount}",
+                currentMissionTitle,
+                new string[] { currentMissionObjective },
+                new int[] { currentGoalStatus }
+            );
         }
 
         public void UpdateScoreAndSafety(int score, int safetyPercent, int overtakes, int safeWaits)
@@ -113,6 +213,7 @@ namespace TrafficTown2D.Level8
         {
             if (statusPillBg == null) return;
 
+            Color textCol = Color.white;
             switch (state)
             {
                 case OvertakeSafetyState.SafeToOvertake:
@@ -121,6 +222,7 @@ namespace TrafficTown2D.Level8
                     break;
                 case OvertakeSafetyState.Wait:
                     statusPillBg.color = StatusAmber;
+                    textCol = ThemeColors.Ink;
                     if (statusTitleText != null) statusTitleText.text = "[WAIT FOR SAFE GAP]";
                     break;
                 case OvertakeSafetyState.Prohibited:
@@ -129,8 +231,10 @@ namespace TrafficTown2D.Level8
                     break;
             }
 
+            if (statusTitleText != null) statusTitleText.color = textCol;
             if (statusReasonText != null)
             {
+                statusReasonText.color = textCol;
                 statusReasonText.text = reason;
             }
         }
@@ -173,26 +277,66 @@ namespace TrafficTown2D.Level8
             if (feedbackGroup != null) feedbackGroup.alpha = 0f;
         }
 
-        public void ShowCompletionModal(int finalScore, int safetyPercent, int overtakes, int safeWaits)
+        public void ShowCompletionModal(int finalScore, int safetyPercent, int overtakes, int safeWaits, int completedMissions = 5, int totalMissions = 5)
         {
-            if (completionModal == null) return;
-            completionModal.SetActive(true);
+            Time.timeScale = 0f;
+            if (completionModal != null) completionModal.SetActive(false);
+
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedMissions >= requiredMissions;
 
             int stars = (finalScore >= 120 && safetyPercent >= 85) ? 3 : (finalScore >= 80 ? 2 : 1);
-            string starStr = new string('★', stars) + new string('☆', 3 - stars);
-
-            if (completionTitle != null) completionTitle.text = "LEVEL 8 COMPLETED!";
-            if (completionSubtitle != null) completionSubtitle.text = "Don't just overtake. Overtake safely.";
-            if (completionStars != null) completionStars.text = starStr;
-            if (completionScore != null) completionScore.text = $"FINAL SCORE: {finalScore}";
-            if (completionStats != null)
+            if (canAdvance)
             {
-                completionStats.text = $"Safety Rating: {safetyPercent}%\n" +
-                                      $"Safe Overtakes Completed: {overtakes}\n" +
-                                      $"Patient Wait Decisions: {safeWaits}";
+                if (stars > PlayerPrefs.GetInt("Level_8_Stars", 0)) PlayerPrefs.SetInt("Level_8_Stars", stars);
+                if (finalScore > PlayerPrefs.GetInt("Level_8_Score", 0)) PlayerPrefs.SetInt("Level_8_Score", finalScore);
+                PlayerPrefs.SetInt("Level8_Completed", 1);
+                PlayerPrefs.SetInt("Level9_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 8);
+                PlayerPrefs.Save();
             }
 
-            StartCoroutine(FadeInGroup(completionGroup, 0.4f));
+            GameObject winModal = StickerHUDHelper.CreateWinModal(
+                transform.parent ?? transform,
+                finalScore,
+                stars,
+                completedMissions,
+                totalMissions,
+                OnNextClicked,
+                OnReplayClicked,
+                OnMenuClicked
+            );
+            winModal.SetActive(true);
+            winModal.transform.SetAsLastSibling();
+        }
+
+        private GameObject failModalInstance;
+
+        public void ShowFailModal(string reason, Action onRetry = null, Action onMenu = null)
+        {
+            Time.timeScale = 0f;
+            if (completionModal != null) completionModal.SetActive(false);
+            if (failModalInstance != null) Destroy(failModalInstance);
+
+            Transform parentCanvas = transform.parent != null ? transform.parent : transform;
+            failModalInstance = StickerHUDHelper.CreateFailModal(
+                parentCanvas,
+                reason,
+                () => {
+                    Time.timeScale = 1f;
+                    if (failModalInstance != null) Destroy(failModalInstance);
+                    if (onRetry != null) onRetry();
+                    else OnReplayClicked();
+                },
+                () => {
+                    Time.timeScale = 1f;
+                    if (failModalInstance != null) Destroy(failModalInstance);
+                    if (onMenu != null) onMenu();
+                    else OnMenuClicked();
+                }
+            );
+            failModalInstance.SetActive(true);
+            failModalInstance.transform.SetAsLastSibling();
         }
 
         private IEnumerator FadeInGroup(CanvasGroup cg, float dur)
@@ -213,6 +357,7 @@ namespace TrafficTown2D.Level8
         #region Button Actions
         private void OnReplayClicked()
         {
+            Time.timeScale = 1f;
             if (Level8OvertakeManager.Instance != null)
             {
                 Level8OvertakeManager.Instance.RestartLevel();
@@ -225,6 +370,7 @@ namespace TrafficTown2D.Level8
 
         private void OnNextClicked()
         {
+            Time.timeScale = 1f;
             if (SceneLoader.Instance != null)
                 SceneLoader.Instance.LoadScene("Level9");
             else
@@ -233,6 +379,7 @@ namespace TrafficTown2D.Level8
 
         private void OnMenuClicked()
         {
+            Time.timeScale = 1f;
             if (SceneLoader.Instance != null)
                 SceneLoader.Instance.LoadScene("MainMenu");
             else

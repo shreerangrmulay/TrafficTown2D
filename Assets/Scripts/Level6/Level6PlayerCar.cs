@@ -23,6 +23,9 @@ namespace TrafficTown2D.Level6
         [SerializeField] private bool isFlooded = false;
         [SerializeField] private bool isMuddy = false;
         [SerializeField] private bool isOffRoad = false;
+        private bool isWrongLane = false;
+        private float mudRecoveryTimer = 0f;
+        private float lastReportedEffectiveGrip = 1f;
 
         [Header("Visuals & Lighting")]
         [SerializeField] private SpriteRenderer[] brakeLights;
@@ -32,6 +35,9 @@ namespace TrafficTown2D.Level6
 
         [Header("Audio")]
         [SerializeField] private AudioSource engineAudio;
+        private AudioSource sfxAudio;
+        private static AudioClip crashClipCache;
+        private static Sprite sparkSpriteCache;
 
         // Internal State
         private Rigidbody2D rb;
@@ -48,10 +54,12 @@ namespace TrafficTown2D.Level6
         public float ForwardSpeed => forwardSpeed;
         public bool IsStopped => Mathf.Abs(forwardSpeed) < 0.1f;
         public bool IsBraking => isBraking;
-        public float CurrentGripRatio => Mathf.Clamp01(currentGrip);
+        public float CurrentGripRatio => Mathf.Clamp01(CalculateEffectiveGrip());
         public bool IsFlooded => isFlooded;
         public bool IsMuddy => isMuddy;
         public bool IsOffRoad => isOffRoad;
+        public bool IsWrongLane => isWrongLane;
+        public bool HazardLightsActive => indicatorController != null && indicatorController.HazardActive;
         public Rigidbody2D Body => rb;
 
         // Events
@@ -61,6 +69,8 @@ namespace TrafficTown2D.Level6
         public event Action<Collision2D> CarCollided;
         public event Action<bool> BrakeChanged;
         public event Action<bool> OffRoadChanged;
+        public event Action<bool> WrongLaneChanged;
+        public event Action<bool> HazardLightsChanged;
 
         [Header("Indicators & Signals")]
         [SerializeField] private CarIndicatorController indicatorController;
@@ -87,6 +97,11 @@ namespace TrafficTown2D.Level6
                 indicatorController.TurnSignalChanged += OnIndicatorTurnSignalChanged;
             }
 
+            sfxAudio = gameObject.AddComponent<AudioSource>();
+            sfxAudio.playOnAwake = false;
+            sfxAudio.loop = false;
+            sfxAudio.spatialBlend = 0f;
+
             RoadBoundaryKeeper.AttachActivePlayerCar(gameObject);
         }
 
@@ -101,6 +116,7 @@ namespace TrafficTown2D.Level6
         private void OnIndicatorTurnSignalChanged(int signal)
         {
             TurnSignalChanged?.Invoke(signal);
+            HazardLightsChanged?.Invoke(HazardLightsActive);
         }
 
         public void CancelSignals()
@@ -157,7 +173,7 @@ namespace TrafficTown2D.Level6
                 return;
             }
 
-            // Road containment check
+            // Road containment & lane discipline checks
             if (Level6RoadNetwork.Instance != null)
             {
                 bool onRoad = Level6RoadNetwork.Instance.IsPointOnRoad(transform.position);
@@ -172,9 +188,60 @@ namespace TrafficTown2D.Level6
                 {
                     Level6SafetyManager.Instance.RegisterOffRoadTick(Time.fixedDeltaTime);
                 }
+
+                bool newlyWrongLane = !isOffRoad && forwardSpeed > 0.6f &&
+                    Level6RoadNetwork.Instance.IsPointInWrongLane(transform.position, transform.up);
+
+                if (newlyWrongLane != isWrongLane)
+                {
+                    isWrongLane = newlyWrongLane;
+                    WrongLaneChanged?.Invoke(isWrongLane);
+                    if (!isWrongLane)
+                    {
+                        Level6SafetyManager.Instance?.ResetWrongLaneTimer();
+                    }
+                }
+
+                if (isWrongLane && Level6SafetyManager.Instance != null)
+                {
+                    Level6SafetyManager.Instance.RegisterWrongLaneTick(Time.fixedDeltaTime);
+                }
+            }
+
+            if (!isMuddy && mudRecoveryTimer > 0f)
+            {
+                mudRecoveryTimer = Mathf.Max(0f, mudRecoveryTimer - Time.fixedDeltaTime);
             }
 
             ApplyDrivingPhysics();
+            NotifyEffectiveGripIfChanged();
+        }
+
+        private float CalculateEffectiveGrip()
+        {
+            float effectiveGrip = currentGrip;
+            if (isMuddy)
+            {
+                effectiveGrip = Mathf.Min(effectiveGrip, 0.35f);
+            }
+            else if (mudRecoveryTimer > 0f)
+            {
+                float mudResidueGrip = Mathf.Lerp(currentGrip, 0.35f, mudRecoveryTimer / 1.1f);
+                effectiveGrip = Mathf.Min(effectiveGrip, mudResidueGrip);
+            }
+            if (isFlooded) effectiveGrip = Mathf.Min(effectiveGrip, 0.30f);
+            if (isOffRoad) effectiveGrip = Mathf.Min(effectiveGrip, 0.35f);
+            return effectiveGrip;
+        }
+
+        private void NotifyEffectiveGripIfChanged()
+        {
+            float eff = CalculateEffectiveGrip();
+            if (Mathf.Abs(eff - lastReportedEffectiveGrip) > 0.01f)
+            {
+                lastReportedEffectiveGrip = eff;
+                GripChanged?.Invoke(eff);
+            }
         }
 
         private void ReadInput()
@@ -208,30 +275,34 @@ namespace TrafficTown2D.Level6
 
         private void ApplyDrivingPhysics()
         {
-            // Effective grip scaling
-            float effectiveGrip = currentGrip;
-            if (isMuddy) effectiveGrip = Mathf.Min(effectiveGrip, 0.40f);
-            if (isFlooded) effectiveGrip = Mathf.Min(effectiveGrip, 0.35f);
-            if (isOffRoad) effectiveGrip = Mathf.Min(effectiveGrip, 0.35f);
+            float effectiveGrip = CalculateEffectiveGrip();
 
-            // Speed ceilings based on terrain (off-road grass heavily limits speed to ~12 km/h)
+            // Speed ceilings based on terrain (mud & flood visibly bog down and slow the vehicle)
             float effectiveMaxSpeed = maxSpeed;
-            if (isFlooded) effectiveMaxSpeed = Mathf.Min(effectiveMaxSpeed, 3.2f);
-            else if (isMuddy) effectiveMaxSpeed = Mathf.Min(effectiveMaxSpeed, 3.8f);
+            if (isFlooded) effectiveMaxSpeed = Mathf.Min(effectiveMaxSpeed, 2.8f);
+            else if (isMuddy) effectiveMaxSpeed = Mathf.Min(effectiveMaxSpeed, 2.7f);
             else if (isOffRoad) effectiveMaxSpeed = Mathf.Min(effectiveMaxSpeed, 2.4f);
 
             // Acceleration & Braking with grip scaling
-            float effectiveAccel = acceleration * (0.4f + 0.6f * effectiveGrip);
+            float effectiveAccel = acceleration * (0.38f + 0.62f * effectiveGrip);
             float effectiveBraking = brakingRate * (0.35f + 0.65f * effectiveGrip);
 
             if (throttleInput > 0.05f)
             {
                 isBraking = false;
-                forwardSpeed += effectiveAccel * throttleInput * Time.fixedDeltaTime;
-                if (forwardSpeed > effectiveMaxSpeed)
+                if (isMuddy && forwardSpeed > effectiveMaxSpeed)
                 {
-                    float excessDrag = isOffRoad ? naturalDrag * 3.5f : naturalDrag;
-                    forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, excessDrag * Time.fixedDeltaTime);
+                    // Mud drags the car speed down immediately instead of letting it keep full speed
+                    forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, naturalDrag * 5.0f * Time.fixedDeltaTime);
+                }
+                else
+                {
+                    forwardSpeed += effectiveAccel * throttleInput * Time.fixedDeltaTime;
+                    if (forwardSpeed > effectiveMaxSpeed)
+                    {
+                        float excessDrag = (isOffRoad || isFlooded) ? naturalDrag * 4.2f : naturalDrag * 1.5f;
+                        forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, excessDrag * Time.fixedDeltaTime);
+                    }
                 }
             }
             else if (throttleInput < -0.05f)
@@ -256,19 +327,19 @@ namespace TrafficTown2D.Level6
                 // Coasting with surface drag
                 isBraking = false;
                 float drag = naturalDrag;
-                if (isFlooded) drag *= 3.5f;
-                else if (isMuddy) drag *= 2.8f;
-                else if (isOffRoad) drag *= 3.5f;
+                if (isFlooded) drag *= 3.8f;
+                else if (isMuddy) drag *= 4.0f;
+                else if (isOffRoad) drag *= 3.8f;
 
                 forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, drag * Time.fixedDeltaTime);
             }
 
-            // Steering: scales smoothly with speed, with slightly reduced responsiveness in mud/flood
+            // Steering: scales smoothly with speed, with reduced traction in mud/flood
             if (Mathf.Abs(steerInput) > 0.05f && Mathf.Abs(forwardSpeed) > 0.08f)
             {
                 float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2.8f);
                 float direction = forwardSpeed >= 0f ? 1f : -1f;
-                float steerGrip = (0.5f + 0.5f * effectiveGrip);
+                float steerGrip = (0.48f + 0.52f * effectiveGrip);
                 float rotationChange = steerInput * steeringSpeed * speedFactor * direction * steerGrip * Time.fixedDeltaTime;
                 rb.rotation += rotationChange;
             }
@@ -279,15 +350,15 @@ namespace TrafficTown2D.Level6
 
             if (windVelocity.sqrMagnitude > 0.01f)
             {
-                // Apply wind force smoothly to vehicle mass
                 velocity += windVelocity * Time.fixedDeltaTime;
             }
 
             rb.linearVelocity = velocity;
 
             // Skid detection: active when hard steering at speed with reduced grip or heavy braking while turning
-            bool isSkiddingNow = (effectiveGrip < 0.75f && Mathf.Abs(steerInput) > 0.45f && Mathf.Abs(forwardSpeed) > 3.8f) ||
-                                 (isBraking && Mathf.Abs(steerInput) > 0.35f && Mathf.Abs(forwardSpeed) > 3.0f);
+            bool isSkiddingNow = (effectiveGrip < 0.72f && Mathf.Abs(steerInput) > 0.45f && Mathf.Abs(forwardSpeed) > 3.6f) ||
+                                 (isBraking && Mathf.Abs(steerInput) > 0.35f && Mathf.Abs(forwardSpeed) > 3.0f) ||
+                                 (isMuddy && Mathf.Abs(forwardSpeed) > 3.2f);
             if (isSkiddingNow != wasSkidding)
             {
                 wasSkidding = isSkiddingNow;
@@ -347,6 +418,17 @@ namespace TrafficTown2D.Level6
         public void Teleport(Vector2 position, float headingDeg)
         {
             StopCar();
+            isFlooded = false;
+            isMuddy = false;
+            isOffRoad = false;
+            mudRecoveryTimer = 0f;
+            if (isWrongLane)
+            {
+                isWrongLane = false;
+                WrongLaneChanged?.Invoke(false);
+            }
+            OffRoadChanged?.Invoke(false);
+
             transform.position = new Vector3(position.x, position.y, transform.position.z);
             transform.rotation = Quaternion.Euler(0f, 0f, headingDeg);
             if (rb != null)
@@ -356,12 +438,15 @@ namespace TrafficTown2D.Level6
                 rb.linearVelocity = Vector2.zero;
                 rb.angularVelocity = 0f;
             }
+            NotifyEffectiveGripIfChanged();
         }
 
         public void SetGripModifier(float grip)
         {
             currentGrip = Mathf.Clamp(grip, 0.2f, 1.0f);
-            GripChanged?.Invoke(currentGrip);
+            float eff = CalculateEffectiveGrip();
+            lastReportedEffectiveGrip = eff;
+            GripChanged?.Invoke(eff);
         }
 
         public void SetWindVelocity(Vector2 wind)
@@ -372,19 +457,108 @@ namespace TrafficTown2D.Level6
         public void SetTerrainConditions(bool flooded, bool muddy, bool offRoad)
         {
             isFlooded = flooded;
+            if (muddy)
+            {
+                mudRecoveryTimer = 1.1f;
+            }
             isMuddy = muddy;
             isOffRoad = offRoad;
+            NotifyEffectiveGripIfChanged();
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
             if (collisionCooldown > 0f) return;
-            collisionCooldown = 1.6f;
 
-            // Reduce speed significantly upon collision
+            Level6TrafficVehicle aiVehicle = collision.gameObject.GetComponent<Level6TrafficVehicle>()
+                ?? collision.gameObject.GetComponentInParent<Level6TrafficVehicle>();
+
+            if (aiVehicle != null)
+            {
+                collisionCooldown = 1.6f;
+                Vector2 contactPt = collision.contactCount > 0 ? collision.GetContact(0).point : (Vector2)transform.position;
+                bool isHeadOn = Vector2.Dot(transform.up, aiVehicle.transform.up) < -0.40f &&
+                                (Mathf.Abs(forwardSpeed) > 2.5f || aiVehicle.CurrentSpeed > 2.0f);
+
+                forwardSpeed *= 0.15f;
+                PlayCrashSound();
+                SpawnCollisionSparks(contactPt);
+                Camera.main?.GetComponent<Level6CameraFollow>()?.TriggerShake(0.42f, 0.45f);
+
+                Level6SafetyManager.Instance?.RegisterTrafficCollision(aiVehicle.VehicleLabel, isHeadOn);
+                CarCollided?.Invoke(collision);
+                return;
+            }
+
+            collisionCooldown = 1.4f;
             forwardSpeed *= 0.25f;
+            if (collision.relativeVelocity.magnitude > 2.5f)
+            {
+                Vector2 contactPt = collision.contactCount > 0 ? collision.GetContact(0).point : (Vector2)transform.position;
+                PlayCrashSound();
+                SpawnCollisionSparks(contactPt);
+                Camera.main?.GetComponent<Level6CameraFollow>()?.TriggerShake(0.22f, 0.25f);
+            }
 
             CarCollided?.Invoke(collision);
+        }
+
+        private void PlayCrashSound()
+        {
+            if (sfxAudio == null) return;
+            if (crashClipCache == null)
+            {
+                int sr = 44100;
+                int samples = (int)(sr * 0.28f);
+                float[] data = new float[samples];
+                System.Random rng = new System.Random(1337);
+                for (int i = 0; i < samples; i++)
+                {
+                    float t = (float)i / sr;
+                    float env = Mathf.Exp(-t * 14f);
+                    float noise = ((float)rng.NextDouble() * 2f - 1f);
+                    float thud = Mathf.Sin(2f * Mathf.PI * 110f * t) * 0.6f;
+                    data[i] = (noise * 0.55f + thud) * env * 0.7f;
+                }
+                crashClipCache = AudioClip.Create("Level6CrashSFX", samples, 1, sr, false);
+                crashClipCache.SetData(data, 0);
+            }
+            sfxAudio.PlayOneShot(crashClipCache, 0.85f);
+        }
+
+        private void SpawnCollisionSparks(Vector2 worldPos)
+        {
+            if (sparkSpriteCache == null)
+            {
+                Texture2D tex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+                Color32[] px = new Color32[64];
+                for (int y = 0; y < 8; y++)
+                    for (int x = 0; x < 8; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x, y), new Vector2(3.5f, 3.5f));
+                        px[y * 8 + x] = d <= 3.5f ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                sparkSpriteCache = Sprite.Create(tex, new Rect(0, 0, 8, 8), new Vector2(0.5f, 0.5f), 8f);
+            }
+
+            for (int i = 0; i < 8; i++)
+            {
+                GameObject spark = new GameObject("CrashSpark");
+                spark.transform.position = new Vector3(worldPos.x, worldPos.y, 0f);
+                float sz = UnityEngine.Random.Range(0.20f, 0.38f);
+                spark.transform.localScale = new Vector3(sz, sz, 1f);
+                SpriteRenderer sr = spark.AddComponent<SpriteRenderer>();
+                sr.sprite = sparkSpriteCache;
+                sr.color = i % 2 == 0 ? new Color(1f, 0.85f, 0.15f, 1f) : new Color(1f, 0.42f, 0.08f, 1f);
+                sr.sortingOrder = 22;
+
+                Rigidbody2D srb = spark.AddComponent<Rigidbody2D>();
+                srb.gravityScale = 0f;
+                srb.linearVelocity = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(3.5f, 7.5f);
+                Destroy(spark, 0.35f);
+            }
         }
     }
 }

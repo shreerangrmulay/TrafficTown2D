@@ -45,6 +45,8 @@ namespace TrafficTown2D.Level4
         private int safeActionsCount = 0;
         private int violationsCount = 0;
         private bool isLevelCompleted = false;
+        private int[] missionStatus = new int[5];
+        private int violationsAtMission5Start = 0;
 
         // Mission 1 State
         private bool headlightsChecked = false;
@@ -150,6 +152,13 @@ namespace TrafficTown2D.Level4
             if (isLevelCompleted || playerCar == null) return;
 
             float playerY = playerCar.transform.position.y;
+
+            // Failsafe finish line check
+            if (playerY >= finishLineY)
+            {
+                CompleteLevel();
+                return;
+            }
             float playerSpeed = playerCar.CurrentSpeedKmh;
 
             if (collisionCooldown > 0f)
@@ -195,12 +204,15 @@ namespace TrafficTown2D.Level4
             if (!headlightsChecked && playerHeadlights != null && playerHeadlights.IsOn && playerY > 6f)
             {
                 headlightsChecked = true;
+                missionStatus[0] = 1;
+                uiController?.SetMissionGoalStatus(1);
                 AddScore(30, "Headlights ON! Visibility restored.");
                 safeActionsCount++;
             }
 
             if (playerY >= mission1EndY)
             {
+                if (missionStatus[0] == 0) missionStatus[0] = 2;
                 ApplyMission(2);
             }
         }
@@ -221,12 +233,16 @@ namespace TrafficTown2D.Level4
                 if (playerY >= zebraStopY - 4.5f && playerY <= zebraStopY + 0.5f && playerSpeed < 3f)
                 {
                     zebraYieldAwarded = true;
+                    missionStatus[1] = 1;
+                    uiController?.SetMissionGoalStatus(1);
                     AddScore(35, "Safely yielded to crossing pedestrians!");
                     safeActionsCount++;
                 }
                 else if (playerY > zebraStopY + 1.2f && !zebraPedestriansFinished)
                 {
                     // Ran through pedestrian crossing while pedestrians were on road
+                    missionStatus[1] = 2;
+                    uiController?.SetMissionGoalStatus(2);
                     DeductScore(30, "Crossed while pedestrians were on the crosswalk!");
                     violationsCount++;
                     zebraPedestriansFinished = true; // Prevent multiple triggers
@@ -235,6 +251,7 @@ namespace TrafficTown2D.Level4
 
             if (playerY >= mission2EndY)
             {
+                if (missionStatus[1] == 0) missionStatus[1] = zebraYieldAwarded ? 1 : 2;
                 ApplyMission(3);
             }
         }
@@ -265,6 +282,7 @@ namespace TrafficTown2D.Level4
 
             if (playerY >= mission3EndY)
             {
+                if (missionStatus[2] == 0) missionStatus[2] = (dazzleHandled && !dazzleWarned) ? 1 : 2;
                 ApplyMission(4);
             }
         }
@@ -283,6 +301,8 @@ namespace TrafficTown2D.Level4
             if (!dazzleHandled)
             {
                 dazzleHandled = true;
+                missionStatus[2] = 2;
+                uiController?.SetMissionGoalStatus(2);
                 DeductScore(20, "Failed to dip high beam! Blinding oncoming drivers causes accidents.");
                 violationsCount++;
             }
@@ -293,6 +313,8 @@ namespace TrafficTown2D.Level4
             if (!dazzleHandled)
             {
                 dazzleHandled = true;
+                missionStatus[2] = 1;
+                uiController?.SetMissionGoalStatus(1);
                 AddScore(35, "Courteous Driver! Low beam prevented dangerous glare.");
                 safeActionsCount++;
             }
@@ -353,6 +375,8 @@ namespace TrafficTown2D.Level4
                 if (playerCar.transform.position.x > 0.7f && playerSpeed < 10f)
                 {
                     ambulanceYieldAwarded = true;
+                    missionStatus[3] = 1;
+                    uiController?.SetMissionGoalStatus(1);
                     AddScore(40, "Safely pulled over to right lane for ambulance!");
                     safeActionsCount++;
                 }
@@ -360,6 +384,7 @@ namespace TrafficTown2D.Level4
 
             if (playerY >= mission4EndY)
             {
+                if (missionStatus[3] == 0) missionStatus[3] = ambulanceYieldAwarded ? 1 : 2;
                 ApplyMission(5);
             }
         }
@@ -381,6 +406,9 @@ namespace TrafficTown2D.Level4
             if (!finishReached && playerY >= finishLineY)
             {
                 finishReached = true;
+                bool safe = (violationsCount - violationsAtMission5Start) == 0;
+                missionStatus[4] = safe ? 1 : 2;
+                uiController?.SetMissionGoalStatus(missionStatus[4]);
                 CompleteLevel();
             }
         }
@@ -445,6 +473,11 @@ namespace TrafficTown2D.Level4
                 playerCar.CurrentSpeedLimitKmh = config.speedLimit;
             }
 
+            if (missionIndex == 5)
+            {
+                violationsAtMission5Start = violationsCount;
+            }
+
             if (uiController != null)
             {
                 uiController.SetMissionInfo(
@@ -453,7 +486,8 @@ namespace TrafficTown2D.Level4
                     config.name,
                     config.subtitle,
                     config.objective,
-                    config.speedLimit
+                    config.speedLimit,
+                    missionStatus[configIdx]
                 );
                 uiController.UpdateScores(totalScore, safetyScore);
             }
@@ -468,24 +502,39 @@ namespace TrafficTown2D.Level4
                 playerCar.StopCar();
             }
 
-            // Save progress
-            int stars = safetyScore >= 85 ? 3 : (safetyScore >= 60 ? 2 : 1);
-            int prevStars = PlayerPrefs.GetInt("Level_4_Stars", 0);
-            if (stars > prevStars)
+            int completedCount = 0;
+            for (int i = 0; i < 5; i++)
             {
-                PlayerPrefs.SetInt("Level_4_Stars", stars);
+                if (missionStatus[i] == 1) completedCount++;
             }
-            int prevScore = PlayerPrefs.GetInt("Level_4_Score", 0);
-            if (totalScore > prevScore)
+            int totalMissions = missions != null ? missions.Length : 5;
+            int requiredMissions = totalMissions;
+            bool canAdvance = completedCount >= requiredMissions;
+
+            if (canAdvance)
             {
-                PlayerPrefs.SetInt("Level_4_Score", totalScore);
+                // Save progress
+                int stars = safetyScore >= 85 ? 3 : (safetyScore >= 60 ? 2 : 1);
+                int prevStars = PlayerPrefs.GetInt("Level_4_Stars", 0);
+                if (stars > prevStars)
+                {
+                    PlayerPrefs.SetInt("Level_4_Stars", stars);
+                }
+                int prevScore = PlayerPrefs.GetInt("Level_4_Score", 0);
+                if (totalScore > prevScore)
+                {
+                    PlayerPrefs.SetInt("Level_4_Score", totalScore);
+                }
+                PlayerPrefs.SetInt("Level_4_Completed", 1);
+                PlayerPrefs.SetInt("Level4_Completed", 1);
+                PlayerPrefs.SetInt("Level5_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 4);
+                PlayerPrefs.Save();
             }
-            PlayerPrefs.SetInt("Level_4_Completed", 1);
-            PlayerPrefs.Save();
 
             if (uiController != null)
             {
-                uiController.ShowCompletionPanel(totalScore, safetyScore, safeActionsCount, violationsCount);
+                uiController.ShowCompletionPanel(totalScore, safetyScore, safeActionsCount, violationsCount, completedCount, totalMissions);
             }
         }
     }

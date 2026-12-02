@@ -66,19 +66,25 @@ namespace TrafficTown2D.Level8
             activeScenarioVehicles.Clear();
             currentLeadVehicle = null;
             currentOncomingVehicle = null;
+
+            Level8Pedestrian[] allPeds = FindObjectsByType<Level8Pedestrian>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var p in allPeds)
+            {
+                if (p != null) p.ResetPedestrian();
+            }
         }
 
         #region Mission Setups
         // Mission 1: KNOW YOUR ROAD (Open permitted straight, follow distance check)
         private void SetupMission1()
         {
-            // Slow delivery truck ahead in right lane
-            GameObject lead = CreateVehicle("Lead_DeliveryTruck_M1", new Vector3(1.5f, 16f, 0f), Vector2.up, 2.6f, "Vehicles/BusTopDown", new Color(0.25f, 0.65f, 0.90f, 1f));
+            // Slow delivery truck ahead in right lane (spawns 15m ahead so player catches up and overtakes)
+            GameObject lead = CreateVehicle("Lead_DeliveryTruck_M1", new Vector3(1.5f, 10f, 0f), Vector2.up, 2.2f, "Vehicles/BusTopDown", new Color(0.25f, 0.65f, 0.90f, 1f));
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
             // Far oncoming car (very far, clear road)
-            GameObject oncoming = CreateVehicle("Oncoming_Sedan_M1", new Vector3(-1.5f, 75f, 0f), Vector2.down, 4.8f, "Vehicles/CarRedTopDown", Color.white);
+            GameObject oncoming = CreateVehicle("Oncoming_Sedan_M1", new Vector3(-1.5f, 85f, 0f), Vector2.down, 4.5f, "Vehicles/CarRedTopDown", Color.white);
             currentOncomingVehicle = oncoming.transform;
             activeScenarioVehicles.Add(oncoming);
         }
@@ -115,16 +121,26 @@ namespace TrafficTown2D.Level8
             activeScenarioVehicles.Add(oncoming);
         }
 
-        // Mission 4: COMPLETE THE OVERTAKE (Step-by-step indicator checklist)
+        // Mission 4: COMPLETE THE OVERTAKE (Step-by-step indicator checklist & Pedestrian Crossing)
         private void SetupMission4()
         {
             // Slow delivery van on straight section
-            GameObject lead = CreateVehicle("Lead_Van_M4", new Vector3(1.5f, 184f, 0f), Vector2.up, 2.6f, "Vehicles/CarBlueTopDown", new Color(0.20f, 0.70f, 0.40f, 1f));
+            GameObject lead = CreateVehicle("Lead_Van_M4", new Vector3(1.5f, 184f, 0f), Vector2.up, 2.4f, "Vehicles/CarBlueTopDown", new Color(0.20f, 0.70f, 0.40f, 1f));
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
+            // Activate all 5 crossing pedestrians at the zebra crossing (Y = 196)
+            Level8Pedestrian[] allPeds = FindObjectsByType<Level8Pedestrian>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var ped in allPeds)
+            {
+                if (ped != null)
+                {
+                    ped.ActivateFromConfigured();
+                }
+            }
+
             // Far oncoming car allowing plenty of time for the full 7-step sequence
-            GameObject oncoming = CreateVehicle("Oncoming_Far_M4", new Vector3(-1.5f, 255f, 0f), Vector2.down, 4.0f, "Vehicles/TaxiTopDown", Color.white);
+            GameObject oncoming = CreateVehicle("Oncoming_Far_M4", new Vector3(-1.5f, 260f, 0f), Vector2.down, 4.0f, "Vehicles/TaxiTopDown", Color.white);
             currentOncomingVehicle = oncoming.transform;
             activeScenarioVehicles.Add(oncoming);
         }

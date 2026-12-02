@@ -1,3 +1,4 @@
+using TrafficTown2D.UI;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -38,6 +39,9 @@ namespace TrafficTown2D.Level6
         [SerializeField] private TMP_Text speedLimitBadgeText;
         [SerializeField] private TMP_Text skidWarningText;
         [SerializeField] private TMP_Text offRoadWarningText;
+        [SerializeField] private TMP_Text wrongLaneWarningText;
+        [SerializeField] private GameObject hazardLightsBadge;
+        [SerializeField] private TMP_Text hazardLightsBadgeText;
 
         [Header("Feedback Banner (Bottom-Center)")]
         [SerializeField] private GameObject feedbackBanner;
@@ -68,6 +72,49 @@ namespace TrafficTown2D.Level6
         [SerializeField] private Level6PlayerCar playerCar;
 
         private Coroutine feedbackRoutine;
+        private GameObject pauseModalInstance;
+        private GameObject dynamicFailModal;
+        private bool failTriggeredLevelRestart = false;
+        private int[] missionStatus = new int[5];
+        private Level6MissionConfig currentMissionConfig;
+        private int currentGoalStatus = 0;
+
+        public void TogglePause()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+
+        public void PauseGame()
+        {
+            Time.timeScale = 0f;
+            GameManager.Instance?.SetState(GameState.Paused);
+
+            if (pauseModalInstance == null)
+            {
+                pauseModalInstance = StickerHUDHelper.CreatePauseModal(
+                    transform.parent ?? transform,
+                    ResumeGame,
+                    OnFailRetryClicked,
+                    OnReturnToMenuClicked
+                );
+            }
+            pauseModalInstance.SetActive(true);
+            pauseModalInstance.transform.SetAsLastSibling();
+        }
+
+        public void ResumeGame()
+        {
+            Time.timeScale = 1f;
+            GameManager.Instance?.SetState(GameState.Playing);
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+        }
 
         private void Awake()
         {
@@ -83,6 +130,8 @@ namespace TrafficTown2D.Level6
             if (feedbackBanner != null) feedbackBanner.SetActive(false);
             if (skidWarningText != null) skidWarningText.gameObject.SetActive(false);
             if (offRoadWarningText != null) offRoadWarningText.gameObject.SetActive(false);
+            if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
+            if (hazardLightsBadge != null) hazardLightsBadge.SetActive(false);
 
             if (failRetryButton != null)
             {
@@ -104,12 +153,15 @@ namespace TrafficTown2D.Level6
 
         private void Start()
         {
+            LevelIntroController.Ensure(transform);
             if (skidWarningText != null) skidWarningText.gameObject.SetActive(false);
             if (offRoadWarningText != null) offRoadWarningText.gameObject.SetActive(false);
+            if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
+            if (hazardLightsBadge != null) hazardLightsBadge.SetActive(false);
 
             if (playerCar == null)
             {
-                playerCar = FindFirstObjectByType<Level6PlayerCar>();
+                playerCar = FindAnyObjectByType<Level6PlayerCar>();
             }
 
             if (playerCar != null)
@@ -118,6 +170,8 @@ namespace TrafficTown2D.Level6
                 playerCar.GripChanged += OnGripChanged;
                 playerCar.SkidStateChanged += OnSkidStateChanged;
                 playerCar.OffRoadChanged += OnOffRoadChanged;
+                playerCar.WrongLaneChanged += OnWrongLaneChanged;
+                playerCar.HazardLightsChanged += OnHazardLightsChanged;
             }
 
             if (Level6SafetyManager.Instance != null)
@@ -136,6 +190,7 @@ namespace TrafficTown2D.Level6
             if (Level6MissionManager.Instance != null)
             {
                 Level6MissionManager.Instance.MissionStarted += OnMissionStarted;
+                Level6MissionManager.Instance.MissionCompleted += OnMissionCompleted;
                 Level6MissionManager.Instance.MissionFailed += OnMissionFailed;
                 Level6MissionManager.Instance.LevelCompleted += OnLevelCompleted;
             }
@@ -154,6 +209,8 @@ namespace TrafficTown2D.Level6
                 playerCar.GripChanged -= OnGripChanged;
                 playerCar.SkidStateChanged -= OnSkidStateChanged;
                 playerCar.OffRoadChanged -= OnOffRoadChanged;
+                playerCar.WrongLaneChanged -= OnWrongLaneChanged;
+                playerCar.HazardLightsChanged -= OnHazardLightsChanged;
             }
 
             if (Level6SafetyManager.Instance != null)
@@ -167,6 +224,7 @@ namespace TrafficTown2D.Level6
             if (Level6MissionManager.Instance != null)
             {
                 Level6MissionManager.Instance.MissionStarted -= OnMissionStarted;
+                Level6MissionManager.Instance.MissionCompleted -= OnMissionCompleted;
                 Level6MissionManager.Instance.MissionFailed -= OnMissionFailed;
                 Level6MissionManager.Instance.LevelCompleted -= OnLevelCompleted;
             }
@@ -186,7 +244,7 @@ namespace TrafficTown2D.Level6
                 int mins = Mathf.FloorToInt(t / 60f);
                 int secs = Mathf.FloorToInt(t % 60f);
                 missionTimerText.text = $"TIME: {mins:00}:{secs:00}";
-                missionTimerText.color = (t < 15f) ? new Color(1f, 0.3f, 0.3f) : Color.white;
+                missionTimerText.color = (t < 15f) ? ThemeColors.StopRed : ThemeColors.Ink;
             }
 
             // Update GPS Navigation Guidance
@@ -194,7 +252,7 @@ namespace TrafficTown2D.Level6
             {
                 gpsNavigationText.text = Level6GPSCompass.Instance.GetFormattedGuidance();
                 float dist = Level6GPSCompass.Instance.DistanceToTarget;
-                gpsNavigationText.color = dist < 20f ? new Color(0.35f, 1f, 0.45f, 1f) : new Color(1f, 0.88f, 0.25f, 1f);
+                gpsNavigationText.color = dist < 20f ? new Color(0.15f, 0.55f, 0.22f, 1f) : ThemeColors.Ink;
             }
 
             // Update Wind vector telemetry
@@ -209,6 +267,61 @@ namespace TrafficTown2D.Level6
                 else
                 {
                     windStatusText.text = "Wind: Calm";
+                }
+            }
+
+            // Update Hazard Lights notice / pulse in Fog & Storm
+            if (hazardNoticeText != null)
+            {
+                bool needsHazards = Level6MissionManager.Instance != null && Level6MissionManager.Instance.NeedsHazardLights;
+                bool hazardsOn = playerCar != null && playerCar.HazardLightsActive;
+                if (needsHazards && !hazardsOn)
+                {
+                    hazardNoticeText.text = "LOW VISIBILITY: PRESS [H] FOR HAZARD LIGHTS!";
+                    hazardNoticeText.color = ThemeColors.StopRed;
+                }
+                else if (hazardsOn)
+                {
+                    hazardNoticeText.text = "HAZARD LIGHTS ACTIVE (LOW VISIBILITY)";
+                    hazardNoticeText.color = new Color(0.82f, 0.45f, 0.0f, 1f);
+                }
+                else
+                {
+                    hazardNoticeText.text = string.Empty;
+                }
+            }
+
+            if (hazardLightsBadge != null && playerCar != null && playerCar.HazardLightsActive)
+            {
+                bool blink = Mathf.Sin(Time.time * 9f) > 0f;
+                Image img = hazardLightsBadge.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.color = blink ? new Color(1.0f, 0.72f, 0.08f, 1f) : new Color(0.75f, 0.48f, 0.04f, 0.9f);
+                }
+            }
+        }
+
+        private void OnHazardLightsChanged(bool active)
+        {
+            if (hazardLightsBadge != null)
+            {
+                hazardLightsBadge.SetActive(active);
+                if (hazardLightsBadgeText != null)
+                {
+                    hazardLightsBadgeText.text = "HAZARDS ON";
+                }
+            }
+        }
+
+        private void OnWrongLaneChanged(bool wrongLane)
+        {
+            if (wrongLaneWarningText != null)
+            {
+                wrongLaneWarningText.gameObject.SetActive(wrongLane);
+                if (wrongLane)
+                {
+                    wrongLaneWarningText.text = "[!] WRONG LANE! STAY IN YOUR LANE!";
                 }
             }
         }
@@ -238,8 +351,7 @@ namespace TrafficTown2D.Level6
             if (gripBarFill != null)
             {
                 gripBarFill.fillAmount = Mathf.Clamp01(grip);
-                // Color shifts from green to yellow to red
-                gripBarFill.color = Color.Lerp(new Color(0.9f, 0.2f, 0.2f), new Color(0.2f, 0.85f, 0.3f), grip);
+                gripBarFill.color = grip >= 0.6f ? ThemeColors.GoGreen : (grip >= 0.35f ? ThemeColors.Amber : ThemeColors.StopRed);
             }
             if (gripValueText != null)
             {
@@ -273,7 +385,7 @@ namespace TrafficTown2D.Level6
             if (safetyMeterFill != null)
             {
                 safetyMeterFill.fillAmount = safety / 100f;
-                safetyMeterFill.color = Color.Lerp(new Color(0.85f, 0.2f, 0.2f), new Color(0.2f, 0.85f, 0.3f), safety / 100f);
+                safetyMeterFill.color = safety >= 70f ? ThemeColors.GoGreen : (safety >= 40f ? ThemeColors.Amber : ThemeColors.StopRed);
             }
         }
 
@@ -286,6 +398,7 @@ namespace TrafficTown2D.Level6
             if (routeSafetyMeterFill != null)
             {
                 routeSafetyMeterFill.fillAmount = routeSafety / 100f;
+                routeSafetyMeterFill.color = routeSafety >= 70f ? ThemeColors.Purple : (routeSafety >= 40f ? ThemeColors.Amber : ThemeColors.StopRed);
             }
         }
 
@@ -309,44 +422,130 @@ namespace TrafficTown2D.Level6
 
         private void OnMissionStarted(Level6MissionConfig config)
         {
+            currentMissionConfig = config;
+            currentGoalStatus = 0;
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                $"MISSION {config.index} / 5",
+                config.title,
+                new string[] { config.objective },
+                new int[] { 0 }
+            );
+
             if (missionBadgeText != null) missionBadgeText.text = $"MISSION {config.index} / 5";
             if (missionTitleText != null) missionTitleText.text = config.title;
             if (missionObjectiveText != null) missionObjectiveText.text = config.objective;
             if (speedLimitBadgeText != null) speedLimitBadgeText.text = $"MAX {Mathf.RoundToInt(config.speedLimitKmh)}";
 
             if (failModal != null) failModal.SetActive(false);
+            if (dynamicFailModal != null)
+            {
+                Destroy(dynamicFailModal);
+                dynamicFailModal = null;
+            }
+            failTriggeredLevelRestart = false;
             if (completionModal != null) completionModal.SetActive(false);
+            if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
+            if (hazardLightsBadge != null) hazardLightsBadge.SetActive(false);
+        }
+
+        private void OnMissionCompleted(Level6MissionConfig config, int reward)
+        {
+            if (config != null && config.index >= 1 && config.index <= 5)
+            {
+                missionStatus[config.index - 1] = 1;
+                currentGoalStatus = 1;
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {config.index} / 5",
+                    config.title,
+                    new string[] { config.objective },
+                    new int[] { 1 }
+                );
+            }
         }
 
         private void OnMissionFailed(string reason)
         {
-            if (failModal != null)
+            if (currentMissionConfig != null && currentMissionConfig.index >= 1 && currentMissionConfig.index <= 5)
             {
-                failModal.SetActive(true);
-                if (failReasonText != null) failReasonText.text = reason;
+                missionStatus[currentMissionConfig.index - 1] = 2;
+                currentGoalStatus = 2;
+                StickerHUDHelper.EnsureMissionCard(
+                    transform,
+                    $"MISSION {currentMissionConfig.index} / 5",
+                    currentMissionConfig.title,
+                    new string[] { currentMissionConfig.objective },
+                    new int[] { 2 }
+                );
             }
+
+            bool safetyExhausted = Level6SafetyManager.Instance != null && Level6SafetyManager.Instance.SafetyScore <= 0.5f;
+            failTriggeredLevelRestart = safetyExhausted || (!string.IsNullOrEmpty(reason) && reason.IndexOf("Head-on", System.StringComparison.OrdinalIgnoreCase) >= 0);
+
+            if (failModal != null) failModal.SetActive(false);
+            if (dynamicFailModal != null)
+            {
+                Destroy(dynamicFailModal);
+                dynamicFailModal = null;
+            }
+
+            Time.timeScale = 0f;
+            dynamicFailModal = StickerHUDHelper.CreateFailModal(
+                transform.parent ?? transform,
+                string.IsNullOrEmpty(reason) ? "Hazard condition violated. Slow down and maintain vehicle control." : reason,
+                OnFailRetryClicked,
+                OnReturnToMenuClicked
+            );
+            dynamicFailModal.SetActive(true);
+            dynamicFailModal.transform.SetAsLastSibling();
         }
 
         private void OnLevelCompleted()
         {
-            if (completionModal != null)
+            if (completionModal != null) completionModal.SetActive(false);
+            Time.timeScale = 0f;
+
+            Level6SafetyManager sm = Level6SafetyManager.Instance;
+            int stars = (sm != null) ? sm.CalculateStars() : 3;
+            int score = (sm != null) ? sm.TotalScore : 500;
+
+            int completedMissions = 0;
+            for (int i = 0; i < 5; i++)
             {
-                completionModal.SetActive(true);
-
-                Level6SafetyManager sm = Level6SafetyManager.Instance;
-                int stars = (sm != null) ? sm.CalculateStars() : 3;
-
-                if (starRatingText != null)
-                {
-                    starRatingText.text = stars == 3 ? "3 OF 3 STARS" : (stars == 2 ? "2 OF 3 STARS" : (stars == 1 ? "1 OF 3 STARS" : "0 OF 3 STARS"));
-                }
-                if (finalScoreText != null) finalScoreText.text = $"Final Score: {(sm != null ? sm.TotalScore : 500)}";
-                if (finalSafetyText != null) finalSafetyText.text = $"Overall Safety: {(sm != null ? Mathf.RoundToInt(sm.SafetyScore) : 100)}%";
-                if (finalRouteSafetyText != null) finalRouteSafetyText.text = $"Route Rating: {(sm != null ? Mathf.RoundToInt(sm.RouteSafetyScore) : 100)}%";
-                if (finalCollisionsText != null) finalCollisionsText.text = $"Collisions: {(sm != null ? sm.CollisionCount : 0)}";
-                if (finalHazardsAvoidedText != null) finalHazardsAvoidedText.text = $"Hazards Avoided: {(sm != null ? sm.HazardsAvoided : 5)}";
-                if (finalUTurnsText != null) finalUTurnsText.text = $"Safe U-Turns: {(sm != null ? sm.UTurnsCompleted : 1)}";
+                if (missionStatus[i] == 1) completedMissions++;
             }
+            int requiredMissions = 5;
+            bool canAdvance = completedMissions >= requiredMissions;
+
+            if (canAdvance)
+            {
+                if (stars > PlayerPrefs.GetInt("Level_6_Stars", 0)) PlayerPrefs.SetInt("Level_6_Stars", stars);
+                if (score > PlayerPrefs.GetInt("Level_6_Score", 0)) PlayerPrefs.SetInt("Level_6_Score", score);
+                PlayerPrefs.SetInt("Level_6_Completed", 1);
+                PlayerPrefs.SetInt("Level6_Completed", 1);
+                PlayerPrefs.SetInt("Level7_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 6);
+                PlayerPrefs.Save();
+            }
+
+            GameObject winModal = StickerHUDHelper.CreateWinModal(
+                transform.parent ?? transform,
+                score,
+                stars,
+                completedMissions,
+                5,
+                () => {
+                    Time.timeScale = 1f;
+                    SceneLoader sl = SceneLoader.Instance ?? UnityEngine.Object.FindAnyObjectByType<SceneLoader>();
+                    if (sl != null) sl.LoadLevelByNumber(7);
+                    else SceneManager.LoadScene(SceneLoader.SeventhLevelSceneName);
+                },
+                OnCertificateReplayClicked,
+                OnReturnToMenuClicked
+            );
+            winModal.SetActive(true);
+            winModal.transform.SetAsLastSibling();
         }
 
         public void ShowFeedback(string message)
@@ -385,9 +584,27 @@ namespace TrafficTown2D.Level6
         private void OnFailRetryClicked()
         {
             if (failModal != null) failModal.SetActive(false);
+            if (dynamicFailModal != null)
+            {
+                Destroy(dynamicFailModal);
+                dynamicFailModal = null;
+            }
+
+            Time.timeScale = 1f;
+            bool fullRestart = failTriggeredLevelRestart;
+            failTriggeredLevelRestart = false;
+
             if (Level6MissionManager.Instance != null)
             {
-                Level6MissionManager.Instance.RestartCurrentMission();
+                if (fullRestart)
+                {
+                    for (int i = 0; i < missionStatus.Length; i++) missionStatus[i] = 0;
+                    Level6MissionManager.Instance.RestartLevel();
+                }
+                else
+                {
+                    Level6MissionManager.Instance.RestartCurrentMission();
+                }
             }
         }
 
@@ -416,7 +633,8 @@ namespace TrafficTown2D.Level6
             GameObject cModal, TMP_Text cTitle, TMP_Text cSub, TMP_Text cStars,
             TMP_Text cScore, TMP_Text cSafety, TMP_Text cRoute, TMP_Text cCollisions,
             TMP_Text cHazards, TMP_Text cUTurns, Button cReplay, Button cMenu,
-            TMP_Text mGps = null, TMP_Text offRoadWarn = null)
+            TMP_Text mGps = null, TMP_Text offRoadWarn = null,
+            TMP_Text wrongLaneWarn = null, GameObject hazardBadge = null, TMP_Text hazardBadgeText = null)
         {
             missionBadgeText = mBadge;
             missionTitleText = mTitle;
@@ -424,6 +642,9 @@ namespace TrafficTown2D.Level6
             missionTimerText = mTimer;
             gpsNavigationText = mGps;
             offRoadWarningText = offRoadWarn;
+            wrongLaneWarningText = wrongLaneWarn;
+            hazardLightsBadge = hazardBadge;
+            hazardLightsBadgeText = hazardBadgeText;
 
             weatherStatusText = wStatus;
             gripBarFill = gFill;
