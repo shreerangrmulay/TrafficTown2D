@@ -111,6 +111,7 @@ namespace TrafficTown2D.Gameplay
                 {
                     try { if (Input.GetKeyDown(KeyCode.Space)) spacePressed = true; } catch { }
                 }
+                if (GameInputHelper.WasVirtualSpaceDown()) spacePressed = true;
 
                 if (spacePressed)
                 {
@@ -586,6 +587,7 @@ namespace TrafficTown2D.Gameplay
             bool qPressed = false;
             if (keyboard != null && keyboard.qKey.wasPressedThisFrame) qPressed = true;
             try { if (Input.GetKeyDown(KeyCode.Q)) qPressed = true; } catch { }
+            if (GameInputHelper.WasVirtualQDown()) qPressed = true;
 
             if (qPressed)
             {
@@ -613,6 +615,7 @@ namespace TrafficTown2D.Gameplay
             bool ePressed = false;
             if (keyboard != null && keyboard.eKey.wasPressedThisFrame) ePressed = true;
             try { if (Input.GetKeyDown(KeyCode.E)) ePressed = true; } catch { }
+            if (GameInputHelper.WasVirtualEDown()) ePressed = true;
 
             if (ePressed)
             {

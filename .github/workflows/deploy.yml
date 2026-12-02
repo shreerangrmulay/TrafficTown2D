@@ -1,0 +1,99 @@
+name: Build and Deploy WebGL & Android
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy-webgl:
+    name: Build & Deploy WebGL (GitHub Pages PWA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library (WebGL)
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ runner.os }}-WebGL-
+
+      - name: Build WebGL
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.5.8f1
+          targetPlatform: WebGL
+          buildsPath: ./build
+          buildName: WebGL
+
+      - name: Normalize WebGL Output Root
+        run: |
+          if [ ! -f "./build/WebGL/index.html" ] && [ -f "./build/WebGL/WebGL/index.html" ]; then
+            cp -r ./build/WebGL/WebGL/* ./build/WebGL/
+            rm -rf ./build/WebGL/WebGL
+          fi
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/WebGL
+
+  build-and-release-android:
+    name: Build & Release Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library (Android)
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ runner.os }}-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ runner.os }}-Android-
+
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.5.8f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildsPath: ./build
+          buildName: TrafficTown2D
+
+      - name: Publish Rolling APK Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: latest-build
+          name: TrafficTown 2D Latest Build
+          body: |
+            Automated Android APK build for **TrafficTown 2D** (`com.vitpune.traffictown2d`).
+            - **Commit:** `${{ github.sha }}`
+            - **Message:** ${{ github.event.head_commit.message }}
+            - **Built At (UTC):** ${{ github.event.head_commit.timestamp }}
+          files: build/Android/**/*.apk
+          prerelease: false
+          draft: false

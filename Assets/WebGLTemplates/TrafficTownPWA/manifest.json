@@ -1,0 +1,19 @@
+{
+  "name": "TrafficTown 2D",
+  "short_name": "TrafficTown",
+  "description": "Learn road safety, signals, roundabouts, and railway crossings across 10 interactive levels.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1B2026",
+  "theme_color": "#FFE800",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

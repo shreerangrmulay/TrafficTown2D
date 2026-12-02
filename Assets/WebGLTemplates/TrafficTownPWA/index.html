@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B2026" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1B2026;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #FFFFFF;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #unity-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1B2026;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #1B2026;
+      touch-action: none;
+    }
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #171B20 0%, #262B30 100%);
+      padding: 24px;
+      text-align: center;
+    }
+    .brand-badge {
+      background: #FFE800;
+      color: #171717;
+      font-weight: 900;
+      font-size: clamp(22px, 4vw, 34px);
+      padding: 10px 24px;
+      border-radius: 14px;
+      border: 4px solid #171717;
+      box-shadow: 0 6px 0 #171717;
+      letter-spacing: 0.5px;
+      margin-bottom: 18px;
+    }
+    .loading-sub {
+      font-size: 14px;
+      color: #CBD5E1;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    .progress-track {
+      width: min(360px, 82vw);
+      height: 18px;
+      background: #111519;
+      border: 3px solid #FFE800;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22C55E 0%, #FFE800 100%);
+      transition: width 0.12s ease-out;
+    }
+    #rotate-prompt {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(23, 23, 23, 0.94);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+    }
+    #rotate-prompt.active {
+      display: flex;
+    }
+    .rotate-card {
+      background: #FFE800;
+      color: #171717;
+      border: 4px solid #171717;
+      border-radius: 16px;
+      padding: 22px 24px;
+      max-width: 320px;
+      font-weight: 700;
+    }
+    .rotate-btn {
+      margin-top: 14px;
+      background: #171717;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    @media (orientation: portrait) and (max-width: 900px) {
+      #rotate-prompt:not(.dismissed) {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+  </div>
+
+  <div id="loading-overlay">
+    <div class="brand-badge">TRAFFICTOWN 2D</div>
+    <div id="loading-status" class="loading-sub">Starting engine...</div>
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+  </div>
+
+  <div id="rotate-prompt">
+    <div class="rotate-card">
+      <div style="font-size: 20px; margin-bottom: 8px;">Rotate for Best Experience</div>
+      <div style="font-size: 14px; font-weight: 600;">TrafficTown 2D is designed for landscape play with dual touch controls.</div>
+      <button class="rotate-btn" type="button" onclick="document.getElementById('rotate-prompt').classList.add('dismissed')">PLAY ANYWAY</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var canvas = document.querySelector("#unity-canvas");
+      var overlay = document.querySelector("#loading-overlay");
+      var progressFill = document.querySelector("#progress-fill");
+      var statusEl = document.querySelector("#loading-status");
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(progress * 100);
+          progressFill.style.width = pct + "%";
+          statusEl.textContent = "Loading road safety modules... " + pct + "%";
+        }).then(function () {
+          overlay.style.display = "none";
+        }).catch(function (message) {
+          statusEl.textContent = "Load error: " + message;
+        });
+      };
+      document.body.appendChild(script);
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

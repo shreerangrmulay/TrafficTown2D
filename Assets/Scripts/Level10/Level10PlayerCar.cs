@@ -251,10 +251,10 @@ namespace TrafficTown2D.Level10
         private void ReadSpecialActionKeys()
         {
             var kb = Keyboard.current;
-            bool qDown = kb != null ? kb.qKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.Q);
-            bool eDown = kb != null ? kb.eKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.E);
-            bool rDown = kb != null ? kb.rKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.R);
-            bool fDown = kb != null ? kb.fKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.F);
+            bool qDown = (kb != null ? kb.qKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.Q)) || GameInputHelper.WasVirtualQDown();
+            bool eDown = (kb != null ? kb.eKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.E)) || GameInputHelper.WasVirtualEDown();
+            bool rDown = (kb != null ? kb.rKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.R)) || GameInputHelper.WasVirtualRDown();
+            bool fDown = (kb != null ? kb.fKey.wasPressedThisFrame : Input.GetKeyDown(KeyCode.F)) || GameInputHelper.WasVirtualFDown();
 
             if (qDown)
             {
@@ -301,6 +301,12 @@ namespace TrafficTown2D.Level10
                 if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) steerInput -= 1f;
                 if (Input.GetKey(KeyCode.Space)) isHandbraking = true;
             }
+
+            float vVert = GameInputHelper.GetVirtualVertical();
+            float vHoriz = GameInputHelper.GetVirtualHorizontal();
+            if (Mathf.Abs(vVert) > 0.01f) throttleInput = Mathf.Clamp(throttleInput + vVert, -1f, 1f);
+            if (Mathf.Abs(vHoriz) > 0.01f) steerInput = Mathf.Clamp(steerInput - vHoriz, -1f, 1f);
+            if (GameInputHelper.IsVirtualBrakeHeld()) isHandbraking = true;
         }
 
         private void ApplyDrivingPhysics()

@@ -92,6 +92,9 @@ namespace TrafficTown2D.Level4
                 }
             }
 
+            if (TrafficTown2D.Core.GameInputHelper.WasVirtualHDown()) toggleHeadlights = true;
+            if (TrafficTown2D.Core.GameInputHelper.WasVirtualFDown()) toggleBeam = true;
+
             if (toggleHeadlights)
             {
                 ToggleHeadlights();

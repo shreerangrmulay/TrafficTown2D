@@ -95,6 +95,9 @@ namespace TrafficTown2D.Level5
                 catch {}
             }
 
+            if (TrafficTown2D.Core.GameInputHelper.WasVirtualSpaceDown()) spacePressed = true;
+            if (TrafficTown2D.Core.GameInputHelper.WasVirtualPDown()) pPressed = true;
+
             if (spacePressed)
             {
                 RequestPhaseChange();

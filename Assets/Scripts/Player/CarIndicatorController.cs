@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TrafficTown2D.Core;
 using TMPro;
 using TrafficTown2D.Core;
 using TrafficTown2D.UI;
@@ -126,6 +127,10 @@ namespace TrafficTown2D.Player
             }
             catch { }
             #endif
+
+            if (GameInputHelper.WasVirtualQDown()) qPressed = true;
+            if (GameInputHelper.WasVirtualEDown()) ePressed = true;
+            if (GameInputHelper.WasVirtualHDown()) hPressed = true;
 
             if (qPressed) ToggleLeft();
             else if (ePressed) ToggleRight();

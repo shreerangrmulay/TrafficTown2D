@@ -137,22 +137,25 @@ namespace TrafficTown2D.Player
 
         private static float ReadHorizontalInput()
         {
-            if (Keyboard.current == null) return 0f;
-            
-            float input = 0f;
-            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) input += 1f;
-            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) input -= 1f;
-            return input;
+            float input = GameInputHelper.GetVirtualHorizontal();
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) input += 1f;
+                if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) input -= 1f;
+            }
+            if (GameInputHelper.IsVirtualBrakeHeld()) return 0f;
+            return Mathf.Clamp(input, -1f, 1f);
         }
 
         private static float ReadVerticalInput()
         {
-            if (Keyboard.current == null) return 0f;
-
-            float input = 0f;
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) input += 1f;
-            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) input -= 1f;
-            return input;
+            float input = GameInputHelper.GetVirtualVertical();
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) input += 1f;
+                if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) input -= 1f;
+            }
+            return Mathf.Clamp(input, -1f, 1f);
         }
 
         private void ReadTurnSignalInput()
@@ -160,16 +163,17 @@ namespace TrafficTown2D.Player
             // If indicatorController is active, it handles input in its own Update
             if (indicatorController != null) return;
 
-            if (Keyboard.current == null) return;
+            bool qDown = (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame) || GameInputHelper.WasVirtualQDown();
+            bool eDown = (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) || GameInputHelper.WasVirtualEDown();
 
-            if (Keyboard.current.qKey.wasPressedThisFrame)
+            if (qDown)
             {
                 internalLeftSignal = !internalLeftSignal;
                 if (internalLeftSignal) internalRightSignal = false;
                 TurnSignalChanged?.Invoke(internalLeftSignal ? -1 : 0);
             }
 
-            if (Keyboard.current.eKey.wasPressedThisFrame)
+            if (eDown)
             {
                 internalRightSignal = !internalRightSignal;
                 if (internalRightSignal) internalLeftSignal = false;

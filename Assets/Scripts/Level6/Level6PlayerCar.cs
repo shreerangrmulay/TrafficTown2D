@@ -271,6 +271,15 @@ namespace TrafficTown2D.Level6
                 }
                 catch { }
             }
+
+            float vVert = TrafficTown2D.Core.GameInputHelper.GetVirtualVertical();
+            float vHoriz = TrafficTown2D.Core.GameInputHelper.GetVirtualHorizontal();
+            if (Mathf.Abs(vVert) > 0.01f) throttleInput = Mathf.Clamp(throttleInput + vVert, -1f, 1f);
+            if (Mathf.Abs(vHoriz) > 0.01f) steerInput = Mathf.Clamp(steerInput - vHoriz, -1f, 1f);
+            if (TrafficTown2D.Core.GameInputHelper.IsVirtualBrakeHeld())
+            {
+                throttleInput = forwardSpeed > 0.15f ? -1f : 0f;
+            }
         }
 
         private void ApplyDrivingPhysics()

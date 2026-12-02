@@ -4,6 +4,8 @@
 [Oo]bj/
 [Bb]uild/
 [Bb]uilds/
+*.apk
+*.aab
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 
