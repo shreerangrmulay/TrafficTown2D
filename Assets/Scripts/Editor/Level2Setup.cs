@@ -604,7 +604,7 @@ namespace TrafficTown2D.Editor
         private static Canvas FindReusableCanvas()
         {
             Canvas selectedCanvas = null;
-            Canvas[] canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+            Canvas[] canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int index = 0; index < canvases.Length; index++)
             {
                 Canvas canvas = canvases[index];

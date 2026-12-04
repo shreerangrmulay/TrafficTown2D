@@ -216,7 +216,7 @@ namespace TrafficTown2D.Editor
 
         private static void EnsureGlobalDaylight()
         {
-            Light2D[] lights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include);
+            Light2D[] lights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             Light2D globalLight = null;
             foreach (var l in lights)
             {

@@ -669,7 +669,7 @@ namespace TrafficTown2D.UI
         {
             if (nextButton == null)
             {
-                Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
+                Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 for (int index = 0; index < buttons.Length; index++)
                 {
                     if (buttons[index].gameObject.scene == gameObject.scene && buttons[index].name == "NextLevelButton")
@@ -700,7 +700,7 @@ namespace TrafficTown2D.UI
         {
             if (retryButton == null)
             {
-                Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
+                Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 for (int index = 0; index < buttons.Length; index++)
                 {
                     if (buttons[index].gameObject.scene == gameObject.scene && (buttons[index].name == "RetryButton" || buttons[index].name == "ReplayButton"))

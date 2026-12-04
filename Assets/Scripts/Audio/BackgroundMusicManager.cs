@@ -231,7 +231,7 @@ namespace TrafficTown2D.Audio
         /// </summary>
         private bool DetectActiveNonBgmSfx()
         {
-            AudioSource[] allSources = FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude);
+            AudioSource[] allSources = FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < allSources.Length; i++)
             {
                 AudioSource src = allSources[i];
