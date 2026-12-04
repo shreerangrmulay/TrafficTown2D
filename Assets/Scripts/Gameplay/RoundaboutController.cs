@@ -114,7 +114,7 @@ namespace TrafficTown2D.Gameplay
             if (!yieldedBeforeEntry)
             {
                 // Check if any vehicle is inside the roundabout
-                VehicleController[] vehicles = FindObjectsByType<VehicleController>(FindObjectsInactive.Exclude);
+                VehicleController[] vehicles = FindObjectsByType<VehicleController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
                 bool trafficInside = false;
                 for (int i = 0; i < vehicles.Length; i++)
                 {

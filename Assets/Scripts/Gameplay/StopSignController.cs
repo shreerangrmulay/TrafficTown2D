@@ -97,7 +97,7 @@ namespace TrafficTown2D.Gameplay
             }
 
             // Check if any AI vehicle is closer to the intersection (right-of-way)
-            VehicleController[] vehicles = FindObjectsByType<VehicleController>(FindObjectsInactive.Exclude);
+            VehicleController[] vehicles = FindObjectsByType<VehicleController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             bool vehicleHasPriority = false;
             for (int i = 0; i < vehicles.Length; i++)
             {

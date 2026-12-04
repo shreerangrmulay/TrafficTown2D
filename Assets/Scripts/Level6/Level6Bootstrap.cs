@@ -352,7 +352,7 @@ namespace TrafficTown2D.Level6
 
         {
 
-            Light2D[] lights = UnityEngine.Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include);
+            Light2D[] lights = UnityEngine.Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
             Light2D globalLight = null;
 

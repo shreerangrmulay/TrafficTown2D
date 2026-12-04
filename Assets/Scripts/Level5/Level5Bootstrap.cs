@@ -388,7 +388,7 @@ namespace TrafficTown2D.Level5
 
         {
 
-            Light2D[] lights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include);
+            Light2D[] lights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
             Light2D globalLight = null;
 
@@ -2157,4 +2157,3 @@ namespace TrafficTown2D.Level5
     }
 
 }
-

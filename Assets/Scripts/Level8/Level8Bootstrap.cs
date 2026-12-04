@@ -53,12 +53,12 @@ namespace TrafficTown2D.Level8
         public static void EnsureLevel8Scene()
         {
             Scene activeScene = SceneManager.GetActiveScene();
-            if (Application.isPlaying && lastBootstrapFrame == Time.frameCount && lastBootstrapSceneHandle == activeScene.handle)
+            if (Application.isPlaying && lastBootstrapFrame == Time.frameCount && lastBootstrapSceneHandle == activeScene)
             {
                 return;
             }
             lastBootstrapFrame = Time.frameCount;
-            lastBootstrapSceneHandle = activeScene.handle;
+            lastBootstrapSceneHandle = activeScene;
 
             Camera cam = EnsureCamera();
             EnsureGlobalLight();
