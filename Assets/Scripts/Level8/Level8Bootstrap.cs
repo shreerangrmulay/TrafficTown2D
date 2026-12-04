@@ -33,7 +33,7 @@ namespace TrafficTown2D.Level8
         private const string AdultPedestrianTopDownPath = "Assets/Sprites/Characters/AdultPedestrianDarkTopDown.png";
         private const string CrossingGuardTopDownPath = "Assets/Sprites/Characters/CrossingGuardTopDown.png";
         private static int lastBootstrapFrame = -1;
-        private static SceneHandle lastBootstrapSceneHandle;
+        private static Scene lastBootstrapSceneHandle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnSceneLoaded()
