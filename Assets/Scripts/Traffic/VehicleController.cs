@@ -115,7 +115,7 @@ namespace TrafficTown2D.Traffic
             }
 
             // 2. Queueing behind lead vehicle in the same lane
-            VehicleController[] allVehicles = FindObjectsByType<VehicleController>();
+            VehicleController[] allVehicles = FindObjectsByType<VehicleController>(FindObjectsSortMode.None);
             for (int i = 0; i < allVehicles.Length; i++)
             {
                 VehicleController other = allVehicles[i];
