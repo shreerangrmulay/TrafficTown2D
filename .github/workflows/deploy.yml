@@ -1,17 +1,18 @@
-name: Build and Deploy WebGL & Android
+name: Build & Deploy TrafficTown 2D
 
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch: {}
+    branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build-and-deploy-webgl:
-    name: Build & Deploy WebGL (GitHub Pages PWA)
+    name: Build WebGL & Deploy to GitHub Pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -23,28 +24,26 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-${{ runner.os }}-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-${{ runner.os }}-WebGL-
+            Library-WebGL-
 
-      - name: Build WebGL
+      - name: Activate Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Build WebGL Project
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: 6000.5.8f1
           targetPlatform: WebGL
-          buildsPath: ./build
-          buildName: WebGL
-
-      - name: Normalize WebGL Output Root
-        run: |
-          if [ ! -f "./build/WebGL/index.html" ] && [ -f "./build/WebGL/WebGL/index.html" ]; then
-            cp -r ./build/WebGL/WebGL/* ./build/WebGL/
-            rm -rf ./build/WebGL/WebGL
-          fi
+          buildsPath: build
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
@@ -53,7 +52,7 @@ jobs:
           publish_dir: ./build/WebGL
 
   build-and-release-android:
-    name: Build & Release Android APK
+    name: Build Android APK & Publish Release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -65,35 +64,35 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-${{ runner.os }}-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-${{ runner.os }}-Android-
+            Library-Android-
+
+      - name: Activate Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Build Android APK
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: 6000.5.8f1
           targetPlatform: Android
           androidExportType: androidPackage
-          buildsPath: ./build
-          buildName: TrafficTown2D
+          buildsPath: build
 
-      - name: Publish Rolling APK Release
+      - name: Publish Latest APK to GitHub Releases
         uses: softprops/action-gh-release@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: latest-build
-          name: TrafficTown 2D Latest Build
+          name: TrafficTown 2D (Latest Build)
           body: |
-            Automated Android APK build for **TrafficTown 2D** (`com.vitpune.traffictown2d`).
+            Automated Android APK build for **TrafficTown 2D**.
             - **Commit:** `${{ github.sha }}`
             - **Message:** ${{ github.event.head_commit.message }}
-            - **Built At (UTC):** ${{ github.event.head_commit.timestamp }}
-          files: build/Android/**/*.apk
-          prerelease: false
-          draft: false
+          files: build/Android/*.apk
