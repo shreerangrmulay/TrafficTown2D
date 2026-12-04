@@ -28,20 +28,13 @@ jobs:
           restore-keys: |
             Library-WebGL-
 
-      - name: Activate Unity Personal License
-        uses: RageAgainstThePixel/activate-unity-license@v3
-        with:
-          license: 'personal'
-          username: ${{ secrets.UNITY_EMAIL }}
-          password: ${{ secrets.UNITY_PASSWORD }}
-
       - name: Build WebGL Project
         uses: game-ci/unity-builder@v4
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.5.8f1
+          unityVersion: 6000.0.32f1
           targetPlatform: WebGL
           buildsPath: build
 
@@ -68,20 +61,13 @@ jobs:
           restore-keys: |
             Library-Android-
 
-      - name: Activate Unity Personal License
-        uses: RageAgainstThePixel/activate-unity-license@v3
-        with:
-          license: 'personal'
-          username: ${{ secrets.UNITY_EMAIL }}
-          password: ${{ secrets.UNITY_PASSWORD }}
-
       - name: Build Android APK
         uses: game-ci/unity-builder@v4
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.5.8f1
+          unityVersion: 6000.0.32f1
           targetPlatform: Android
           androidExportType: androidPackage
           buildsPath: build
