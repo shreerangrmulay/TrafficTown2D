@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+env:
+  UNITY_VERSION: 6000.5.8f1
+
 permissions:
   contents: write
   pages: write
@@ -24,9 +27,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-WebGL-${{ env.UNITY_VERSION }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-WebGL-
+            Library-WebGL-${{ env.UNITY_VERSION }}-
 
       - name: Build WebGL Project
         uses: game-ci/unity-builder@v4
@@ -36,7 +39,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          unityVersion: 6000.0.32f1
+          unityVersion: ${{ env.UNITY_VERSION }}
           targetPlatform: WebGL
           buildsPath: build
 
@@ -59,9 +62,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Android-${{ env.UNITY_VERSION }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-Android-
+            Library-Android-${{ env.UNITY_VERSION }}-
 
       - name: Build Android APK
         uses: game-ci/unity-builder@v4
@@ -70,7 +73,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.0.32f1
+          unityVersion: ${{ env.UNITY_VERSION }}
           targetPlatform: Android
           androidExportType: androidPackage
           buildsPath: build
