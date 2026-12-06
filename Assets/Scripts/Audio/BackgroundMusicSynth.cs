@@ -16,7 +16,11 @@ namespace TrafficTown2D.Audio
         Level7 = 7,
         Level8 = 8,
         Level9 = 9,
-        Level10 = 10
+        Level10 = 10,
+        Level11 = 11,
+        Level12 = 12,
+        Level13 = 13,
+        Level14 = 14
     }
 
     /// <summary>
@@ -226,7 +230,6 @@ namespace TrafficTown2D.Audio
                     };
 
                 case BgmTrackId.Level10:
-                default:
                     return new TrackRecipe
                     {
                         bpm = 120f,
@@ -242,6 +245,75 @@ namespace TrafficTown2D.Audio
                         bassRoot = new[] { 36, 44, 41, 43 },
                         // Soft low-mid ostinato leaving high frequencies clear for crossing bells & train horns
                         melodySteps = new[] { 60, 63, 67, 63, 60, 63, 67, 63, 56, 60, 63, 60, 56, 60, 63, 60, 53, 56, 60, 56, 53, 56, 60, 56, 55, 59, 62, 59, 55, 59, 62, 59 }
+                    };
+
+                case BgmTrackId.Level11:
+                    return new TrackRecipe
+                    {
+                        bpm = 116f,
+                        bars = 4,
+                        style = "city_ep",
+                        chords = new[]
+                        {
+                            new[] { 57, 60, 64, 67 }, // Am7
+                            new[] { 53, 57, 60, 64 }, // Fmaj7
+                            new[] { 48, 55, 60, 64 }, // Cmaj7
+                            new[] { 55, 59, 62, 67 }  // G6
+                        },
+                        bassRoot = new[] { 45, 41, 36, 43 },
+                        melodySteps = new[] { 69, -1, 72, 76, 72, -1, 69, -1, 69, -1, 72, 77, 72, -1, 69, -1, 72, -1, 76, 79, 76, -1, 72, -1, 71, 74, 71, -1, 67, -1, -1, -1 }
+                    };
+
+                case BgmTrackId.Level12:
+                    return new TrackRecipe
+                    {
+                        bpm = 118f,
+                        bars = 4,
+                        style = "highway_pulse",
+                        chords = new[]
+                        {
+                            new[] { 50, 53, 57, 62 }, // Dm
+                            new[] { 46, 53, 58, 62 }, // Bb
+                            new[] { 48, 55, 60, 64 }, // C
+                            new[] { 45, 52, 57, 61 }  // A
+                        },
+                        bassRoot = new[] { 38, 34, 36, 33 },
+                        melodySteps = new[] { 62, -1, 65, 69, -1, 65, 62, -1, 62, -1, 65, 70, -1, 65, 62, -1, 64, -1, 67, 72, -1, 67, 64, -1, 61, -1, 64, 69, -1, 64, 61, -1 }
+                    };
+
+                case BgmTrackId.Level13:
+                    return new TrackRecipe
+                    {
+                        bpm = 114f,
+                        bars = 4,
+                        style = "city_ep",
+                        chords = new[]
+                        {
+                            new[] { 52, 55, 59, 64 }, // Em7
+                            new[] { 48, 55, 60, 64 }, // Cmaj7
+                            new[] { 55, 59, 62, 67 }, // G6
+                            new[] { 50, 57, 62, 66 }  // D
+                        },
+                        bassRoot = new[] { 40, 36, 43, 38 },
+                        melodySteps = new[] { 71, -1, 74, 76, -1, 74, 71, -1, 72, -1, 76, 79, -1, 76, 72, -1, 74, -1, 79, 76, -1, 74, 71, -1, 74, -1, 71, 69, -1, 66, -1, -1 }
+                    };
+
+                case BgmTrackId.Level14:
+                default:
+                    return new TrackRecipe
+                    {
+                        bpm = 120f,
+                        bars = 4,
+                        style = "highway_pulse",
+                        chords = new[]
+                        {
+                            new[] { 45, 52, 57, 60 }, // Am
+                            new[] { 53, 57, 60, 65 }, // F
+                            new[] { 48, 55, 60, 64 }, // C
+                            new[] { 55, 59, 62, 67 }  // G
+                        },
+                        bassRoot = new[] { 33, 41, 36, 43 },
+                        melodySteps = new[] { 69, -1, 72, 76, -1, 72, 69, -1, 69, -1, 72, 77, -1, 72, 69, -1, 72, -1, 76, 79, -1, 76, 72, -1, 71, -1, 74, 79, -1, 74, 71, -1 }
                     };
             }
         }

@@ -247,7 +247,7 @@ namespace TrafficTown2D.Level6
                 if (Level6MissionManager.Instance != null)
                 {
                     Level6MissionManager.Instance.FailMission(
-                        $"Severe head-on collision with {vehicleName}! Keep inside your right-hand lane and watch for oncoming traffic in extreme weather."
+                        $"Severe head-on collision with {vehicleName}! Keep inside your left-hand lane and watch for oncoming traffic in extreme weather."
                     );
                 }
                 return;

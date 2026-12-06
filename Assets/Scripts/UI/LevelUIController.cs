@@ -28,8 +28,29 @@ namespace TrafficTown2D.UI
         private Coroutine completionRoutine;
         private bool isLevel2;
         private bool isLevel10;
+        private bool isLevel11;
+        private bool isLevel12;
+        private bool isLevel13;
+        private bool isLevel14;
         private int level10Checkpoints;
         private bool level10Completed;
+        private bool l11RiderHelmet;
+        private bool l11PillionHelmet;
+        private bool l11CheckpointCleared;
+        private bool l11DestinationParked;
+        private bool l12HelmetMerged;
+        private bool l12LaneDiscipline;
+        private bool l12SafeGap;
+        private bool l12HazardOvertake;
+        private bool l12IntersectionStopped;
+        private bool l13HelmetMerged;
+        private bool l13AdvanceStopBox;
+        private bool l13SlipPedestrian;
+        private bool l13GiveWayAndBay;
+        private bool l14HelmetMerged;
+        private bool l14NoZoneCleared;
+        private bool l14BlindCurveCleared;
+        private bool l14RightOvertakeParked;
         private bool stoppedAtStopSign;
         private bool checkedBothDirections;
         private bool crossedSafely;
@@ -39,9 +60,25 @@ namespace TrafficTown2D.UI
 
         private void Awake()
         {
+            ResolveLevelFlagsFromScene();
             StickerHUDHelper.HideLegacyHUD(transform);
             RemoveStaleMissionCard();
             HideCompletion();
+            if (Application.isPlaying)
+            {
+                EnsureStickerHUD();
+            }
+        }
+
+        private void ResolveLevelFlagsFromScene()
+        {
+            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            isLevel2 = sceneName == SceneLoader.SecondLevelSceneName;
+            isLevel10 = sceneName == "Level10";
+            isLevel11 = sceneName == "Level11";
+            isLevel12 = sceneName == "Level12";
+            isLevel13 = sceneName == "Level13";
+            isLevel14 = sceneName == "Level14";
         }
 
         private void RemoveStaleMissionCard()
@@ -63,11 +100,10 @@ namespace TrafficTown2D.UI
 
         private void Start()
         {
+            ResolveLevelFlagsFromScene();
             StickerHUDHelper.HideLegacyHUD(transform);
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            isLevel2 = sceneName == SceneLoader.SecondLevelSceneName;
             bool isLevel3 = sceneName == SceneLoader.ThirdLevelSceneName;
-            isLevel10 = sceneName == "Level10";
 
             LevelIntroController intro = FindAnyObjectByType<LevelIntroController>(FindObjectsInactive.Include);
             if (intro == null || !intro.IsShowing)
@@ -120,6 +156,7 @@ namespace TrafficTown2D.UI
 
             HideCompletion();
             UpdateScore(scoreManager != null ? scoreManager.CurrentScore : 100);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
         private void OnDisable()
@@ -131,6 +168,7 @@ namespace TrafficTown2D.UI
 
         public void EnsureStickerHUD()
         {
+            ResolveLevelFlagsFromScene();
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (sceneName == SceneLoader.ThirdLevelSceneName) return;
 
@@ -146,6 +184,59 @@ namespace TrafficTown2D.UI
                     "Smart Crossing",
                     new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" },
                     new bool[] { stoppedAtStopSign, checkedBothDirections, crossedSafely }
+                );
+            }
+            else if (isLevel11)
+            {
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 11", "Helmet & Speed Checkpoint",
+                    new string[]
+                    {
+                        "Equip Rider Helmet [H] & Signal Right",
+                        "Pick up Pillion & Equip Helmet [H]",
+                        "Pass 40 km/h Checkpoint Safely",
+                        "Signal Left & Park in Destination Bay"
+                    },
+                    new bool[] { l11RiderHelmet, l11PillionHelmet, l11CheckpointCleared, l11DestinationParked }
+                );
+            }
+            else if (isLevel12)
+            {
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 12", "Lane & Gap Discipline",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Signal Right Merge",
+                        "Signal 0.8s on Dashed Lines (No Zig-Zag)",
+                        "Maintain 2-Second Braking Gap",
+                        "Overtake Hazard Van Cleanly in Lane 2",
+                        "Stay Off Solid Lines & Stop at Junction"
+                    },
+                    new bool[] { l12HelmetMerged, l12LaneDiscipline, l12SafeGap, l12HazardOvertake, l12IntersectionStopped }
+                );
+            }
+            else if (isLevel13)
+            {
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 13", "Stop-Box & Slip Lane",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Merge Right [E/X]",
+                        "Stop in Green Advance Stop-Box on Red",
+                        "Signal Left [Q/Z] & Yield to Pedestrian",
+                        "Give Way Merge & Park in Destination Bay"
+                    },
+                    new bool[] { l13HelmetMerged, l13AdvanceStopBox, l13SlipPedestrian, l13GiveWayAndBay }
+                );
+            }
+            else if (isLevel14)
+            {
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 14", "No-Zone & Right Overtake",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Merge Right [E/X]",
+                        "Stay Clear of Blind Spots & No Left Pass",
+                        "Hold Lane & Sound Horn [G/B] at Curve",
+                        "Overtake Right [E] & Park in Rest Bay [Q]"
+                    },
+                    new bool[] { l14HelmetMerged, l14NoZoneCleared, l14BlindCurveCleared, l14RightOvertakeParked }
                 );
             }
             else if (isLevel10)
@@ -175,13 +266,41 @@ namespace TrafficTown2D.UI
 
             StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
 
-            if (isLevel10)
+            if (isLevel14)
+            {
+                StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+                {
+                    ("W / S", "Ride"),
+                    ("A / D", "Steer"),
+                    ("SPACE", "Brake"),
+                    ("H", "Helmet"),
+                    ("Q / E", "Signal"),
+                    ("G", "Horn")
+                });
+                StickerHUDHelper.AlignBikeSideWidgets(transform);
+            }
+            else if (isLevel11 || isLevel12 || isLevel13)
+            {
+                StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+                {
+                    ("W / S", "Ride"),
+                    ("A / D", "Steer"),
+                    ("SPACE", "Brake"),
+                    ("H", "Helmet"),
+                    ("Q / E", "Signal")
+                });
+                StickerHUDHelper.AlignBikeSideWidgets(transform);
+            }
+            else if (isLevel10)
             {
                 StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
                 {
                     ("W / S", "Drive"),
                     ("A / D", "Steer"),
-                    ("SPACE", "Brake")
+                    ("SPACE", "Brake"),
+                    ("Q / E", "Signal"),
+                    ("R", "Engine"),
+                    ("F", "Exit")
                 });
             }
             else
@@ -281,6 +400,71 @@ namespace TrafficTown2D.UI
                 int[] endStatuses = new int[] { stoppedAtStopSign ? 1 : 2, checkedBothDirections ? 1 : 2, crossedSafely ? 1 : 2 };
                 StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 2", "Smart Crossing", new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" }, endStatuses);
             }
+            else if (isLevel11)
+            {
+                completedMissions = (l11RiderHelmet ? 1 : 0) + (l11PillionHelmet ? 1 : 0) + (l11CheckpointCleared ? 1 : 0) + (l11DestinationParked ? 1 : 0);
+                totalMissions = 4;
+                int[] endStatuses = new int[] { l11RiderHelmet ? 1 : 2, l11PillionHelmet ? 1 : 2, l11CheckpointCleared ? 1 : 2, l11DestinationParked ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 11", "Helmet & Speed Checkpoint",
+                    new string[]
+                    {
+                        "Equip Rider Helmet [H] & Signal Right",
+                        "Pick up Pillion & Equip Helmet [H]",
+                        "Pass 40 km/h Checkpoint Safely",
+                        "Signal Left & Park in Destination Bay"
+                    },
+                    endStatuses
+                );
+            }
+            else if (isLevel12)
+            {
+                completedMissions = (l12HelmetMerged ? 1 : 0) + (l12LaneDiscipline ? 1 : 0) + (l12SafeGap ? 1 : 0) + (l12HazardOvertake ? 1 : 0) + (l12IntersectionStopped ? 1 : 0);
+                totalMissions = 5;
+                int[] endStatuses = new int[] { l12HelmetMerged ? 1 : 2, l12LaneDiscipline ? 1 : 2, l12SafeGap ? 1 : 2, l12HazardOvertake ? 1 : 2, l12IntersectionStopped ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 12", "Lane & Gap Discipline",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Signal Right Merge",
+                        "Signal 0.8s on Dashed Lines (No Zig-Zag)",
+                        "Maintain 2-Second Braking Gap",
+                        "Overtake Hazard Van Cleanly in Lane 2",
+                        "Stay Off Solid Lines & Stop at Junction"
+                    },
+                    endStatuses
+                );
+            }
+            else if (isLevel13)
+            {
+                completedMissions = (l13HelmetMerged ? 1 : 0) + (l13AdvanceStopBox ? 1 : 0) + (l13SlipPedestrian ? 1 : 0) + (l13GiveWayAndBay ? 1 : 0);
+                totalMissions = 4;
+                int[] endStatuses = new int[] { l13HelmetMerged ? 1 : 2, l13AdvanceStopBox ? 1 : 2, l13SlipPedestrian ? 1 : 2, l13GiveWayAndBay ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 13", "Stop-Box & Slip Lane",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Merge Right [E/X]",
+                        "Stop in Green Advance Stop-Box on Red",
+                        "Signal Left [Q/Z] & Yield to Pedestrian",
+                        "Give Way Merge & Park in Destination Bay"
+                    },
+                    endStatuses
+                );
+            }
+            else if (isLevel14)
+            {
+                completedMissions = (l14HelmetMerged ? 1 : 0) + (l14NoZoneCleared ? 1 : 0) + (l14BlindCurveCleared ? 1 : 0) + (l14RightOvertakeParked ? 1 : 0);
+                totalMissions = 4;
+                int[] endStatuses = new int[] { l14HelmetMerged ? 1 : 2, l14NoZoneCleared ? 1 : 2, l14BlindCurveCleared ? 1 : 2, l14RightOvertakeParked ? 1 : 2 };
+                StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 14", "No-Zone & Right Overtake",
+                    new string[]
+                    {
+                        "Equip Helmet [H] & Merge Right [E/X]",
+                        "Stay Clear of Blind Spots & No Left Pass",
+                        "Hold Lane & Sound Horn [G/B] at Curve",
+                        "Overtake Right [E] & Park in Rest Bay [Q]"
+                    },
+                    endStatuses
+                );
+            }
             else if (isLevel10)
             {
                 completedMissions = (this.level10Checkpoints >= 1 ? 1 : 0) + (this.level10Checkpoints >= 2 ? 1 : 0) + (this.level10Checkpoints >= 3 ? 1 : 0) + (this.level10Completed ? 1 : 0);
@@ -298,6 +482,12 @@ namespace TrafficTown2D.UI
 
             int requiredMissions = totalMissions;
             bool canAdvance = completedMissions >= requiredMissions;
+
+            if ((isLevel11 || isLevel12 || isLevel13 || isLevel14) && finalScore < 60)
+            {
+                ShowFailure($"Score too low to pass ({finalScore} / 60 required). Follow all road safety rules, avoid crashes, and try again!");
+                return;
+            }
 
             int currentLevel = SceneLoader.GetCurrentLevelNumber();
             if (currentLevel <= 0)
@@ -319,6 +509,7 @@ namespace TrafficTown2D.UI
             }
 
             Time.timeScale = 0f;
+            GameManager.Instance?.SetState(GameState.LevelComplete);
 
             GameObject winModal = StickerHUDHelper.CreateWinModal(
                 transform.parent ?? transform,
@@ -330,8 +521,20 @@ namespace TrafficTown2D.UI
                 RestartCurrentLevel,
                 BackToMenu
             );
-            winModal.SetActive(true);
-            winModal.transform.SetAsLastSibling();
+            if (winModal != null)
+            {
+                if (currentLevel >= SceneLoader.TotalLevelCount)
+                {
+                    Transform nextBtnT = winModal.transform.Find("Face/NextLevelButton");
+                    if (nextBtnT != null)
+                    {
+                        TMP_Text nextLabel = nextBtnT.GetComponentInChildren<TMP_Text>(true);
+                        if (nextLabel != null) nextLabel.text = "REPLAY";
+                    }
+                }
+                winModal.SetActive(true);
+                winModal.transform.SetAsLastSibling();
+            }
         }
 
         public void ShowFailure(string instructions)
@@ -401,6 +604,126 @@ namespace TrafficTown2D.UI
             );
         }
 
+        public void UpdateLevel11Objectives(bool riderHelmet, bool pillionHelmet, bool speedCheckpoint, bool destinationParked)
+        {
+            if (!isLevel11) return;
+            l11RiderHelmet = l11RiderHelmet || riderHelmet;
+            l11PillionHelmet = l11PillionHelmet || pillionHelmet;
+            l11CheckpointCleared = l11CheckpointCleared || speedCheckpoint;
+            l11DestinationParked = l11DestinationParked || destinationParked;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 11",
+                "Helmet & Speed Checkpoint",
+                new string[]
+                {
+                    "Equip Rider Helmet [H] & Signal Right",
+                    "Pick up Pillion & Equip Helmet [H]",
+                    "Pass 40 km/h Checkpoint Safely",
+                    "Signal Left & Park in Destination Bay"
+                },
+                new bool[] { l11RiderHelmet, l11PillionHelmet, l11CheckpointCleared, l11DestinationParked }
+            );
+        }
+
+        public void UpdateLevel12Objectives(bool helmetMerged, bool laneDiscipline, bool safeGap, bool hazardOvertake, bool intersectionStopped)
+        {
+            if (!isLevel12) return;
+            l12HelmetMerged = helmetMerged;
+            l12LaneDiscipline = laneDiscipline;
+            l12SafeGap = safeGap;
+            l12HazardOvertake = hazardOvertake;
+            l12IntersectionStopped = intersectionStopped;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 12",
+                "Lane & Gap Discipline",
+                new string[]
+                {
+                    "Equip Helmet [H] & Signal Right Merge",
+                    "Signal 0.8s on Dashed Lines (No Zig-Zag)",
+                    "Maintain 2-Second Braking Gap",
+                    "Overtake Hazard Van Cleanly in Lane 2",
+                    "Stay Off Solid Lines & Stop at Junction"
+                },
+                new bool[] { l12HelmetMerged, l12LaneDiscipline, l12SafeGap, l12HazardOvertake, l12IntersectionStopped }
+            );
+        }
+
+        public void UpdateLevel13Objectives(bool helmetMerged, bool advanceStopBox, bool slipPedestrian, bool giveWayAndBay)
+        {
+            if (!isLevel13) return;
+            l13HelmetMerged = helmetMerged;
+            l13AdvanceStopBox = advanceStopBox;
+            l13SlipPedestrian = slipPedestrian;
+            l13GiveWayAndBay = giveWayAndBay;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 13",
+                "Stop-Box & Slip Lane",
+                new string[]
+                {
+                    "Equip Helmet [H] & Merge Right [E/X]",
+                    "Stop in Green Advance Stop-Box on Red",
+                    "Signal Left [Q/Z] & Yield to Pedestrian",
+                    "Give Way Merge & Park in Destination Bay"
+                },
+                new bool[] { l13HelmetMerged, l13AdvanceStopBox, l13SlipPedestrian, l13GiveWayAndBay }
+            );
+        }
+
+        public void UpdateLevel14Objectives(bool helmetMerged, bool noZoneCleared, bool blindCurveCleared, bool rightOvertakeParked)
+        {
+            if (!isLevel14) return;
+            l14HelmetMerged = helmetMerged;
+            l14NoZoneCleared = noZoneCleared;
+            l14BlindCurveCleared = blindCurveCleared;
+            l14RightOvertakeParked = rightOvertakeParked;
+
+            StickerHUDHelper.EnsureMissionCard(
+                transform,
+                "LEVEL 14",
+                "No-Zone & Right Overtake",
+                new string[]
+                {
+                    "Equip Helmet [H] & Merge Right [E/X]",
+                    "Stay Clear of Blind Spots & No Left Pass",
+                    "Hold Lane & Sound Horn [G/B] at Curve",
+                    "Overtake Right [E] & Park in Rest Bay [Q]"
+                },
+                new bool[] { l14HelmetMerged, l14NoZoneCleared, l14BlindCurveCleared, l14RightOvertakeParked }
+            );
+        }
+
+        public void ReportRuleViolation(string message, int scorePenalty = 0)
+        {
+            if (scorePenalty > 0 && scoreManager != null)
+            {
+                scoreManager.PenalizeMistake(scorePenalty);
+            }
+            FeedbackController fb = Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
+            if (fb != null)
+            {
+                fb.Show(message);
+            }
+        }
+
+        public void ReportSafeAction(string message, int bonusPoints = 0)
+        {
+            if (bonusPoints > 0 && scoreManager != null)
+            {
+                scoreManager.RewardSafeAction(bonusPoints);
+            }
+            FeedbackController fb = Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
+            if (fb != null)
+            {
+                fb.Show(message);
+            }
+        }
+
         public void UpdateLevel10Objectives(int checkpointsReached, bool destinationReached)
         {
             if (!isLevel10) return;
@@ -461,6 +784,8 @@ namespace TrafficTown2D.UI
         public void LoadNextOrReplay()
         {
             Time.timeScale = 1f;
+            GameInputHelper.ResetAllVirtualInputs();
+            if (GameManager.Instance != null) GameManager.Instance.SetState(GameState.Playing);
 
             int currentLevel = SceneLoader.GetCurrentLevelNumber();
             if (currentLevel <= 0)
@@ -562,6 +887,7 @@ namespace TrafficTown2D.UI
 
         private void PrepareLevel1MissionCard()
         {
+            if (objectiveText == null) return;
             RectTransform objectiveRect = objectiveText.GetComponent<RectTransform>();
             RectTransform missionCard = objectiveText.transform.parent as RectTransform;
             if (missionCard != null)
@@ -827,9 +1153,9 @@ namespace TrafficTown2D.UI
         [SerializeField] private float pressedScale = 0.96f;
         [SerializeField] private float animationSeconds = 0.08f;
         [SerializeField] private Image targetImage;
-        [SerializeField] private Color normalColor = new Color(0.12f, 0.55f, 0.84f, 1f);
-        [SerializeField] private Color hoverColor = new Color(0.16f, 0.64f, 0.94f, 1f);
-        [SerializeField] private Color pressedColor = new Color(0.08f, 0.44f, 0.72f, 1f);
+        [SerializeField] private Color normalColor = new Color32(0xDD, 0xD6, 0xFE, 0xFF);
+        [SerializeField] private Color hoverColor = new Color32(0xED, 0xE9, 0xFE, 0xFF);
+        [SerializeField] private Color pressedColor = new Color32(0xC4, 0xB5, 0xFD, 0xFF);
 
         private RectTransform rectTransform;
         private Coroutine animationRoutine;

@@ -76,21 +76,24 @@ namespace TrafficTown2D.Level5
 
         public void SanitizeLayout()
         {
-            // 1. Mission Card
+            // 1. Compact Mission Card (Top-Left, max-width 292px)
             if (missionTitleText != null)
             {
                 RectTransform rt = missionTitleText.rectTransform;
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(14f, -38f);
-                rt.sizeDelta = new Vector2(292f, 22f);
+                rt.anchoredPosition = new Vector2(12f, -34f);
+                rt.sizeDelta = new Vector2(268f, 22f);
+                missionTitleText.fontSize = 14.5f;
+                missionTitleText.color = ThemeColors.LightTextInk;
 
                 RectTransform parentRt = rt.parent as RectTransform;
                 if (parentRt != null && parentRt.name == "MissionCard")
                 {
-                    parentRt.anchoredPosition = new Vector2(25f, -25f);
-                    parentRt.sizeDelta = new Vector2(320f, 145f);
+                    parentRt.anchoredPosition = new Vector2(16f, -16f);
+                    parentRt.sizeDelta = new Vector2(292f, 122f);
+                    StickerHUDHelper.RestyleCardNavy(parentRt.gameObject, ThemeColors.SkyBlue);
                 }
             }
 
@@ -100,8 +103,10 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(14f, -66f);
-                rt.sizeDelta = new Vector2(292f, 66f);
+                rt.anchoredPosition = new Vector2(12f, -58f);
+                rt.sizeDelta = new Vector2(268f, 56f);
+                missionObjectiveText.fontSize = 11.5f;
+                missionObjectiveText.color = ThemeColors.LightTextInk;
             }
 
             if (missionTimerText != null)
@@ -110,8 +115,9 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(1f, 1f);
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(1f, 1f);
-                rt.anchoredPosition = new Vector2(-14f, -12f);
-                rt.sizeDelta = new Vector2(90f, 22f);
+                rt.anchoredPosition = new Vector2(-12f, -10f);
+                rt.sizeDelta = new Vector2(96f, 20f);
+                missionTimerText.fontSize = 11.5f;
             }
 
             if (missionBadgeText != null && missionBadgeText.transform.parent != null)
@@ -122,20 +128,65 @@ namespace TrafficTown2D.Level5
                     badgePillRt.anchorMin = new Vector2(0f, 1f);
                     badgePillRt.anchorMax = new Vector2(0f, 1f);
                     badgePillRt.pivot = new Vector2(0f, 1f);
-                    badgePillRt.anchoredPosition = new Vector2(14f, -12f);
-                    badgePillRt.sizeDelta = new Vector2(120f, 22f);
+                    badgePillRt.anchoredPosition = new Vector2(12f, -10f);
+                    badgePillRt.sizeDelta = new Vector2(118f, 20f);
+                    missionBadgeText.fontSize = 10.5f;
                 }
             }
 
-            // 2. Control Panel
+            // Ensure single unified Top-Center Feedback Toast
+            if (feedbackBanner != null)
+            {
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null)
+                {
+                    fbrt.anchorMin = new Vector2(0.5f, 1f);
+                    fbrt.anchorMax = new Vector2(0.5f, 1f);
+                    fbrt.pivot = new Vector2(0.5f, 1f);
+                    fbrt.anchoredPosition = new Vector2(0f, -16f);
+                    fbrt.sizeDelta = new Vector2(460f, 44f);
+                }
+                Image fbImg = feedbackBanner.GetComponent<Image>();
+                if (fbImg != null) fbImg.raycastTarget = false;
+            }
+
+            // Ensure slim Top-Right ScoreCard & PauseBtn aligned at (-16, -16)
+            if (scoreValueText != null && scoreValueText.transform.parent is RectTransform sCardRt && sCardRt.name == "ScoreCard")
+            {
+                sCardRt.anchorMin = new Vector2(1f, 1f);
+                sCardRt.anchorMax = new Vector2(1f, 1f);
+                sCardRt.pivot = new Vector2(1f, 1f);
+                sCardRt.anchoredPosition = new Vector2(-72f, -16f);
+                sCardRt.sizeDelta = new Vector2(264f, 48f);
+                StickerHUDHelper.RestyleCardNavy(sCardRt.gameObject, ThemeColors.LightLavenderBorder);
+            }
+            StickerHUDHelper.ScrubYellowBoxes(transform);
+            Transform pauseTr = transform.Find("PauseBtn");
+            if (pauseTr is RectTransform pRt)
+            {
+                pRt.anchorMin = new Vector2(1f, 1f);
+                pRt.anchorMax = new Vector2(1f, 1f);
+                pRt.pivot = new Vector2(1f, 1f);
+                pRt.anchoredPosition = new Vector2(-16f, -16f);
+            }
+
+            // Deactivate any overlapping StickerMissionCard so only MissionCard (with timer) renders
+            Transform dupSticker = transform.Find("StickerMissionCard");
+            if (dupSticker != null) dupSticker.gameObject.SetActive(false);
+
+            // 2. Narrow Traffic Control Panel (width: 240px docked flush against right screen edge, Deep Slate Navy #16213E)
             if (northSouthStatusText != null)
             {
                 RectTransform rt = northSouthStatusText.rectTransform;
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(20f, -50f);
-                rt.sizeDelta = new Vector2(360f, 24f);
+                rt.anchoredPosition = new Vector2(12f, -36f);
+                rt.sizeDelta = new Vector2(216f, 20f);
+                northSouthStatusText.fontSize = 11.5f;
+                northSouthStatusText.fontStyle = FontStyles.Bold;
+                northSouthStatusText.richText = true;
+                northSouthStatusText.color = ThemeColors.LightTextInk;
 
                 RectTransform ctrlPanelRt = rt.parent as RectTransform;
                 if (ctrlPanelRt != null && ctrlPanelRt.name == "TrafficControlPanel")
@@ -143,8 +194,29 @@ namespace TrafficTown2D.Level5
                     ctrlPanelRt.anchorMin = new Vector2(1f, 0f);
                     ctrlPanelRt.anchorMax = new Vector2(1f, 0f);
                     ctrlPanelRt.pivot = new Vector2(1f, 0f);
-                    ctrlPanelRt.anchoredPosition = new Vector2(-35f, 30f);
-                    ctrlPanelRt.sizeDelta = new Vector2(400f, 410f);
+                    ctrlPanelRt.anchoredPosition = new Vector2(0f, 16f);
+                    ctrlPanelRt.sizeDelta = new Vector2(240f, 276f);
+
+                    Image panelImg = ctrlPanelRt.GetComponent<Image>();
+                    if (panelImg != null)
+                    {
+                        panelImg.sprite = StickerAssetFactory.GetCard();
+                        panelImg.type = Image.Type.Sliced;
+                        panelImg.color = ThemeColors.LightCardCream;
+                    }
+                    StickerAssetFactory.ApplyCardOutline(ctrlPanelRt.gameObject, ThemeColors.SkyBlue);
+
+                    TMP_Text pTitle = ctrlPanelRt.Find("Title")?.GetComponent<TMP_Text>();
+                    if (pTitle != null)
+                    {
+                        pTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
+                        pTitle.rectTransform.anchorMax = new Vector2(0f, 1f);
+                        pTitle.rectTransform.pivot = new Vector2(0f, 1f);
+                        pTitle.rectTransform.anchoredPosition = new Vector2(12f, -10f);
+                        pTitle.rectTransform.sizeDelta = new Vector2(138f, 20f);
+                        pTitle.fontSize = 13f;
+                        pTitle.color = ThemeColors.LightTextInk;
+                    }
                 }
             }
 
@@ -154,8 +226,12 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(20f, -76f);
-                rt.sizeDelta = new Vector2(360f, 24f);
+                rt.anchoredPosition = new Vector2(12f, -58f);
+                rt.sizeDelta = new Vector2(216f, 20f);
+                eastWestStatusText.fontSize = 11.5f;
+                eastWestStatusText.fontStyle = FontStyles.Bold;
+                eastWestStatusText.richText = true;
+                eastWestStatusText.color = ThemeColors.LightTextInk;
             }
 
             if (pedestrianStatusText != null)
@@ -164,8 +240,12 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(20f, -102f);
-                rt.sizeDelta = new Vector2(360f, 24f);
+                rt.anchoredPosition = new Vector2(12f, -80f);
+                rt.sizeDelta = new Vector2(216f, 20f);
+                pedestrianStatusText.fontSize = 11.5f;
+                pedestrianStatusText.fontStyle = FontStyles.Bold;
+                pedestrianStatusText.richText = true;
+                pedestrianStatusText.color = ThemeColors.LightTextInk;
             }
 
             if (emergencyStatusText != null)
@@ -174,8 +254,10 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(20f, -128f);
-                rt.sizeDelta = new Vector2(360f, 24f);
+                rt.anchoredPosition = new Vector2(12f, -102f);
+                rt.sizeDelta = new Vector2(216f, 20f);
+                emergencyStatusText.fontSize = 11f;
+                emergencyStatusText.color = ThemeColors.LightTextMuted;
             }
 
             if (phaseTimerText != null)
@@ -184,8 +266,10 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(1f, 1f);
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(1f, 1f);
-                rt.anchoredPosition = new Vector2(-20f, -16f);
-                rt.sizeDelta = new Vector2(140f, 24f);
+                rt.anchoredPosition = new Vector2(-12f, -10f);
+                rt.sizeDelta = new Vector2(82f, 20f);
+                phaseTimerText.fontSize = 10.5f;
+                phaseTimerText.color = ThemeColors.LightTextInk;
             }
 
             if (vehiclesWaitingText != null)
@@ -194,18 +278,23 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(20f, -158f);
-                rt.sizeDelta = new Vector2(175f, 22f);
+                rt.anchoredPosition = new Vector2(12f, -126f);
+                rt.sizeDelta = new Vector2(106f, 18f);
+                vehiclesWaitingText.fontSize = 10.5f;
+                vehiclesWaitingText.color = ThemeColors.LightTextMuted;
             }
 
             if (pedestriansWaitingText != null)
             {
                 RectTransform rt = pedestriansWaitingText.rectTransform;
-                rt.anchorMin = new Vector2(0f, 1f);
-                rt.anchorMax = new Vector2(0f, 1f);
-                rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(205f, -158f);
-                rt.sizeDelta = new Vector2(175f, 22f);
+                rt.anchorMin = new Vector2(1f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(1f, 1f);
+                rt.anchoredPosition = new Vector2(-12f, -126f);
+                rt.sizeDelta = new Vector2(106f, 18f);
+                pedestriansWaitingText.fontSize = 10.5f;
+                pedestriansWaitingText.alignment = TextAlignmentOptions.Right;
+                pedestriansWaitingText.color = ThemeColors.LightTextMuted;
             }
 
             if (changePhaseButton != null)
@@ -214,8 +303,12 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0.5f, 0f);
                 rt.anchorMax = new Vector2(0.5f, 0f);
                 rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0f, 78f);
-                rt.sizeDelta = new Vector2(360f, 48f);
+                rt.anchoredPosition = new Vector2(0f, 56f);
+                rt.sizeDelta = new Vector2(216f, 38f);
+                Image bImg = changePhaseButton.GetComponent<Image>();
+                if (bImg != null) bImg.color = ThemeColors.LightPrimaryLavender;
+                TMP_Text bt = changePhaseButton.GetComponentInChildren<TMP_Text>(true);
+                if (bt != null) { bt.text = "CHANGE PHASE [Space]"; bt.fontSize = 11.5f; bt.color = ThemeColors.LightTextViolet; }
             }
 
             if (pedestrianWalkButton != null)
@@ -224,8 +317,12 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0.5f, 0f);
                 rt.anchorMax = new Vector2(0.5f, 0f);
                 rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0f, 20f);
-                rt.sizeDelta = new Vector2(360f, 48f);
+                rt.anchoredPosition = new Vector2(0f, 12f);
+                rt.sizeDelta = new Vector2(216f, 38f);
+                Image bImg = pedestrianWalkButton.GetComponent<Image>();
+                if (bImg != null) bImg.color = ThemeColors.LightSkyMist;
+                TMP_Text bt = pedestrianWalkButton.GetComponentInChildren<TMP_Text>(true);
+                if (bt != null) { bt.text = "PED CROSSING [P]"; bt.fontSize = 11.5f; bt.color = ThemeColors.LightTextInk; }
             }
 
             // 3. Stats Column in Grand Finale Certificate Panel
@@ -430,6 +527,12 @@ namespace TrafficTown2D.Level5
                 }
                 catch {}
             }
+#if UNITY_ANDROID
+            if (!cPressed && TrafficTown2D.Core.GameInputHelper.WasVirtualCDown())
+            {
+                cPressed = true;
+            }
+#endif
             if (cPressed)
             {
                 DispatchTowTruck();
@@ -455,64 +558,46 @@ namespace TrafficTown2D.Level5
             IntersectionPhase phase = TrafficPhaseController.Instance.CurrentPhase;
             bool transitioning = TrafficPhaseController.Instance.IsTransitioning;
 
-            // North/South status
+            // North/South status (white label + color-coded status badge)
             if (northSouthStatusText != null)
             {
-                string status = "[RED]";
-                Color col = ThemeColors.StopRed;
+                string badge = "<color=#B91C1C>[RED]</color>";
                 if (phase == IntersectionPhase.NorthSouthGreen)
-                {
-                    status = "[GREEN]";
-                    col = ThemeColors.GoGreen;
-                }
+                    badge = "<color=#047857>[GREEN]</color>";
                 else if (phase == IntersectionPhase.NorthSouthYellow)
-                {
-                    status = "[YELLOW]";
-                    col = ThemeColors.Amber;
-                }
+                    badge = "<color=#B45309>[YELLOW]</color>";
 
-                northSouthStatusText.text = $"NORTH / SOUTH:   {status}";
-                northSouthStatusText.color = col;
+                northSouthStatusText.richText = true;
+                northSouthStatusText.text = $"NORTH / SOUTH:  {badge}";
+                northSouthStatusText.color = ThemeColors.LightTextInk;
             }
 
             // East/West status
             if (eastWestStatusText != null)
             {
-                string status = "[RED]";
-                Color col = ThemeColors.StopRed;
+                string badge = "<color=#B91C1C>[RED]</color>";
                 if (phase == IntersectionPhase.EastWestGreen)
-                {
-                    status = "[GREEN]";
-                    col = ThemeColors.GoGreen;
-                }
+                    badge = "<color=#047857>[GREEN]</color>";
                 else if (phase == IntersectionPhase.EastWestYellow)
-                {
-                    status = "[YELLOW]";
-                    col = ThemeColors.Amber;
-                }
+                    badge = "<color=#B45309>[YELLOW]</color>";
 
-                eastWestStatusText.text = $"EAST / WEST:          {status}";
-                eastWestStatusText.color = col;
+                eastWestStatusText.richText = true;
+                eastWestStatusText.text = $"EAST / WEST:       {badge}";
+                eastWestStatusText.color = ThemeColors.LightTextInk;
             }
 
             // Pedestrian status
             if (pedestrianStatusText != null)
             {
-                string status = "[DON'T WALK]";
-                Color col = ThemeColors.StopRed;
+                string badge = "<color=#B91C1C>[DON'T WALK]</color>";
                 if (phase == IntersectionPhase.PedestrianWalk)
-                {
-                    status = "[WALK]";
-                    col = ThemeColors.GoGreen;
-                }
+                    badge = "<color=#047857>[WALK]</color>";
                 else if (phase == IntersectionPhase.PedestrianClearance)
-                {
-                    status = "[CLEARING]";
-                    col = ThemeColors.Amber;
-                }
+                    badge = "<color=#B45309>[CLEARING]</color>";
 
-                pedestrianStatusText.text = $"PEDESTRIANS:       {status}";
-                pedestrianStatusText.color = col;
+                pedestrianStatusText.richText = true;
+                pedestrianStatusText.text = $"PEDESTRIANS:    {badge}";
+                pedestrianStatusText.color = ThemeColors.LightTextInk;
             }
 
             // Waiting counters
@@ -533,7 +618,7 @@ namespace TrafficTown2D.Level5
             {
                 if (TrafficQueueManager.Instance != null && TrafficQueueManager.Instance.HasCrashedVehicles())
                 {
-                    emergencyStatusText.text = "ACCIDENT: 🚨 TOW TRUCK [Press C]";
+                    emergencyStatusText.text = "ACCIDENT: [!] TOW TRUCK [Press C]";
                     emergencyStatusText.color = new Color(1f, 0.45f, 0.2f, 1f);
                 }
                 else if (EmergencyVehicleManager.Instance != null && EmergencyVehicleManager.Instance.IsEmergencyActive)
@@ -569,14 +654,6 @@ namespace TrafficTown2D.Level5
         {
             currentMissionConfig = config;
             currentGoalStatus = 0;
-            StickerHUDHelper.EnsureMissionCard(
-                transform,
-                $"MISSION {config.index} / 5",
-                config.name,
-                new string[] { config.objective },
-                new int[] { 0 }
-            );
-
             if (missionBadgeText != null) missionBadgeText.text = $"MISSION {config.index} OF 5";
             if (missionTitleText != null) missionTitleText.text = config.name;
             if (missionObjectiveText != null) missionObjectiveText.text = config.objective;
@@ -589,13 +666,7 @@ namespace TrafficTown2D.Level5
             {
                 missionStatus[config.index - 1] = 1;
                 currentGoalStatus = 1;
-                StickerHUDHelper.EnsureMissionCard(
-                    transform,
-                    $"MISSION {config.index} / 5",
-                    config.name,
-                    new string[] { config.objective },
-                    new int[] { 1 }
-                );
+                if (missionObjectiveText != null) missionObjectiveText.text = $"[OK] {config.objective}";
             }
             ShowFeedback($"Mission {config.index} Complete! +{config.reward} PTS");
         }
@@ -612,8 +683,8 @@ namespace TrafficTown2D.Level5
             {
                 safetyMeterFill.fillAmount = safety / 100f;
                 safetyMeterFill.color = (safety >= 70f) 
-                    ? ThemeColors.GoGreen 
-                    : (safety >= 40f ? ThemeColors.Amber : ThemeColors.StopRed);
+                    ? ThemeColors.Emerald 
+                    : (safety >= 40f ? ThemeColors.Amber : ThemeColors.Crimson);
             }
         }
 
@@ -624,8 +695,8 @@ namespace TrafficTown2D.Level5
             {
                 trafficFlowMeterFill.fillAmount = flow / 100f;
                 trafficFlowMeterFill.color = (flow >= 60f) 
-                    ? ThemeColors.Purple 
-                    : (flow >= 35f ? ThemeColors.Amber : ThemeColors.StopRed);
+                    ? ThemeColors.LightLavenderBorder 
+                    : (flow >= 35f ? ThemeColors.Amber : ThemeColors.Crimson);
             }
         }
 
@@ -640,6 +711,16 @@ namespace TrafficTown2D.Level5
         private IEnumerator FeedbackAnimationRoutine(string message)
         {
             feedbackMessageText.text = message;
+            Image fbImg = feedbackBanner.GetComponent<Image>();
+            if (fbImg != null)
+            {
+                string up = message != null ? message.ToUpperInvariant() : "";
+                bool isWarn = up.Contains("VIOLATION") || up.Contains("COLLISION") || up.Contains("CRASH") || up.Contains("FAIL") || up.Contains("PENALTY") || up.Contains("WAIT") || up.Contains("RED") || up.Contains("DANGER") || up.Contains("(-");
+                bool isPos = !isWarn && (up.Contains("COMPLETE") || up.Contains("SAFE") || up.Contains("CLEARED") || up.Contains("(+") || up.Contains("[OK]") || up.Contains("✓"));
+                fbImg.color = isWarn ? ThemeColors.LightCoral : (isPos ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                feedbackMessageText.color = isWarn ? ThemeColors.LightTextDanger : (isPos ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarn ? ThemeColors.Crimson : (isPos ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+            }
             feedbackBanner.SetActive(true);
 
             if (feedbackGroup != null)
@@ -733,7 +814,7 @@ namespace TrafficTown2D.Level5
                     {
                         Level5SafetyManager.Instance.AddScore(15);
                     }
-                    ShowFeedback($"🚨 Tow truck cleared {cleared} accident vehicle(s)! (+15 PTS)");
+                    ShowFeedback($"[OK] Tow truck cleared {cleared} accident vehicle(s)! (+15 PTS)");
                 }
             }
         }

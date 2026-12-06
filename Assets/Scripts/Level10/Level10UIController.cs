@@ -68,6 +68,8 @@ namespace TrafficTown2D.Level10
         private int[] activeGoalStatuses = new int[0];
         private bool introShownOnce;
 
+        public bool IsIntroShowing => howToPlayModal != null && howToPlayModal.activeSelf;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -88,10 +90,42 @@ namespace TrafficTown2D.Level10
             UnbindEvents();
         }
 
+        private Image speedBarFill;
+
         private void Start()
         {
+            TrafficTown2D.UI.LevelIntroController.HealRuntimeCanvasAndInput(gameObject.name, ensureIntro: false);
+            Transform oldBar = transform.Find("ControlsBar");
+            if (oldBar != null) oldBar.gameObject.SetActive(false);
+            Transform oldBarS = transform.Find("ControlsBar_Shadow");
+            if (oldBarS != null) oldBarS.gameObject.SetActive(false);
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal"),
+                ("R", "Engine"),
+                ("F", "Exit")
+            });
+            speedBarFill = transform.Find("SpeedoCard/SpeedBar/Fill")?.GetComponent<Image>();
+            if (statusPillRoot != null)
+            {
+                RectTransform prt = statusPillRoot.GetComponent<RectTransform>();
+                if (prt != null) StickerHUDHelper.SetRect(prt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(330f, 44f));
+            }
+            if (feedbackBanner != null)
+            {
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null) StickerHUDHelper.SetRect(fbrt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(440f, 42f));
+            }
+            if (warningBadgeAboveSpeedo != null) warningBadgeAboveSpeedo.SetActive(false);
+            if (sightlineCalloutPanel != null) sightlineCalloutPanel.SetActive(false);
             BindEvents();
             BindPlayer(FindAnyObjectByType<Level10PlayerCar>());
+            Transform speedoCardTr = transform.Find("SpeedoCard");
+            if (speedoCardTr != null) StickerHUDHelper.RestyleCardNavy(speedoCardTr.gameObject, ThemeColors.SkyBlue);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
             RebindStaticButtons();
             ShowHowToPlayOnce();
         }
@@ -115,9 +149,34 @@ namespace TrafficTown2D.Level10
         {
             if (howToPlayModal != null)
             {
-                Button startBtn = howToPlayModal.GetComponentInChildren<Button>(true);
+                Button startBtn = howToPlayModal.transform.Find("Card/Face/StartLevel10Btn/Face")?.GetComponent<Button>()
+                    ?? howToPlayModal.GetComponentInChildren<Button>(true);
                 if (startBtn != null)
                 {
+                    if (!startBtn.gameObject.activeSelf) startBtn.gameObject.SetActive(true);
+                    startBtn.enabled = true;
+                    startBtn.interactable = true;
+
+                    Image btnImg = startBtn.GetComponent<Image>();
+                    if (btnImg != null)
+                    {
+                        btnImg.raycastTarget = true;
+                        if (startBtn.targetGraphic == null) startBtn.targetGraphic = btnImg;
+                    }
+
+                    Graphic[] childGraphics = startBtn.GetComponentsInChildren<Graphic>(true);
+                    for (int i = 0; i < childGraphics.Length; i++)
+                    {
+                        if (childGraphics[i] != startBtn.targetGraphic && childGraphics[i].gameObject != startBtn.gameObject)
+                        {
+                            childGraphics[i].raycastTarget = false;
+                        }
+                    }
+
+                    Navigation nav = startBtn.navigation;
+                    nav.mode = Navigation.Mode.None;
+                    startBtn.navigation = nav;
+
                     startBtn.onClick.RemoveAllListeners();
                     startBtn.onClick.AddListener(DismissHowToPlay);
                 }
@@ -181,7 +240,16 @@ namespace TrafficTown2D.Level10
             introShownOnce = true;
 
             howToPlayModal.SetActive(true);
+            CanvasGroup cg = howToPlayModal.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.alpha = 1f;
+                cg.interactable = true;
+                cg.blocksRaycasts = true;
+            }
             howToPlayModal.transform.SetAsLastSibling();
+            RebindStaticButtons();
+            FindAnyObjectByType<Level10PlayerCar>()?.SetControlEnabled(false);
             Time.timeScale = 0f;
             GameManager.Instance?.SetState(GameState.Paused);
             ClearEventSelectionAndButtonNavigation();
@@ -191,11 +259,20 @@ namespace TrafficTown2D.Level10
         {
             if (howToPlayModal != null)
             {
+                CanvasGroup cg = howToPlayModal.GetComponent<CanvasGroup>();
+                if (cg != null)
+                {
+                    cg.alpha = 0f;
+                    cg.interactable = false;
+                    cg.blocksRaycasts = false;
+                }
                 howToPlayModal.SetActive(false);
             }
             ClearEventSelectionAndButtonNavigation();
+            GameInputHelper.ResetAllVirtualInputs();
             Time.timeScale = 1f;
             GameManager.Instance?.SetState(GameState.Playing);
+            FindAnyObjectByType<Level10PlayerCar>()?.SetControlEnabled(true);
         }
 
         public void UpdateMissionHUD(Level10MissionConfig config, int[] goalStatuses)
@@ -213,7 +290,7 @@ namespace TrafficTown2D.Level10
 
             if (missionCardRoot != null)
             {
-                missionCardRoot.sizeDelta = new Vector2(440f, 174f);
+                missionCardRoot.sizeDelta = new Vector2(292f, missionCardRoot.sizeDelta.y + 22f);
                 Transform faceTr = missionCardRoot.Find("Face");
                 if (faceTr != null)
                 {
@@ -224,13 +301,13 @@ namespace TrafficTown2D.Level10
                         GameObject tipGo = new GameObject("RuleTipText", typeof(RectTransform), typeof(TextMeshProUGUI));
                         tipGo.transform.SetParent(faceTr, false);
                         RectTransform rt = tipGo.GetComponent<RectTransform>();
-                        StickerHUDHelper.SetRect(rt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(14f, 8f), new Vector2(-28f, 26f));
+                        StickerHUDHelper.SetRect(rt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(12f, 6f), new Vector2(-24f, 22f));
                         rt.pivot = new Vector2(0f, 0f);
                         tipTmp = tipGo.GetComponent<TMP_Text>();
-                        tipTmp.fontSize = 11.2f;
+                        tipTmp.fontSize = 10.5f;
                         tipTmp.fontStyle = FontStyles.Bold | FontStyles.Italic;
                         tipTmp.alignment = TextAlignmentOptions.Left;
-                        tipTmp.color = ThemeColors.Purple;
+                        tipTmp.color = ThemeColors.LightTextViolet;
                         tipTmp.textWrappingMode = TextWrappingModes.Normal;
                         tipTmp.raycastTarget = false;
                         TMP_FontAsset font = StickerHUDHelper.GetFont();
@@ -254,21 +331,39 @@ namespace TrafficTown2D.Level10
         public void UpdateSafety(float safety)
         {
             int pct = Mathf.RoundToInt(Mathf.Clamp(safety, 0f, 100f));
-            if (safetyPercentText != null) safetyPercentText.text = $"SAFETY RATING: {pct}%";
+            if (safetyPercentText != null) safetyPercentText.text = $"SAFETY {pct}%";
             if (safetyBarFill != null)
             {
                 float fill01 = Mathf.Clamp01(safety / 100f);
                 RectTransform rt = safetyBarFill.rectTransform;
                 rt.anchorMax = new Vector2(fill01, 1f);
-                safetyBarFill.color = pct >= 70 ? ThemeColors.GoGreen : (pct >= 40 ? ThemeColors.Amber : ThemeColors.StopRed);
+                safetyBarFill.color = pct >= 70 ? ThemeColors.Emerald : (pct >= 40 ? ThemeColors.Amber : ThemeColors.Crimson);
             }
         }
 
         public void UpdateStatusPill(string title, string subtitle, Color pillColor)
         {
-            if (statusPillTitle != null) statusPillTitle.text = title;
-            if (statusPillSub != null) statusPillSub.text = subtitle;
-            if (statusPillBg != null) statusPillBg.color = pillColor;
+            bool isRed = pillColor.r > 0.75f && pillColor.g < 0.45f && pillColor.b < 0.45f;
+            bool isAmberOrYellow = !isRed && pillColor.r > 0.75f && pillColor.g > 0.50f && pillColor.b < 0.45f;
+            bool isGreen = !isRed && !isAmberOrYellow && pillColor.g > 0.60f && pillColor.b < 0.60f;
+            Color bgCol = isRed ? ThemeColors.LightCoral : (isAmberOrYellow ? ThemeColors.LightButter : (isGreen ? ThemeColors.LightMint : ThemeColors.LightSkyMist));
+            Color textCol = isRed ? ThemeColors.LightTextDanger : (isAmberOrYellow ? ThemeColors.LightTextWarning : (isGreen ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk));
+            Color outlineCol = isRed ? ThemeColors.Crimson : (isAmberOrYellow ? ThemeColors.Amber : (isGreen ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+            if (statusPillTitle != null)
+            {
+                statusPillTitle.text = title;
+                statusPillTitle.color = textCol;
+            }
+            if (statusPillSub != null)
+            {
+                statusPillSub.text = subtitle;
+                statusPillSub.color = textCol;
+            }
+            if (statusPillBg != null)
+            {
+                statusPillBg.color = bgCol;
+                StickerAssetFactory.ApplyPillOutline(statusPillBg.gameObject, outlineCol);
+            }
         }
 
         public void UpdateSpeedometer(float speedKmh, float limitKmh)
@@ -277,29 +372,51 @@ namespace TrafficTown2D.Level10
             {
                 int k = Mathf.RoundToInt(speedKmh);
                 speedValueText.text = k.ToString();
-                speedValueText.color = k > limitKmh + 5 ? ThemeColors.StopRed : ThemeColors.Ink;
+                speedValueText.color = k > limitKmh ? ThemeColors.Crimson : ThemeColors.LightTextInk;
+            }
+            if (speedBarFill != null)
+            {
+                float maxRef = limitKmh > 0f ? limitKmh * 1.35f : 60f;
+                float fill01 = Mathf.Clamp01(speedKmh / maxRef);
+                speedBarFill.rectTransform.anchorMax = new Vector2(fill01, 1f);
+                speedBarFill.color = speedKmh > limitKmh ? ThemeColors.Crimson : (speedKmh >= limitKmh * 0.85f ? ThemeColors.Amber : ThemeColors.Emerald);
             }
         }
 
         public void UpdateGearStatus(string gearLabel)
         {
-            if (speedGearText != null) speedGearText.text = gearLabel;
+            Color txtCol = ThemeColors.LightTextPositive;
+            Color bgCol = ThemeColors.LightMint;
+            if (gearLabel == "STALLED!")
+            {
+                bgCol = ThemeColors.LightCoral;
+                txtCol = ThemeColors.LightTextDanger;
+            }
+            else if (gearLabel == "BRAKE")
+            {
+                bgCol = ThemeColors.LightButter;
+                txtCol = ThemeColors.LightTextWarning;
+            }
+            else if (gearLabel == "EVACUATED")
+            {
+                bgCol = ThemeColors.LightLavender;
+                txtCol = ThemeColors.LightTextViolet;
+            }
+            if (speedGearText != null)
+            {
+                speedGearText.text = gearLabel;
+                speedGearText.color = txtCol;
+            }
             if (speedGearBg != null)
             {
-                if (gearLabel == "STALLED!") speedGearBg.color = ThemeColors.StopRed;
-                else if (gearLabel == "BRAKE") speedGearBg.color = ThemeColors.Amber;
-                else if (gearLabel == "EVACUATED") speedGearBg.color = ThemeColors.Purple;
-                else speedGearBg.color = ThemeColors.GoGreen;
+                speedGearBg.color = bgCol;
             }
         }
 
         public void ShowSpeedoWarningBadge(string text, float duration = 2.6f)
         {
-            if (warningBadgeAboveSpeedo == null || warningBadgeText == null) return;
-            warningBadgeText.text = text;
-            warningBadgeAboveSpeedo.SetActive(true);
-            if (warningRoutine != null) StopCoroutine(warningRoutine);
-            warningRoutine = StartCoroutine(HideAfterRealtime(warningBadgeAboveSpeedo, duration));
+            if (warningBadgeAboveSpeedo != null) warningBadgeAboveSpeedo.SetActive(false);
+            ShowFeedbackToast(text, false);
         }
 
         public void HideSpeedoWarningBadge()
@@ -312,23 +429,23 @@ namespace TrafficTown2D.Level10
         {
             if (feedbackBanner == null || feedbackText == null) return;
             feedbackText.text = message;
+            feedbackText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
             if (feedbackBg != null)
             {
-                feedbackBg.color = isPositive ? ThemeColors.GoGreen : ThemeColors.StopRed;
+                feedbackBg.color = isPositive ? ThemeColors.LightMint : ThemeColors.LightCoral;
+                feedbackBg.raycastTarget = false;
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isPositive ? ThemeColors.Emerald : ThemeColors.Crimson);
             }
             feedbackBanner.SetActive(true);
             if (toastRoutine != null) StopCoroutine(toastRoutine);
-            toastRoutine = StartCoroutine(HideAfterRealtime(feedbackBanner, 3.6f));
+            toastRoutine = StartCoroutine(HideAfterRealtime(feedbackBanner, 3.2f));
         }
 
         public void ShowSightlineCallout(string message, Color bgColor)
         {
-            if (sightlineCalloutPanel == null || sightlineCalloutText == null) return;
-            sightlineCalloutText.text = message;
-            if (sightlineCalloutBg != null) sightlineCalloutBg.color = bgColor;
-            sightlineCalloutPanel.SetActive(true);
-            if (sightlineRoutine != null) StopCoroutine(sightlineRoutine);
-            sightlineRoutine = StartCoroutine(HideAfterRealtime(sightlineCalloutPanel, 2.2f));
+            if (sightlineCalloutPanel != null) sightlineCalloutPanel.SetActive(false);
+            bool isPos = bgColor.g >= bgColor.r;
+            ShowFeedbackToast(message, isPos);
         }
 
         public void SetEmergencyStallHUD(bool active, float secondsRemaining, float ignitionProgress01)
@@ -433,7 +550,7 @@ namespace TrafficTown2D.Level10
                     if (nextBtn != null)
                     {
                         TMP_Text label = nextBtn.GetComponentInChildren<TMP_Text>(true);
-                        if (label != null) label.text = "ROAD SAFETY QUIZ";
+                        if (label != null) label.text = "NEXT LEVEL";
                     }
 
                     Transform scoreChild = cardFace.Find("ScoreText");
@@ -474,7 +591,16 @@ namespace TrafficTown2D.Level10
         {
             Time.timeScale = 1f;
             Level10Audio.Instance?.StopAllLoops();
-            if (Application.CanStreamedLevelBeLoaded(SceneLoader.QuizSceneName))
+            SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
+            if (sl != null && Application.CanStreamedLevelBeLoaded(SceneLoader.EleventhLevelSceneName))
+            {
+                sl.LoadLevelByNumber(11);
+            }
+            else if (Application.CanStreamedLevelBeLoaded(SceneLoader.EleventhLevelSceneName))
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(SceneLoader.EleventhLevelSceneName);
+            }
+            else if (Application.CanStreamedLevelBeLoaded(SceneLoader.QuizSceneName))
             {
                 UnityEngine.SceneManagement.SceneManager.LoadScene(SceneLoader.QuizSceneName);
             }

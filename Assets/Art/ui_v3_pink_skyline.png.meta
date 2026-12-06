@@ -1,0 +1,611 @@
+fileFormatVersion: 2
+guid: 8d07ddba93cfec24da28d0fdff6e35e6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2094118800194860971
+    second: ui_v3_pink_skyline_0
+  - first:
+      213: -200034900939527309
+    second: ui_v3_pink_skyline_1
+  - first:
+      213: -4265203427571619002
+    second: ui_v3_pink_skyline_2
+  - first:
+      213: 3804615444079410832
+    second: ui_v3_pink_skyline_3
+  - first:
+      213: 7201833461734410882
+    second: ui_v3_pink_skyline_4
+  - first:
+      213: 8027028385003206110
+    second: ui_v3_pink_skyline_5
+  - first:
+      213: 1897362196786099667
+    second: ui_v3_pink_skyline_6
+  - first:
+      213: 1847366197124914187
+    second: ui_v3_pink_skyline_7
+  - first:
+      213: 5225550449123610203
+    second: ui_v3_pink_skyline_8
+  - first:
+      213: 5582936716014581292
+    second: ui_v3_pink_skyline_9
+  - first:
+      213: 7719711755563686998
+    second: ui_v3_pink_skyline_10
+  - first:
+      213: -8399113778696768867
+    second: ui_v3_pink_skyline_11
+  - first:
+      213: -1341981539261224247
+    second: ui_v3_pink_skyline_12
+  - first:
+      213: 2025259323886951864
+    second: ui_v3_pink_skyline_13
+  - first:
+      213: 471895395238026169
+    second: ui_v3_pink_skyline_14
+  - first:
+      213: -2897588673049813344
+    second: ui_v3_pink_skyline_15
+  - first:
+      213: 7146410260811290347
+    second: ui_v3_pink_skyline_16
+  - first:
+      213: -6218197719110180034
+    second: ui_v3_pink_skyline_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 111
+        height: 201
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5580becdb0230f2e0800000000000000
+      internalID: -2094118800194860971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_1
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 0
+        width: 97
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37ba1d24155593df0800000000000000
+      internalID: -200034900939527309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_2
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 117
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64ba0d4a414fec4c0800000000000000
+      internalID: -4265203427571619002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_3
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 0
+        width: 92
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09e7153b695bcc430800000000000000
+      internalID: 3804615444079410832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_4
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 0
+        width: 112
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28a8332606d02f360800000000000000
+      internalID: 7201833461734410882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_5
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 0
+        width: 92
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed5f71289cbb56f60800000000000000
+      internalID: 8027028385003206110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_6
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 0
+        width: 87
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d5b0b58dd8c45a10800000000000000
+      internalID: 1897362196786099667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 0
+        width: 82
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0cd1bdb4c923a910800000000000000
+      internalID: 1847366197124914187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_8
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 0
+        width: 97
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5e45e38272e48840800000000000000
+      internalID: 5225550449123610203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_9
+      rect:
+        serializedVersion: 2
+        x: 959
+        y: 0
+        width: 92
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c26f8811d539a7d40800000000000000
+      internalID: 5582936716014581292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_10
+      rect:
+        serializedVersion: 2
+        x: 1059
+        y: 0
+        width: 87
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65cd7ced0fce12b60800000000000000
+      internalID: 7719711755563686998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_11
+      rect:
+        serializedVersion: 2
+        x: 1154
+        y: 0
+        width: 92
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d92b0b8c48a507b80800000000000000
+      internalID: -8399113778696768867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_12
+      rect:
+        serializedVersion: 2
+        x: 1254
+        y: 0
+        width: 92
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cae33176e2506de0800000000000000
+      internalID: -1341981539261224247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_13
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 0
+        width: 102
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bd5452ff9a2b1c10800000000000000
+      internalID: 2025259323886951864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_14
+      rect:
+        serializedVersion: 2
+        x: 1464
+        y: 0
+        width: 92
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bb1e4c9c528c8600800000000000000
+      internalID: 471895395238026169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_15
+      rect:
+        serializedVersion: 2
+        x: 1564
+        y: 0
+        width: 112
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ae9ba53472b9c7d0800000000000000
+      internalID: -2897588673049813344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_16
+      rect:
+        serializedVersion: 2
+        x: 1684
+        y: 0
+        width: 97
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be61dd6d4462d2360800000000000000
+      internalID: 7146410260811290347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v3_pink_skyline_17
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 0
+        width: 131
+        height: 231
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e332b41be1684b9a0800000000000000
+      internalID: -6218197719110180034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ui_v3_pink_skyline_0: -2094118800194860971
+      ui_v3_pink_skyline_1: -200034900939527309
+      ui_v3_pink_skyline_10: 7719711755563686998
+      ui_v3_pink_skyline_11: -8399113778696768867
+      ui_v3_pink_skyline_12: -1341981539261224247
+      ui_v3_pink_skyline_13: 2025259323886951864
+      ui_v3_pink_skyline_14: 471895395238026169
+      ui_v3_pink_skyline_15: -2897588673049813344
+      ui_v3_pink_skyline_16: 7146410260811290347
+      ui_v3_pink_skyline_17: -6218197719110180034
+      ui_v3_pink_skyline_2: -4265203427571619002
+      ui_v3_pink_skyline_3: 3804615444079410832
+      ui_v3_pink_skyline_4: 7201833461734410882
+      ui_v3_pink_skyline_5: 8027028385003206110
+      ui_v3_pink_skyline_6: 1897362196786099667
+      ui_v3_pink_skyline_7: 1847366197124914187
+      ui_v3_pink_skyline_8: 5225550449123610203
+      ui_v3_pink_skyline_9: 5582936716014581292
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

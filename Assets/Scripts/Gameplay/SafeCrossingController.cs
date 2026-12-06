@@ -98,6 +98,8 @@ namespace TrafficTown2D.Gameplay
         private void Update()
         {
             if (failed || completed) return;
+            if (Time.timeScale <= 0.01f || LevelIntroController.HasActiveShowingIntro()) return;
+            if (LevelIntroController.LastDismissFrame == Time.frameCount || Time.unscaledTime - LevelIntroController.LastDismissUnscaledTime < 0.18f) return;
 
             // Space key crossing trigger for both Level 1 and Level 2
             if (!isSmoothCrossing)

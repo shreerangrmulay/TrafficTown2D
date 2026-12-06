@@ -165,7 +165,7 @@ namespace TrafficTown2D.Level7
             // Track Mission 2 sub-tasks
             if (currentMissionIndex == 1)
             {
-                if (!m2DetourObserved && playerCar.transform.position.x > -33f && playerCar.transform.position.y > 1.5f && playerCar.transform.position.y < 16.5f)
+                if (!m2DetourObserved && playerCar.transform.position.x > -30f && playerCar.transform.position.y > 2.5f && playerCar.transform.position.y < 17.5f)
                 {
                     m2DetourObserved = true;
                     uiController?.SetMissionSubGoalStatus(0, 1);

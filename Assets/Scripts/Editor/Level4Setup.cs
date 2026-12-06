@@ -153,6 +153,7 @@ namespace TrafficTown2D.Editor
 
             // 13. Mission Manager
             GameObject missionManagerGO = FindOrCreate("NightMissionManager");
+            GetOrAdd<Level4Bootstrap>(missionManagerGO);
             NightMissionManager missionMgr = GetOrAdd<NightMissionManager>(missionManagerGO);
             SetReference(missionMgr, "playerCar", playerCar);
             SetReference(missionMgr, "playerHeadlights", playerHeadlights);
@@ -187,6 +188,11 @@ namespace TrafficTown2D.Editor
                 camObj.tag = "MainCamera";
             }
 
+            if (!cam.gameObject.activeSelf) cam.gameObject.SetActive(true);
+            cam.tag = "MainCamera";
+            cam.enabled = true;
+            cam.targetDisplay = 0;
+            cam.targetTexture = null;
             cam.orthographic = true;
             cam.orthographicSize = 7.5f;
             cam.transform.position = new Vector3(0f, 0f, -10f);
@@ -194,7 +200,14 @@ namespace TrafficTown2D.Editor
             cam.clearFlags = CameraClearFlags.SolidColor;
 
             UniversalAdditionalCameraData urpCam = cam.GetComponent<UniversalAdditionalCameraData>();
-            if (urpCam == null) cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            if (urpCam == null) urpCam = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            urpCam.enabled = true;
+            urpCam.renderType = CameraRenderType.Base;
+
+            if (cam.GetComponent<AudioListener>() == null)
+            {
+                cam.gameObject.AddComponent<AudioListener>();
+            }
 
             return cam;
         }
@@ -238,14 +251,16 @@ namespace TrafficTown2D.Editor
             CreateWorldSprite(world, "LeftSidewalk", new Vector3(-4.5f, 95f, 0f), new Vector3(2.4f, 240f, 1f), NightSidewalkColor, -12);
             CreateWorldSprite(world, "RightSidewalk", new Vector3(4.5f, 95f, 0f), new Vector3(2.4f, 240f, 1f), NightSidewalkColor, -12);
 
-            // 4. Curbs & Physical Road Boundaries
-            GameObject leftCurb = CreateWorldSprite(world, "LeftCurb", new Vector3(-3.3f, 95f, 0f), new Vector3(0.18f, 240f, 1f), NightCurbColor, -9);
-            BoxCollider2D lCol = leftCurb.AddComponent<BoxCollider2D>();
-            lCol.size = new Vector2(0.35f, 240f);
+            // 4. Curbs & Physical Road Boundaries (split cleanly at CrossRoad Y = 122.9..129.1)
+            GameObject leftCurbBot = CreateWorldSprite(world, "LeftCurb_Bottom", new Vector3(-3.3f, 48.95f, 0f), new Vector3(0.18f, 147.9f, 1f), NightCurbColor, -9);
+            leftCurbBot.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
+            GameObject leftCurbTop = CreateWorldSprite(world, "LeftCurb_Top", new Vector3(-3.3f, 172.05f, 0f), new Vector3(0.18f, 85.9f, 1f), NightCurbColor, -9);
+            leftCurbTop.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
 
-            GameObject rightCurb = CreateWorldSprite(world, "RightCurb", new Vector3(3.3f, 95f, 0f), new Vector3(0.18f, 240f, 1f), NightCurbColor, -9);
-            BoxCollider2D rCol = rightCurb.AddComponent<BoxCollider2D>();
-            rCol.size = new Vector2(0.35f, 240f);
+            GameObject rightCurbBot = CreateWorldSprite(world, "RightCurb_Bottom", new Vector3(3.3f, 48.95f, 0f), new Vector3(0.18f, 147.9f, 1f), NightCurbColor, -9);
+            rightCurbBot.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
+            GameObject rightCurbTop = CreateWorldSprite(world, "RightCurb_Top", new Vector3(3.3f, 172.05f, 0f), new Vector3(0.18f, 85.9f, 1f), NightCurbColor, -9);
+            rightCurbTop.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
 
             GameObject bottomWall = FindOrCreateChild(world, "BottomBoundaryWall");
             bottomWall.transform.position = new Vector3(0f, -20.5f, 0f);
@@ -266,9 +281,11 @@ namespace TrafficTown2D.Editor
                 CreateWorldSprite(centerLines.transform, $"Dash_{y}", new Vector3(0f, y, 0f), new Vector3(0.18f, 2.2f, 1f), NightMarkingColor, -8);
             }
 
-            // 6. Road Shoulder Slowdown Triggers
-            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger", new Vector3(-3.8f, 95f, 0f), new Vector2(1.2f, 240f));
-            CreateRoadShoulderTrigger(world, "RightShoulderTrigger", new Vector3(3.8f, 95f, 0f), new Vector2(1.2f, 240f));
+            // 6. Road Shoulder Slowdown Triggers (split cleanly around CrossRoad Y = 122.9..129.1)
+            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger_Bottom", new Vector3(-3.8f, 48.95f, 0f), new Vector2(1.2f, 147.9f));
+            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger_Top", new Vector3(-3.8f, 172.05f, 0f), new Vector2(1.2f, 85.9f));
+            CreateRoadShoulderTrigger(world, "RightShoulderTrigger_Bottom", new Vector3(3.8f, 48.95f, 0f), new Vector2(1.2f, 147.9f));
+            CreateRoadShoulderTrigger(world, "RightShoulderTrigger_Top", new Vector3(3.8f, 172.05f, 0f), new Vector2(1.2f, 85.9f));
 
             // 7. Streetlamps & Roadside Scenery
             CreateNightRoadsideScenery(world, streetlamps);
@@ -385,7 +402,7 @@ namespace TrafficTown2D.Editor
             GameObject car = GameObject.Find("PlayerCar");
             if (car == null) car = new GameObject("PlayerCar");
 
-            car.transform.position = new Vector3(1.1f, -4.0f, 0f); // Right lane
+            car.transform.position = new Vector3(-1.1f, -4.0f, 0f); // Left lane (Indian LHT)
             car.transform.rotation = Quaternion.identity; // Facing UP
             car.tag = "Player";
 
@@ -681,9 +698,9 @@ namespace TrafficTown2D.Editor
             // Road signs warning of unlit stretch / curve
             CreateReflectiveSign(m3.transform, "Sign_CurveRight", "SharpCurveRight", new Vector3(3.8f, 72f, 0f), hl);
 
-            // Oncoming AI Car (in Left/Southbound lane, X = -1.2f, Y = 115f)
+            // Oncoming AI Car (in Right/Southbound lane for Indian LHT, X = +1.2f, Y = 114f)
             GameObject carObj = FindOrCreateChild(m3.transform, "OncomingCar");
-            carObj.transform.position = new Vector3(-1.2f, 114f, 0f);
+            carObj.transform.position = new Vector3(1.2f, 114f, 0f);
             carObj.transform.rotation = Quaternion.Euler(0f, 0f, 180f); // Facing DOWN / South
             carObj.transform.localScale = new Vector3(0.65f, 0.65f, 1f);
 
@@ -727,17 +744,27 @@ namespace TrafficTown2D.Editor
         {
             GameObject m4 = FindOrCreateChild(world, "Mission4_Elements");
 
-            // Horizontal Cross Road at Y = 126
+            // Horizontal Cross Road at Y = 126 (same layer as MainRoad, split curbs around X = ±3.3)
             float crossY = 126f;
-            CreateWorldSprite(m4.transform, "CrossRoad", new Vector3(0f, crossY, 0f), new Vector3(32f, 6.2f, 1f), NightRoadColor, -11);
+            CreateWorldSprite(m4.transform, "CrossRoad", new Vector3(0f, crossY, 0f), new Vector3(32f, 6.2f, 1f), NightRoadColor, -10);
+            CreateWorldSprite(m4.transform, "CrossRoadCurbTop_L", new Vector3(-9.65f, crossY + 3.19f, 0f), new Vector3(12.7f, 0.18f, 1f), NightCurbColor, -9);
+            CreateWorldSprite(m4.transform, "CrossRoadCurbTop_R", new Vector3(9.65f, crossY + 3.19f, 0f), new Vector3(12.7f, 0.18f, 1f), NightCurbColor, -9);
+            CreateWorldSprite(m4.transform, "CrossRoadCurbBot_L", new Vector3(-9.65f, crossY - 3.19f, 0f), new Vector3(12.7f, 0.18f, 1f), NightCurbColor, -9);
+            CreateWorldSprite(m4.transform, "CrossRoadCurbBot_R", new Vector3(9.65f, crossY - 3.19f, 0f), new Vector3(12.7f, 0.18f, 1f), NightCurbColor, -9);
+            for (float x = -14f; x <= 14f; x += 4f)
+            {
+                if (x >= -4f && x <= 4f) continue;
+                CreateWorldSprite(m4.transform, $"CrossDash_{x}", new Vector3(x, crossY, 0f), new Vector3(2.2f, 0.18f, 1f), NightMarkingColor, -8);
+            }
+            CreateWorldSprite(m4.transform, "PlayerStopLine", new Vector3(-1.65f, crossY - 3.7f, 0f), new Vector3(3.3f, 0.35f, 1f), Color.white, -7);
 
-            // School Zone Sign (20 km/h) at Y = 112
-            CreateReflectiveSign(m4.transform, "Sign_SchoolZone", "SchoolZone", new Vector3(3.8f, 112f, 0f), null);
-            CreateReflectiveSign(m4.transform, "Sign_Speed20", "SpeedLimit20", new Vector3(3.8f, 116f, 0f), null);
+            // School Zone Sign (20 km/h) at Left Curb (Y = 112)
+            CreateReflectiveSign(m4.transform, "Sign_SchoolZone", "SchoolZone", new Vector3(-3.8f, 112f, 0f), null);
+            CreateReflectiveSign(m4.transform, "Sign_Speed20", "SpeedLimit20", new Vector3(-3.8f, 116f, 0f), null);
 
-            // Traffic Light at Right Curb (Y = 123.5)
+            // Traffic Light at Left Curb (Y = 123.5)
             GameObject tlObj = FindOrCreateChild(m4.transform, "IntersectionTrafficLight");
-            tlObj.transform.position = new Vector3(3.8f, 123.5f, 0f);
+            tlObj.transform.position = new Vector3(-3.8f, 123.5f, 0f);
             tlObj.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
 
             Sprite bodySprite = LoadSpriteAsset("Assets/Sprites/TrafficLightBody.png");
@@ -761,9 +788,9 @@ namespace TrafficTown2D.Editor
             GameObject taxiObj = CreateCrossVehicle(m4.transform, "CrossTaxi", TaxiTopDownPath, new Vector3(16f, crossY - 1.4f, 0f), Vector2.left, VehicleCategory.Taxi, 5.0f);
             crossTraffic = new[] { busObj, taxiObj };
 
-            // Emergency Ambulance (spawns behind player at Y = 135)
+            // Emergency Ambulance (spawns behind player in right lane for Indian LHT)
             GameObject ambObj = FindOrCreateChild(m4.transform, "AmbulanceVehicle");
-            ambObj.transform.position = new Vector3(1.1f, 120f, 0f);
+            ambObj.transform.position = new Vector3(1.0f, 120f, 0f);
             ambObj.transform.rotation = Quaternion.identity;
             ambObj.transform.localScale = new Vector3(0.65f, 0.65f, 1f);
 
@@ -927,7 +954,7 @@ namespace TrafficTown2D.Editor
             GameObject hlPill = CreateUIPanel(nightStatusCard.transform, "HeadlightPill", new Color(0.85f, 0.2f, 0.2f, 0.9f), roundedPanelSprite);
             SetRect(hlPill.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(200f, 28f));
             Image hlPillBg = hlPill.GetComponent<Image>();
-            TMP_Text hlPillText = CreateUIText(hlPill.transform, "Label", "❌ LIGHTS OFF [H]", 12, TextAlignmentOptions.Center, new Vector2(190f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            TMP_Text hlPillText = CreateUIText(hlPill.transform, "Label", "[X] LIGHTS OFF [H]", 12, TextAlignmentOptions.Center, new Vector2(190f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
             hlPillText.color = Color.white;
             hlPillText.fontStyle = FontStyles.Bold;
 
@@ -994,7 +1021,7 @@ namespace TrafficTown2D.Editor
             compSub.color = TrafficTownTheme.TextPrimaryColor;
             compSub.fontStyle = FontStyles.Bold;
 
-            TMP_Text starText = CreateUIText(compCard.transform, "Stars", "⭐⭐⭐", 34, TextAlignmentOptions.Center, new Vector2(480f, 44f), new Vector2(0f, -94f), new Vector2(0.5f, 1f));
+            TMP_Text starText = CreateUIText(compCard.transform, "Stars", "***", 34, TextAlignmentOptions.Center, new Vector2(480f, 44f), new Vector2(0f, -94f), new Vector2(0.5f, 1f));
             starText.color = new Color(1f, 0.85f, 0.2f, 1f);
 
             // Stats grid
@@ -1005,10 +1032,10 @@ namespace TrafficTown2D.Editor
 
             // Buttons
             Button nextBtn = CreateActionButton(compCard.transform, "NextBtn", "NEXT LEVEL  →", new Vector2(0f, 110f), TrafficTownTheme.SuccessColor, roundedPanelSprite);
-            Button retryBtn = CreateActionButton(compCard.transform, "RetryBtn", "RETRY LEVEL  ↺", new Vector2(-115f, 50f), TrafficTownTheme.PrimaryColor, roundedPanelSprite);
+            Button retryBtn = CreateActionButton(compCard.transform, "RetryBtn", "RETRY LEVEL", new Vector2(-115f, 50f), TrafficTownTheme.PrimaryColor, roundedPanelSprite);
             SetRect(retryBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-115f, 50f), new Vector2(210f, 44f));
 
-            Button menuBtn = CreateActionButton(compCard.transform, "MenuBtn", "MAIN MENU  ⌂", new Vector2(115f, 50f), new Color(0.35f, 0.4f, 0.48f, 1f), roundedPanelSprite);
+            Button menuBtn = CreateActionButton(compCard.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, 50f), new Color(0.35f, 0.4f, 0.48f, 1f), roundedPanelSprite);
             SetRect(menuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(115f, 50f), new Vector2(210f, 44f));
 
             // Wire UI Controller

@@ -24,7 +24,7 @@
       "index": 3,
       "name": "EMERGENCY VEHICLE",
       "subtitle": "GIVE WAY",
-      "objective": "Pull over to the right and stop to allow the ambulance to pass.",
+      "objective": "Pull over to the left and stop to allow the ambulance to pass.",
       "speedLimit": 40.0,
       "reward": 40,
       "speedingPenalty": 20,

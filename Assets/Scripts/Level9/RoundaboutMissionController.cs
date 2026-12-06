@@ -70,7 +70,7 @@ namespace TrafficTown2D.Level9
             missions.Add(new RoundaboutMissionData(
                 1,
                 "ROUNDABOUT BASICS",
-                "Approach Roundabout 1, slow down (< 25 km/h), yield to circulating traffic, and take 1st exit East.",
+                "Approach Roundabout 1 on the left, slow down (< 25 km/h), give way to right-side traffic, and exit East.",
                 "Yield to Right",
                 "Vehicles inside the roundabout have priority. Slow down and check for a safe gap before entering.",
                 20
@@ -97,7 +97,7 @@ namespace TrafficTown2D.Level9
             missions.Add(new RoundaboutMissionData(
                 4,
                 "CHOOSE YOUR EXIT",
-                "Navigate Connecting Road 2 to Roundabout 3. Follow signposts: prepare to take 3rd Exit (North) towards Town Center.",
+                "Navigate Connecting Road 2 to Roundabout 3. Follow signposts: prepare to take the North Exit towards Town Center.",
                 "Lane and Exit Selection",
                 "Plan ahead, maintain single lane driving, and prepare to enter Roundabout 3.",
                 20

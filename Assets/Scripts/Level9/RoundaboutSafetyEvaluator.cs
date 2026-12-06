@@ -239,14 +239,13 @@ namespace TrafficTown2D.Level9
             Vector2 pos = playerCar.transform.position;
 
             // Connecting Road 1 (Straight along Y = 0 from X = 12 to 28)
-            // Player travels East (+X). Designated lane is South lane (Y < 0, between -3.6 and 0).
-            // Oncoming lane is North lane (Y > 0).
+            // Indian LHT: Player travels East (+X) in North lane (Y > 0). Oncoming traffic is South lane (Y < 0).
             if (pos.x >= 12f && pos.x <= 28f && Mathf.Abs(pos.y) <= 3.8f)
             {
-                if (pos.y > 0.6f && wrongLaneCooldown <= 0f)
+                if (pos.y < -0.6f && wrongLaneCooldown <= 0f)
                 {
                     SetPill(RoundaboutPillStatus.WrongWay, "WRONG LANE / ONCOMING TRAFFIC!");
-                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Stay in your lane!");
+                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Keep left in your lane!");
                     if (Level9RoundaboutManager.Instance != null)
                     {
                         Level9RoundaboutManager.Instance.RecordMistake(15, "Driving in the oncoming traffic lane!");
@@ -256,14 +255,13 @@ namespace TrafficTown2D.Level9
             }
 
             // Connecting Road 2 (Straight along Y = 53 from X = 12 to 30)
-            // Player travels West (-X). Designated lane is North lane (Y > 53, between 53 and 56.6).
-            // Oncoming lane is South lane (Y < 53).
+            // Indian LHT: Player travels West (-X) in South lane (Y < 53). Oncoming traffic is North lane (Y > 53).
             if (pos.x >= 12f && pos.x <= 30f && Mathf.Abs(pos.y - 53f) <= 3.8f)
             {
-                if (pos.y < 52.4f && wrongLaneCooldown <= 0f)
+                if (pos.y > 53.6f && wrongLaneCooldown <= 0f)
                 {
                     SetPill(RoundaboutPillStatus.WrongWay, "WRONG LANE / ONCOMING TRAFFIC!");
-                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Stay in your lane!");
+                    OnSafetyViolation?.Invoke("[!] Wrong Lane / Oncoming Traffic! Keep left in your lane!");
                     if (Level9RoundaboutManager.Instance != null)
                     {
                         Level9RoundaboutManager.Instance.RecordMistake(15, "Driving in the oncoming traffic lane!");

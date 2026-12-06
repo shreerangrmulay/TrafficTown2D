@@ -142,7 +142,10 @@ namespace TrafficTown2D.Level5
             Vector2 toTarget = (targetWp - transform.position);
             float distToWp = toTarget.magnitude;
 
-            if (distToWp < 1.5f && currentWaypointIndex < currentRoute.Waypoints.Length - 1)
+            float wpAdvanceRadius = (turnType != TurnType.Straight && currentWaypointIndex >= 2 && currentWaypointIndex < currentRoute.Waypoints.Length - 2)
+                ? 0.85f
+                : 1.5f;
+            if (distToWp < wpAdvanceRadius && currentWaypointIndex < currentRoute.Waypoints.Length - 1)
             {
                 currentWaypointIndex++;
                 targetWp = currentRoute.Waypoints[currentWaypointIndex];

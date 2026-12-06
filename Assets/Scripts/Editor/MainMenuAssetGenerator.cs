@@ -438,9 +438,9 @@ namespace TrafficTown2D.Editor
             if (!File.Exists(TitleScenePath))
             {
                 Texture2D titleBg = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-                Color32 yellow = ThemeColors.PrimaryYellow;
+                Color32 backdrop = ThemeColors.DeepSlateNavy;
                 Color32[] px = new Color32[64 * 64];
-                for (int i = 0; i < px.Length; i++) px[i] = yellow;
+                for (int i = 0; i < px.Length; i++) px[i] = backdrop;
                 titleBg.SetPixels32(px);
                 titleBg.Apply();
                 SaveTextureAndConfigureSprite(titleBg, TitleScenePath, Vector4.zero);
@@ -450,9 +450,9 @@ namespace TrafficTown2D.Editor
             if (!File.Exists(RoadMapBgPath))
             {
                 Texture2D mapBg = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-                Color32 yellow = ThemeColors.PrimaryYellow;
+                Color32 backdrop = ThemeColors.DeepSlateNavy;
                 Color32[] px = new Color32[64 * 64];
-                for (int i = 0; i < px.Length; i++) px[i] = yellow;
+                for (int i = 0; i < px.Length; i++) px[i] = backdrop;
                 mapBg.SetPixels32(px);
                 mapBg.Apply();
                 SaveTextureAndConfigureSprite(mapBg, RoadMapBgPath, Vector4.zero);

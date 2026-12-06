@@ -141,13 +141,13 @@ namespace TrafficTown2D.UI
             if (numberText != null)
             {
                 numberText.text = num.ToString();
-                numberText.color = ThemeColors.White;
+                numberText.color = ThemeColors.MenuSnowWhite;
             }
 
             if (titleLabelText != null)
             {
                 titleLabelText.text = title;
-                titleLabelText.color = ThemeColors.Ink;
+                titleLabelText.color = ThemeColors.MenuBerryText;
             }
         }
 
@@ -191,13 +191,14 @@ namespace TrafficTown2D.UI
 
             if (buttonBgImage != null)
             {
-                buttonBgImage.color = ThemeColors.Purple;
+                buttonBgImage.color = ThemeColors.MenuCandyPink;
+                StickerAssetFactory.ApplyCircleOutline(buttonBgImage.gameObject, ThemeColors.MenuSnowWhite);
             }
 
             if (numberText != null)
             {
                 numberText.gameObject.SetActive(true);
-                numberText.color = ThemeColors.White;
+                numberText.color = ThemeColors.MenuSnowWhite;
             }
 
             if (doubleRingObject != null) doubleRingObject.SetActive(false);
@@ -206,6 +207,7 @@ namespace TrafficTown2D.UI
             if (barrierObject != null) barrierObject.SetActive(false);
 
             UpdateStarsInChip(earnedStars, isLocked: false);
+            SyncStickerColors(ThemeColors.MenuCandyPink, ThemeColors.MenuSnowWhite);
         }
 
         private void ApplyCurrentState(int earnedStars)
@@ -214,22 +216,24 @@ namespace TrafficTown2D.UI
 
             if (buttonBgImage != null)
             {
-                buttonBgImage.color = ThemeColors.Purple;
+                buttonBgImage.color = ThemeColors.MenuBubblegumPink;
+                StickerAssetFactory.ApplyCircleOutline(buttonBgImage.gameObject, ThemeColors.MenuSnowWhite);
             }
 
             if (numberText != null)
             {
                 numberText.gameObject.SetActive(true);
-                numberText.color = ThemeColors.White;
+                numberText.color = ThemeColors.MenuSnowWhite;
             }
 
-            // Current level shows yellow+ink double ring and "NEXT" ink tag
+            // Current level shows double ring and "NEXT" badge
             if (doubleRingObject != null) doubleRingObject.SetActive(true);
             if (nextTagObject != null) nextTagObject.SetActive(true);
             if (lockOverlayObject != null) lockOverlayObject.SetActive(false);
             if (barrierObject != null) barrierObject.SetActive(false);
 
             UpdateStarsInChip(earnedStars, isLocked: false);
+            SyncStickerColors(ThemeColors.MenuBubblegumPink, ThemeColors.MenuSnowWhite);
 
             if (gameObject.activeInHierarchy)
             {
@@ -243,13 +247,14 @@ namespace TrafficTown2D.UI
 
             if (buttonBgImage != null)
             {
-                buttonBgImage.color = ThemeColors.Purple;
+                buttonBgImage.color = ThemeColors.MenuCandyPink;
+                StickerAssetFactory.ApplyCircleOutline(buttonBgImage.gameObject, ThemeColors.MenuSnowWhite);
             }
 
             if (numberText != null)
             {
                 numberText.gameObject.SetActive(true);
-                numberText.color = ThemeColors.White;
+                numberText.color = ThemeColors.MenuSnowWhite;
             }
 
             if (doubleRingObject != null) doubleRingObject.SetActive(false);
@@ -258,6 +263,7 @@ namespace TrafficTown2D.UI
             if (barrierObject != null) barrierObject.SetActive(false);
 
             UpdateStarsInChip(earnedStars, isLocked: false);
+            SyncStickerColors(ThemeColors.MenuCandyPink, ThemeColors.MenuSnowWhite);
         }
 
         private void ApplyLockedState()
@@ -266,7 +272,8 @@ namespace TrafficTown2D.UI
 
             if (buttonBgImage != null)
             {
-                buttonBgImage.color = ThemeColors.LockedTan; // #CFC9A0 Locked Tan
+                buttonBgImage.color = ThemeColors.MenuLockedBlush;
+                StickerAssetFactory.ApplyCircleOutline(buttonBgImage.gameObject, ThemeColors.MenuMutedRose);
             }
 
             if (numberText != null)
@@ -284,16 +291,32 @@ namespace TrafficTown2D.UI
                 if (lockImg != null)
                 {
                     lockImg.sprite = lockSprite != null ? lockSprite : MenuAssetProvider.GetLockSprite();
-                    lockImg.color = ThemeColors.Ink;
+                    lockImg.color = ThemeColors.MenuMutedRose;
                 }
             }
 
             if (barrierObject != null)
             {
-                barrierObject.SetActive(false); // Clean look matching mockup (lock icon on tan node)
+                barrierObject.SetActive(false);
             }
 
             UpdateStarsInChip(0, isLocked: true);
+            SyncStickerColors(ThemeColors.MenuCandyPink, ThemeColors.MenuSnowWhite);
+        }
+
+        private void SyncStickerColors(Color fill, Color txtColor)
+        {
+            StickerButton sticker = GetComponent<StickerButton>();
+            if (sticker == null) return;
+
+            Transform shadowT = transform.Find("Shadow");
+            RectTransform shadowRt = shadowT != null ? shadowT.GetComponent<RectTransform>() : null;
+            RectTransform faceRt = buttonBgImage != null ? buttonBgImage.rectTransform : null;
+            sticker.ConfigureDisabledColors(ThemeColors.MenuLockedBlush, ThemeColors.MenuMutedRose);
+            if (shadowRt != null && faceRt != null)
+            {
+                sticker.Configure(shadowRt, faceRt, 5f, fill, txtColor);
+            }
         }
 
         private void UpdateStarsInChip(int earnedStars, bool isLocked)
@@ -305,7 +328,7 @@ namespace TrafficTown2D.UI
 
             if (titleLabelText != null)
             {
-                titleLabelText.color = isLocked ? new Color32(0x17, 0x17, 0x17, 140) : ThemeColors.Ink;
+                titleLabelText.color = isLocked ? ThemeColors.MenuMutedRose : ThemeColors.MenuBerryText;
             }
 
             int starsToShow = Mathf.Clamp(earnedStars, 0, 3);
@@ -316,12 +339,12 @@ namespace TrafficTown2D.UI
 
                 if (!isLocked && i < starsToShow)
                 {
-                    starImages[i].color = ThemeColors.Amber; // #FFB020
+                    starImages[i].color = ThemeColors.WarmGold;
                     if (starFilledSprite != null) starImages[i].sprite = starFilledSprite;
                 }
                 else
                 {
-                    starImages[i].color = ThemeColors.StarEmptyTan; // #E6E1C0 Pale Tan
+                    starImages[i].color = ThemeColors.MenuLockedBlush;
                     if (starEmptySprite != null) starImages[i].sprite = starEmptySprite;
                 }
             }

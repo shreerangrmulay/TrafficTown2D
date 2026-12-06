@@ -87,7 +87,7 @@ namespace TrafficTown2D.Level5
                 }
 
                 EmergencyResolved?.Invoke(fastPass);
-                EmergencyAlertTriggered?.Invoke(fastPass ? "✓ Emergency vehicle cleared safely!" : "! Ambulance cleared after delay.");
+                EmergencyAlertTriggered?.Invoke(fastPass ? "[OK] Emergency vehicle cleared safely!" : "! Ambulance cleared after delay.");
 
                 currentAmbulance = null;
             }

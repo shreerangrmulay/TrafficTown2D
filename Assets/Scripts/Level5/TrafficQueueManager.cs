@@ -91,10 +91,10 @@ namespace TrafficTown2D.Level5
         {
             if (activeVehicles.Count > 0) return;
 
-            // Spawn 3 initial vehicles approaching the intersection with diverse routes at clean lane centers
-            SpawnVehicle(ApproachDirection.North, VehicleCategory.Sedan, false, TurnType.Straight, new Vector3(-2.4f, 14.0f, 0f));
-            SpawnVehicle(ApproachDirection.South, VehicleCategory.Taxi, false, TurnType.Straight, new Vector3(2.4f, -14.0f, 0f));
-            SpawnVehicle(ApproachDirection.East, VehicleCategory.Sedan, false, TurnType.Straight, new Vector3(14.0f, 2.4f, 0f));
+            // Spawn 3 initial vehicles approaching in Indian Left-Hand Traffic (LHT) outer lanes
+            SpawnVehicle(ApproachDirection.North, VehicleCategory.Sedan, false, TurnType.Straight, new Vector3(TrafficRouteManager.OuterLaneOffset, 14.0f, 0f));
+            SpawnVehicle(ApproachDirection.South, VehicleCategory.Taxi, false, TurnType.Straight, new Vector3(-TrafficRouteManager.OuterLaneOffset, -14.0f, 0f));
+            SpawnVehicle(ApproachDirection.East, VehicleCategory.Sedan, false, TurnType.Straight, new Vector3(14.0f, -TrafficRouteManager.OuterLaneOffset, 0f));
         }
 
         private void Update()

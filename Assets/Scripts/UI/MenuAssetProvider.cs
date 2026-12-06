@@ -75,7 +75,7 @@ namespace TrafficTown2D.UI
         public static Sprite GetLockSprite()
         {
             if (cachedLockSprite != null) return cachedLockSprite;
-            string path = Path.Combine(ArtDir, "lock.png");
+            string path = Path.Combine(ArtDir, "ui_v2_lock.png");
             cachedLockSprite = LoadOrCreateSprite(path, GenerateLockTexture, Vector4.zero);
             return cachedLockSprite;
         }
@@ -83,16 +83,16 @@ namespace TrafficTown2D.UI
         public static Sprite GetStarFilled()
         {
             if (cachedStarFilled != null) return cachedStarFilled;
-            string path = Path.Combine(ArtDir, "star_filled.png");
-            cachedStarFilled = LoadOrCreateSprite(path, () => GenerateStarTexture(48, ThemeColors.StarFilled), Vector4.zero);
+            string path = Path.Combine(ArtDir, "ui_v2_star_filled.png");
+            cachedStarFilled = LoadOrCreateSprite(path, () => GenerateStarTexture(48, Color.white), Vector4.zero);
             return cachedStarFilled;
         }
 
         public static Sprite GetStarEmpty()
         {
             if (cachedStarEmpty != null) return cachedStarEmpty;
-            string path = Path.Combine(ArtDir, "star_empty.png");
-            cachedStarEmpty = LoadOrCreateSprite(path, () => GenerateStarTexture(48, ThemeColors.StarEmpty), Vector4.zero);
+            string path = Path.Combine(ArtDir, "ui_v2_star_empty.png");
+            cachedStarEmpty = LoadOrCreateSprite(path, () => GenerateStarTexture(48, Color.white), Vector4.zero);
             return cachedStarEmpty;
         }
 
@@ -106,17 +106,8 @@ namespace TrafficTown2D.UI
 
         public static Sprite GetTitleSceneBackground()
         {
-            string path = Path.Combine(ArtDir, "title_scene.png");
-            if (File.Exists(path))
-            {
-                byte[] bytes = File.ReadAllBytes(path);
-                Texture2D tex = new Texture2D(2, 2);
-                if (tex.LoadImage(bytes))
-                {
-                    return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
-                }
-            }
-            return null; // Return null so plain yellow Image with ThemeColors.PrimaryYellow is used
+            // Return null so Deep Slate Navy (#16213E) backdrop renders cleanly without legacy yellow image
+            return null;
         }
 
         public static Sprite GetRoadMapBackground()
@@ -384,7 +375,7 @@ namespace TrafficTown2D.UI
             const int size = 64;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             Color32[] px = new Color32[size * size];
-            Color32 lockColor = ThemeColors.InkBlack;
+            Color32 lockColor = Color.white;
 
             for (int y = 0; y < size; y++)
             {

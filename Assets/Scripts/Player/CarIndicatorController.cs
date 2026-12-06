@@ -44,6 +44,10 @@ namespace TrafficTown2D.Player
         [SerializeField] private bool playAudioClicks = true;
         [SerializeField] private AudioSource indicatorAudio;
 
+        [Header("Level Overrides")]
+        [SerializeField] private bool allowHazardKeyH = true;
+        [SerializeField] private bool autoCreateLegacyIndicatorHud = true;
+
         // Visual Colors
         private static readonly Color AmberActiveColor = new Color(1.0f, 0.72f, 0.05f, 1.0f);
         private static readonly Color AmberDimColor = new Color(0.28f, 0.18f, 0.02f, 0.20f);
@@ -54,6 +58,7 @@ namespace TrafficTown2D.Player
         private float blinkTimer = 0f;
         private bool isBlinkPhaseOn = false;
         private bool isSideView = false;
+        private bool isTwoWheeler = false;
         private Vector3 initialOverheadOffset = new Vector3(0f, 2.2f, -0.2f);
         private static Sprite circleSpriteCache;
         private static AudioClip clickOnClip;
@@ -82,13 +87,22 @@ namespace TrafficTown2D.Player
         private void Start()
         {
             ApplyVisualState();
-            // Automatically ensure that the HUD exists on the active canvas (except in Level 6)
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Level6" &&
+            // Automatically ensure that the HUD exists on the active canvas (except in Level 6 / Level 11 / Level 12)
+            string activeSc = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (autoCreateLegacyIndicatorHud &&
+                activeSc != "Level6" &&
+                activeSc != "Level11" &&
+                activeSc != "Level12" &&
+                activeSc != "Level13" &&
+                activeSc != "Level14" &&
                 FindFirstObjectByType<TrafficTown2D.Level6.Level6PlayerCar>() == null)
             {
                 CarIndicatorHUD.EnsureHUD(this);
             }
         }
+
+        public void SetAllowHazardKeyH(bool allow) => allowHazardKeyH = allow;
+        public void SetAutoCreateLegacyIndicatorHud(bool autoCreate) => autoCreateLegacyIndicatorHud = autoCreate;
 
         private void Update()
         {
@@ -112,25 +126,25 @@ namespace TrafficTown2D.Player
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.qKey.wasPressedThisFrame) qPressed = true;
-                if (kb.eKey.wasPressedThisFrame) ePressed = true;
-                if (kb.hKey.wasPressedThisFrame) hPressed = true;
+                if (kb.qKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame) qPressed = true;
+                if (kb.eKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame) ePressed = true;
+                if (allowHazardKeyH && kb.hKey.wasPressedThisFrame) hPressed = true;
             }
 
             // 2. Legacy Input Fallback
             #if ENABLE_LEGACY_INPUT_MANAGER || !ENABLE_INPUT_SYSTEM_ONLY
             try
             {
-                if (Input.GetKeyDown(KeyCode.Q)) qPressed = true;
-                if (Input.GetKeyDown(KeyCode.E)) ePressed = true;
-                if (Input.GetKeyDown(KeyCode.H)) hPressed = true;
+                if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Z)) qPressed = true;
+                if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.X)) ePressed = true;
+                if (allowHazardKeyH && Input.GetKeyDown(KeyCode.H)) hPressed = true;
             }
             catch { }
             #endif
 
             if (GameInputHelper.WasVirtualQDown()) qPressed = true;
             if (GameInputHelper.WasVirtualEDown()) ePressed = true;
-            if (GameInputHelper.WasVirtualHDown()) hPressed = true;
+            if (allowHazardKeyH && GameInputHelper.WasVirtualHDown()) hPressed = true;
 
             if (qPressed) ToggleLeft();
             else if (ePressed) ToggleRight();
@@ -260,7 +274,15 @@ namespace TrafficTown2D.Player
         {
             if (sr == null) return;
             sr.color = active ? AmberActiveColor : AmberDimColor;
-            float s = active ? (currentState == IndicatorState.Hazard ? 0.48f : 0.40f) : 0.28f;
+            float s;
+            if (isTwoWheeler)
+            {
+                s = active ? (currentState == IndicatorState.Hazard ? 0.28f : 0.24f) : 0.15f;
+            }
+            else
+            {
+                s = active ? (currentState == IndicatorState.Hazard ? 0.48f : 0.40f) : 0.28f;
+            }
             sr.transform.localScale = new Vector3(s, s, 1f);
             sr.sortingOrder = active ? 18 : 16;
         }
@@ -270,7 +292,7 @@ namespace TrafficTown2D.Player
             if (overheadMarkerRoot == null || !showOverheadMarker) return;
 
             // Keep upright in world space so "YOU" and pointer stay readable regardless of car rotation
-            float bob = Mathf.Sin(Time.time * 3.8f) * 0.08f;
+            float bob = Mathf.Sin(Time.time * 3.8f) * 0.06f;
             overheadMarkerRoot.position = transform.position + initialOverheadOffset + new Vector3(0f, bob, 0f);
             overheadMarkerRoot.rotation = Quaternion.identity;
         }
@@ -279,6 +301,14 @@ namespace TrafficTown2D.Player
         #region Setup & Auto-Detection
         private void DetectCarOrientation()
         {
+            isTwoWheeler = GetComponent("BikeController") != null;
+            if (isTwoWheeler)
+            {
+                isSideView = false;
+                initialOverheadOffset = new Vector3(0f, 1.42f, -0.2f);
+                return;
+            }
+
             // If car collider is wider than tall, it's a side-view car (Levels 8, 9, 10)
             BoxCollider2D col = GetComponent<BoxCollider2D>();
             if (col != null && col.size.x > col.size.y)
@@ -303,6 +333,17 @@ namespace TrafficTown2D.Player
                     frontLeftLight = CreateLightChild("SideLight_Front", new Vector3(0.74f, 0.08f, -0.05f), circle);
                 if (rearLeftLight == null)
                     rearLeftLight = CreateLightChild("SideLight_Rear", new Vector3(-0.74f, 0.08f, -0.05f), circle);
+            }
+            else if (isTwoWheeler)
+            {
+                if (frontLeftLight == null)
+                    frontLeftLight = CreateLightChild("IndicatorLight_FL", new Vector3(-0.42f, 0.43f, -0.05f), circle);
+                if (frontRightLight == null)
+                    frontRightLight = CreateLightChild("IndicatorLight_FR", new Vector3(0.42f, 0.43f, -0.05f), circle);
+                if (rearLeftLight == null)
+                    rearLeftLight = CreateLightChild("IndicatorLight_RL", new Vector3(-0.24f, -0.70f, -0.05f), circle);
+                if (rearRightLight == null)
+                    rearRightLight = CreateLightChild("IndicatorLight_RR", new Vector3(0.24f, -0.70f, -0.05f), circle);
             }
             else
             {
@@ -384,10 +425,10 @@ namespace TrafficTown2D.Player
                 labelObj.transform.localPosition = Vector3.zero;
                 TextMeshPro tmp = labelObj.AddComponent<TextMeshPro>();
                 tmp.text = "YOU";
-                tmp.fontSize = 3.6f;
+                tmp.fontSize = isTwoWheeler ? 2.5f : 3.6f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.color = new Color(0.20f, 0.85f, 1.0f, 1.0f);
+                tmp.color = new Color(0.20f, 0.85f, 1.0f, isTwoWheeler ? 0.85f : 1.0f);
                 if (labelObj.TryGetComponent<MeshRenderer>(out var mr)) mr.sortingOrder = 26;
                 tmp.rectTransform.sizeDelta = new Vector2(2f, 1f);
                 overheadPlayerLabel = tmp;
@@ -403,10 +444,10 @@ namespace TrafficTown2D.Player
             {
                 GameObject lObj = new GameObject("LeftChevron");
                 lObj.transform.SetParent(markerObj.transform, false);
-                lObj.transform.localPosition = new Vector3(-0.85f, 0f, 0f);
+                lObj.transform.localPosition = new Vector3(isTwoWheeler ? -0.62f : -0.85f, 0f, 0f);
                 TextMeshPro tmp = lObj.AddComponent<TextMeshPro>();
                 tmp.text = "◄";
-                tmp.fontSize = 4.2f;
+                tmp.fontSize = isTwoWheeler ? 2.9f : 4.2f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.fontStyle = FontStyles.Bold;
                 tmp.color = ChevronInactiveColor;
@@ -425,10 +466,10 @@ namespace TrafficTown2D.Player
             {
                 GameObject rObj = new GameObject("RightChevron");
                 rObj.transform.SetParent(markerObj.transform, false);
-                rObj.transform.localPosition = new Vector3(0.85f, 0f, 0f);
+                rObj.transform.localPosition = new Vector3(isTwoWheeler ? 0.62f : 0.85f, 0f, 0f);
                 TextMeshPro tmp = rObj.AddComponent<TextMeshPro>();
                 tmp.text = "►";
-                tmp.fontSize = 4.2f;
+                tmp.fontSize = isTwoWheeler ? 2.9f : 4.2f;
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.fontStyle = FontStyles.Bold;
                 tmp.color = ChevronInactiveColor;
@@ -507,14 +548,12 @@ namespace TrafficTown2D.Player
         {
             if (circleSpriteCache != null) return circleSpriteCache;
 
-            #if UNITY_EDITOR
-            Sprite loaded = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Generated/WorldCircle.png");
+            Sprite loaded = TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite("Assets/Sprites/Generated/WorldCircle.png");
             if (loaded != null)
             {
                 circleSpriteCache = loaded;
                 return circleSpriteCache;
             }
-            #endif
 
             int size = 32;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);

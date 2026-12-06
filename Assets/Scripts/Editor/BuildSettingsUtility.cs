@@ -24,7 +24,11 @@ namespace TrafficTown2D.Editor
             "Assets/Scenes/Level7.unity",
             "Assets/Scenes/Level8.unity",
             "Assets/Scenes/Level9.unity",
-            "Assets/Scenes/Level10.unity"
+            "Assets/Scenes/Level10.unity",
+            "Assets/Scenes/Level11.unity",
+            "Assets/Scenes/Level12.unity",
+            "Assets/Scenes/Level13.unity",
+            "Assets/Scenes/Level14.unity"
         };
 
         [MenuItem("TrafficTown/Sync Build Settings & Profiles")]

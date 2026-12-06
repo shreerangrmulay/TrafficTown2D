@@ -30,6 +30,20 @@ namespace TrafficTown2D.Core
 
         private void Awake()
         {
+            if (gameObject.name.EndsWith("_Systems"))
+            {
+                if (Instance == null)
+                {
+                    GameObject services = GameObject.Find("Services") ?? new GameObject("Services");
+                    if (services.GetComponent<GameManager>() == null)
+                    {
+                        services.AddComponent<GameManager>();
+                    }
+                }
+                Destroy(this);
+                return;
+            }
+
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);

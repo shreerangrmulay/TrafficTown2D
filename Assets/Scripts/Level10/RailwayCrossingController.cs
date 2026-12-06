@@ -188,7 +188,7 @@ namespace TrafficTown2D.Level10
 
         public bool IsInWrongOvertakingLane(Vector2 pos)
         {
-            return pos.x < roadCenterX - 0.18f;
+            return pos.x > roadCenterX + 0.18f;
         }
 
         public bool IsInsideKeepClearBox(Vector2 pos)

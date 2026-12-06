@@ -18,7 +18,7 @@ namespace TrafficTown2D.Level10
     /// </summary>
     public class Level10Bootstrap : MonoBehaviour
     {
-        private const string VersionMarkerName = "Level10_RailwayWorld_v2";
+        private const string VersionMarkerName = "Level10_RailwayWorld_v3_LHT";
 
         private const string WorldSquarePath = "Assets/Sprites/Generated/WorldSquare.png";
         private const string WorldCirclePath = "Assets/Sprites/Generated/WorldCircle.png";
@@ -33,6 +33,7 @@ namespace TrafficTown2D.Level10
 
         private static Sprite fallbackSquare;
         private static Sprite fallbackCircle;
+        private static bool isEnsuringScene;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnAfterSceneLoad()
@@ -52,75 +53,90 @@ namespace TrafficTown2D.Level10
         /// <summary>Ensures the active Level 10 scene is built with all railway crossings and HUD.</summary>
         public static void EnsureLevel10Scene()
         {
-            GameObject existingWorld = GameObject.Find("Environment");
-            bool alreadyBuilt = existingWorld != null
-                && existingWorld.transform.Find(VersionMarkerName) != null
-                && FindAnyObjectByType<Level10PlayerCar>() != null
-                && GameObject.Find("Level10_Canvas") != null;
+            if (isEnsuringScene) return;
+            isEnsuringScene = true;
+            try
+            {
+                GameObject existingWorld = GameObject.Find("Environment");
+                bool alreadyBuilt = existingWorld != null
+                    && existingWorld.transform.Find(VersionMarkerName) != null
+                    && FindAnyObjectByType<Level10PlayerCar>() != null
+                    && GameObject.Find("Level10_Canvas") != null;
 
-            if (alreadyBuilt) return;
+                if (alreadyBuilt)
+                {
+                    TrafficTown2D.UI.LevelIntroController.HealRuntimeCanvasAndInput("Level10_Canvas", ensureIntro: false);
+                    return;
+                }
 
-            // Clear legacy prototype Level 10 objects cleanly if healing an older scene
-            ClearLegacyLevel10Objects();
+                // Clear legacy prototype Level 10 objects cleanly if healing an older scene
+                ClearLegacyLevel10Objects();
 
-            Camera cam = EnsureCamera();
-            EnsureGlobalLight();
-            EnsureEventSystem();
+                Camera cam = EnsureCamera();
+                EnsureGlobalLight();
+                EnsureEventSystem();
 
-            GameObject services = FindOrCreate("Services");
-            GetOrAdd<SceneLoader>(services);
-            GetOrAdd<GameManager>(services);
+                GameObject services = FindOrCreate("Services");
+                GetOrAdd<SceneLoader>(services);
+                GetOrAdd<GameManager>(services);
 
-            // Keep Level 10 systems on a dedicated GameObject so DontDestroyOnLoad Services never destroys them
-            GameObject levelSystems = FindOrCreate("Level10_Systems");
-            GetOrAdd<Level10Audio>(levelSystems);
-            GetOrAdd<Level10SafetyManager>(levelSystems);
-            GetOrAdd<Level10Bootstrap>(FindOrCreate("Level10Bootstrap"));
+                // Keep Level 10 systems on a dedicated GameObject so DontDestroyOnLoad Services never destroys them
+                GameObject levelSystems = FindOrCreate("Level10_Systems");
+                GetOrAdd<Level10Audio>(levelSystems);
+                GetOrAdd<Level10SafetyManager>(levelSystems);
 
-            GameObject env = FindOrCreate("Environment");
-            GameObject marker = FindOrCreateChild(env.transform, VersionMarkerName);
-            marker.transform.SetParent(env.transform, false);
+                GameObject env = FindOrCreate("Environment");
+                GameObject marker = FindOrCreateChild(env.transform, VersionMarkerName);
+                marker.transform.SetParent(env.transform, false);
 
-            Sprite sq = LoadSpriteOrSquare(WorldSquarePath);
-            Sprite ci = LoadSpriteOrCircle(WorldCirclePath);
+                Sprite sq = LoadSpriteOrSquare(WorldSquarePath);
+                Sprite ci = LoadSpriteOrCircle(WorldCirclePath);
 
-            BuildRoadAndScenery(env.transform, sq, ci);
-            RailwayCrossingController[] crossings = BuildAllSixCrossings(env.transform, sq, ci);
+                BuildRoadAndScenery(env.transform, sq, ci);
+                RailwayCrossingController[] crossings = BuildAllSixCrossings(env.transform, sq, ci);
 
-            Level10PlayerCar playerCar = BuildPlayerCar(env.transform, sq, ci);
-            Level10CameraFollow camFollow = GetOrAdd<Level10CameraFollow>(cam.gameObject);
-            camFollow.SetPlayer(playerCar);
+                Level10PlayerCar playerCar = BuildPlayerCar(env.transform, sq, ci);
+                Level10CameraFollow camFollow = GetOrAdd<Level10CameraFollow>(cam.gameObject);
+                camFollow.SetPlayer(playerCar);
 
-            Level10Train[] trains = BuildTrains(env.transform, sq, ci);
-            BuildAIEntities(
-                env.transform,
-                out CrossingAIEntity[] m1Queue,
-                out CrossingAIEntity[] m2Jam,
-                out CrossingAIEntity m3Scooter,
-                out CrossingAIEntity m4Ped,
-                out CrossingAIEntity m4Bike,
-                out CrossingAIEntity[] oncoming);
+                Level10Train[] trains = BuildTrains(env.transform, sq, ci);
+                BuildAIEntities(
+                    env.transform,
+                    out CrossingAIEntity[] m1Queue,
+                    out CrossingAIEntity[] m2Jam,
+                    out CrossingAIEntity m3Scooter,
+                    out CrossingAIEntity m4Ped,
+                    out CrossingAIEntity m4Bike,
+                    out CrossingAIEntity[] oncoming);
 
-            BuildSightlineCones(playerCar.transform, sq, out GameObject leftCone, out GameObject rightCone);
-            Transform waypointArrow = BuildWorldGuideArrow(env.transform, sq);
+                BuildSightlineCones(playerCar.transform, sq, out GameObject leftCone, out GameObject rightCone);
+                Transform waypointArrow = BuildWorldGuideArrow(env.transform, sq);
 
-            BuildHUDAndModals(playerCar);
+                BuildHUDAndModals(playerCar);
 
-            GameObject gameplay = FindOrCreate("Gameplay");
-            Level10MissionManager missionMgr = GetOrAdd<Level10MissionManager>(gameplay);
-            missionMgr.ConfigureSceneReferences(
-                playerCar,
-                crossings,
-                trains,
-                m1Queue,
-                m2Jam,
-                m3Scooter,
-                m4Ped,
-                m4Bike,
-                oncoming,
-                leftCone,
-                rightCone,
-                waypointArrow);
+                GameObject gameplay = FindOrCreate("Gameplay");
+                Level10MissionManager missionMgr = GetOrAdd<Level10MissionManager>(gameplay);
+                missionMgr.ConfigureSceneReferences(
+                    playerCar,
+                    crossings,
+                    trains,
+                    m1Queue,
+                    m2Jam,
+                    m3Scooter,
+                    m4Ped,
+                    m4Bike,
+                    oncoming,
+                    leftCone,
+                    rightCone,
+                    waypointArrow);
+
+                // Attach bootstrap only after VersionMarkerName, player, and HUD exist (and guarded by isEnsuringScene)
+                GetOrAdd<Level10Bootstrap>(FindOrCreate("Level10Bootstrap"));
+            }
+            finally
+            {
+                isEnsuringScene = false;
+            }
         }
 
         private static void ClearLegacyLevel10Objects()
@@ -206,15 +222,15 @@ namespace TrafficTown2D.Level10
 
             GameObject roadsParent = FindOrCreateChild(env, "RoadNetwork");
 
-            // Straight Town Road (Y: -24 to 232 at X = 0)
-            CreateWorldQuad(roadsParent.transform, "TownCurb", new Vector3(Level10Layout.TownRoadX, 104f, 0f), new Vector2(Level10Layout.RoadWidth + 0.9f, 258f), curbCol, -10, sq);
-            CreateWorldQuad(roadsParent.transform, "TownAsphalt", new Vector3(Level10Layout.TownRoadX, 104f, 0f), new Vector2(Level10Layout.RoadWidth, 258f), asphalt, -5, sq);
+            // Straight Town Road (Y: -24 to CurveStartY=230 at X = 0)
+            CreateWorldQuad(roadsParent.transform, "TownCurb", new Vector3(Level10Layout.TownRoadX, 103f, 0f), new Vector2(Level10Layout.RoadWidth + 0.9f, 254f), curbCol, -10, sq);
+            CreateWorldQuad(roadsParent.transform, "TownAsphalt", new Vector3(Level10Layout.TownRoadX, 103f, 0f), new Vector2(Level10Layout.RoadWidth, 254f), asphalt, -5, sq);
 
-            // Straight Rural Road (Y: 276 to 406 at X = 28)
-            CreateWorldQuad(roadsParent.transform, "RuralCurb", new Vector3(Level10Layout.RuralRoadX, 341f, 0f), new Vector2(Level10Layout.RoadWidth + 0.9f, 134f), curbCol, -10, sq);
-            CreateWorldQuad(roadsParent.transform, "RuralAsphalt", new Vector3(Level10Layout.RuralRoadX, 341f, 0f), new Vector2(Level10Layout.RoadWidth, 134f), asphalt, -5, sq);
+            // Straight Rural Road (Y: CurveEndY=278 to 406 at X = 28)
+            CreateWorldQuad(roadsParent.transform, "RuralCurb", new Vector3(Level10Layout.RuralRoadX, 342f, 0f), new Vector2(Level10Layout.RoadWidth + 0.9f, 128f), curbCol, -10, sq);
+            CreateWorldQuad(roadsParent.transform, "RuralAsphalt", new Vector3(Level10Layout.RuralRoadX, 342f, 0f), new Vector2(Level10Layout.RoadWidth, 128f), asphalt, -5, sq);
 
-            // Scenic S-Curve Connector (Y: 230 to 278)
+            // Scenic G1-Smooth S-Curve Connector (Y: 230 to 278)
             BuildCurvedConnectorSegments(roadsParent.transform, sq, curbCol, asphalt, whiteLine);
 
             // White road edge strips & dashed dividers on Town & Rural corridors
@@ -226,45 +242,111 @@ namespace TrafficTown2D.Level10
 
         private static void BuildCurvedConnectorSegments(Transform parent, Sprite sq, Color curbCol, Color asphalt, Color whiteLine)
         {
-            const int segs = 28;
-            float y0 = Level10Layout.CurveStartY - 1f;
-            float y1 = Level10Layout.CurveEndY + 1f;
+            const int segs = 64;
+            float y0 = Level10Layout.CurveStartY;
+            float y1 = Level10Layout.CurveEndY;
+            Vector2[] pts = new Vector2[segs + 1];
+            Vector2[] norms = new Vector2[segs + 1];
 
-            for (int i = 0; i < segs; i++)
+            for (int i = 0; i <= segs; i++)
             {
-                float tA = i / (float)segs;
-                float tB = (i + 1) / (float)segs;
-                float yA = Mathf.Lerp(y0, y1, tA);
-                float yB = Mathf.Lerp(y0, y1, tB);
-                Vector2 pA = new Vector2(Level10Layout.GetRoadCenterXAtY(yA), yA);
-                Vector2 pB = new Vector2(Level10Layout.GetRoadCenterXAtY(yB), yB);
-                Vector2 delta = pB - pA;
-                Vector2 mid = (pA + pB) * 0.5f;
-                float segLen = delta.magnitude + 1.0f;
-                float angle = -Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg;
+                float t = i / (float)segs;
+                float y = Mathf.Lerp(y0, y1, t);
+                float x = Level10Layout.GetRoadCenterXAtY(y);
+                pts[i] = new Vector2(x, y);
+                float dy = 0.25f;
+                float dx = Level10Layout.GetRoadCenterXAtY(y + dy) - Level10Layout.GetRoadCenterXAtY(y - dy);
+                Vector2 tan = new Vector2(dx, dy * 2f).normalized;
+                norms[i] = new Vector2(-tan.y, tan.x);
+            }
 
-                GameObject cSeg = CreateWorldQuad(parent, $"CurveCurb_{i}", mid, new Vector2(Level10Layout.RoadWidth + 0.9f, segLen), curbCol, -10, sq);
-                cSeg.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            float halfW = Level10Layout.RoadWidth * 0.5f;
+            CreateLevel10CurveStrip(parent, "CurveCurb", pts, norms, -(halfW + 0.45f), halfW + 0.45f, curbCol, -10);
+            CreateLevel10CurveStrip(parent, "CurveAsphalt", pts, norms, -halfW, halfW, asphalt, -5);
+            CreateLevel10CurveStrip(parent, "CurveEdgeL", pts, norms, 3.38f, 3.52f, whiteLine, -2);
+            CreateLevel10CurveStrip(parent, "CurveEdgeR", pts, norms, -3.52f, -3.38f, whiteLine, -2);
 
-                GameObject aSeg = CreateWorldQuad(parent, $"CurveAsphalt_{i}", mid, new Vector2(Level10Layout.RoadWidth, segLen), asphalt, -5, sq);
-                aSeg.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-
-                if (i % 2 == 0)
+            float totalLen = 0f;
+            float[] dists = new float[pts.Length];
+            for (int i = 1; i < pts.Length; i++)
+            {
+                totalLen += (pts[i] - pts[i - 1]).magnitude;
+                dists[i] = totalLen;
+            }
+            for (float s = 1.8f; s <= totalLen - 1.5f; s += 3.6f)
+            {
+                int idx = 0;
+                for (int k = 0; k < dists.Length - 1; k++)
                 {
-                    GameObject dSeg = CreateWorldQuad(parent, $"CurveDash_{i}", mid, new Vector2(0.16f, segLen * 0.55f), whiteLine, -2, sq);
-                    dSeg.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                    if (s >= dists[k] && s <= dists[k + 1]) { idx = k; break; }
+                }
+                float segT = (s - dists[idx]) / Mathf.Max(0.001f, dists[idx + 1] - dists[idx]);
+                Vector2 dPos = Vector2.Lerp(pts[idx], pts[idx + 1], segT);
+                Vector2 dDir = (pts[idx + 1] - pts[idx]).normalized;
+                float angle = -Mathf.Atan2(dDir.x, dDir.y) * Mathf.Rad2Deg;
+                GameObject dSeg = CreateWorldQuad(parent, $"CurveDash_{s:F1}", dPos, new Vector2(0.16f, 1.7f), whiteLine, -2, sq);
+                dSeg.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            }
+        }
+
+        private static void CreateLevel10CurveStrip(Transform parent, string name, Vector2[] pts, Vector2[] norms, float offsetInner, float offsetOuter, Color col, int sortingOrder)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
+            if (sh != null) mr.material = new Material(sh);
+            mr.sortingOrder = sortingOrder;
+
+            int steps = pts.Length - 1;
+            Mesh mesh = new Mesh();
+            Vector3[] verts = new Vector3[pts.Length * 2];
+            Vector3[] normals = new Vector3[verts.Length];
+            Vector2[] uvs = new Vector2[verts.Length];
+            Color[] cols = new Color[verts.Length];
+            int[] tris = new int[steps * 6];
+
+            for (int i = 0; i < pts.Length; i++)
+            {
+                float u = i / (float)steps;
+                verts[i * 2] = new Vector3(pts[i].x + norms[i].x * offsetInner, pts[i].y + norms[i].y * offsetInner, 0f);
+                verts[i * 2 + 1] = new Vector3(pts[i].x + norms[i].x * offsetOuter, pts[i].y + norms[i].y * offsetOuter, 0f);
+                normals[i * 2] = Vector3.back;
+                normals[i * 2 + 1] = Vector3.back;
+                uvs[i * 2] = new Vector2(u, 0f);
+                uvs[i * 2 + 1] = new Vector2(u, 1f);
+                cols[i * 2] = col;
+                cols[i * 2 + 1] = col;
+
+                if (i < steps)
+                {
+                    int b = i * 2;
+                    tris[i * 6 + 0] = b;
+                    tris[i * 6 + 1] = b + 2;
+                    tris[i * 6 + 2] = b + 1;
+                    tris[i * 6 + 3] = b + 1;
+                    tris[i * 6 + 4] = b + 2;
+                    tris[i * 6 + 5] = b + 3;
                 }
             }
+            mesh.vertices = verts;
+            mesh.normals = normals;
+            mesh.uv = uvs;
+            mesh.colors = cols;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
         }
 
         private static void BuildRoadMarkings(Transform parent, Sprite sq, Color whiteLine)
         {
-            // White edge lines on Town & Rural corridors
-            CreateWorldQuad(parent, "TownEdgeL", new Vector3(Level10Layout.TownRoadX - 3.45f, 104f, 0f), new Vector2(0.14f, 256f), whiteLine, -2, sq);
-            CreateWorldQuad(parent, "TownEdgeR", new Vector3(Level10Layout.TownRoadX + 3.45f, 104f, 0f), new Vector2(0.14f, 256f), whiteLine, -2, sq);
+            // White edge lines trimmed cleanly at CurveStartY=230 & CurveEndY=278
+            CreateWorldQuad(parent, "TownEdgeL", new Vector3(Level10Layout.TownRoadX - 3.45f, 103f, 0f), new Vector2(0.14f, 254f), whiteLine, -2, sq);
+            CreateWorldQuad(parent, "TownEdgeR", new Vector3(Level10Layout.TownRoadX + 3.45f, 103f, 0f), new Vector2(0.14f, 254f), whiteLine, -2, sq);
 
-            CreateWorldQuad(parent, "RuralEdgeL", new Vector3(Level10Layout.RuralRoadX - 3.45f, 341f, 0f), new Vector2(0.14f, 132f), whiteLine, -2, sq);
-            CreateWorldQuad(parent, "RuralEdgeR", new Vector3(Level10Layout.RuralRoadX + 3.45f, 341f, 0f), new Vector2(0.14f, 132f), whiteLine, -2, sq);
+            CreateWorldQuad(parent, "RuralEdgeL", new Vector3(Level10Layout.RuralRoadX - 3.45f, 342f, 0f), new Vector2(0.14f, 128f), whiteLine, -2, sq);
+            CreateWorldQuad(parent, "RuralEdgeR", new Vector3(Level10Layout.RuralRoadX + 3.45f, 342f, 0f), new Vector2(0.14f, 128f), whiteLine, -2, sq);
 
             // Dashed center lines (skipping crossings and double-yellow zones)
             float[] crossingYs =
@@ -427,8 +509,8 @@ namespace TrafficTown2D.Level10
                 CreateWorldQuad(root.transform, "DoubleYellow_R", new Vector3(roadX + 0.12f, dyMidY, 0f), new Vector2(0.11f, dyLen), dyYellow, -2, sq);
             }
 
-            // 2. White Stop Line ("8m" ahead of crossing)
-            CreateWorldQuad(root.transform, "WhiteStopLine", new Vector3(roadX + Level10Layout.LaneHalfOffset * 0.5f, stopY, 0f), new Vector2(3.55f, 0.34f), Color.white, -2, sq);
+            // 2. White Stop Line ("8m" ahead of crossing across Indian LHT Left Lane)
+            CreateWorldQuad(root.transform, "WhiteStopLine", new Vector3(roadX - Level10Layout.LaneHalfOffset, stopY, 0f), new Vector2(3.45f, 0.34f), Color.white, -2, sq);
 
             // 3. Optional Zebra Crosswalk Buffer (Mission 4)
             if (hasCrosswalk)
@@ -535,15 +617,15 @@ namespace TrafficTown2D.Level10
             bool isDoubleTrack,
             Sprite sq)
         {
-            float rightEdgeX = roadX + 4.75f;
+            float leftEdgeX = roadX - 4.75f;
 
-            // Countdown Distance Posts: 200m (two stripes) and 100m (one stripe)
-            CreateCountdownMarker(parent, new Vector2(rightEdgeX, cy - 17f), 2, "200m", sq);
-            CreateCountdownMarker(parent, new Vector2(rightEdgeX, cy - 10f), 1, "100m", sq);
+            // Countdown Distance Posts: 200m (two stripes) and 100m (one stripe) on left verge (Indian LHT)
+            CreateCountdownMarker(parent, new Vector2(leftEdgeX, cy - 17f), 2, "200m", sq);
+            CreateCountdownMarker(parent, new Vector2(leftEdgeX, cy - 10f), 1, "100m", sq);
 
             // Yellow Diamond "Railway Crossing Ahead" Sign
             GameObject diamondGo = FindOrCreateChild(parent, "RailAheadDiamond");
-            diamondGo.transform.position = new Vector3(rightEdgeX + 0.2f, cy - 13.5f, 0f);
+            diamondGo.transform.position = new Vector3(leftEdgeX - 0.2f, cy - 13.5f, 0f);
             CreateWorldQuad(diamondGo.transform, "Post", new Vector3(0f, -0.6f, 0f), new Vector2(0.14f, 1.2f), new Color32(0x55, 0x5D, 0x65, 0xFF), 2, sq);
             GameObject plate = CreateWorldQuad(diamondGo.transform, "DiamondPlate", Vector3.zero, new Vector2(1.25f, 1.25f), new Color32(0xFF, 0xC8, 0x00, 0xFF), 3, sq);
             plate.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
@@ -552,7 +634,7 @@ namespace TrafficTown2D.Level10
 
             // Red-and-White St. Andrew's Crossbuck Sign
             GameObject crossbuck = FindOrCreateChild(parent, "CrossbuckSign");
-            crossbuck.transform.position = new Vector3(rightEdgeX, stopY + 1.4f, 0f);
+            crossbuck.transform.position = new Vector3(leftEdgeX, stopY + 1.4f, 0f);
             CreateWorldQuad(crossbuck.transform, "Post", new Vector3(0f, -0.7f, 0f), new Vector2(0.14f, 1.4f), Color.gray, 2, sq);
             GameObject bladeA = CreateWorldQuad(crossbuck.transform, "BladeA", new Vector3(0f, 0.2f, 0f), new Vector2(1.55f, 0.24f), Color.white, 3, sq);
             bladeA.transform.rotation = Quaternion.Euler(0f, 0f, 36f);
@@ -571,7 +653,7 @@ namespace TrafficTown2D.Level10
 
             // Emergency Railway Helpline / Gate Number Signboard (blue railway info board)
             GameObject helpBoard = FindOrCreateChild(parent, $"HelplineBoard_{gateCode}");
-            helpBoard.transform.position = new Vector3(roadX - 5.6f, stopY + 0.5f, 0f);
+            helpBoard.transform.position = new Vector3(roadX + 5.6f, stopY + 0.5f, 0f);
             CreateWorldQuad(helpBoard.transform, "BoardBg", Vector3.zero, new Vector2(3.15f, 1.05f), new Color32(0x13, 0x38, 0x70, 0xFF), 3, sq);
             CreateWorldText(helpBoard.transform, Vector3.zero, $"EMERGENCY HELPLINE: 139\nGATE NO. {gateCode}", 1.85f, Color.white);
 
@@ -579,11 +661,11 @@ namespace TrafficTown2D.Level10
             if (!isManned)
             {
                 GameObject stopObj = FindOrCreateChild(parent, "StopSign_M5");
-                stopObj.transform.position = new Vector3(rightEdgeX + 0.4f, stopY, 0f);
+                stopObj.transform.position = new Vector3(leftEdgeX - 0.4f, stopY, 0f);
                 Sprite stopSpr = Resources.Load<Sprite>("Signs/STOP");
                 if (stopSpr != null)
                 {
-                    SpriteRenderer sr = stopObj.AddComponent<SpriteRenderer>();
+                    SpriteRenderer sr = GetOrAdd<SpriteRenderer>(stopObj);
                     sr.sprite = stopSpr;
                     sr.sortingOrder = 5;
                     stopObj.transform.localScale = new Vector3(0.45f, 0.45f, 1f);
@@ -664,7 +746,7 @@ namespace TrafficTown2D.Level10
         private static Level10PlayerCar BuildPlayerCar(Transform env, Sprite sq, Sprite ci)
         {
             GameObject carObj = FindOrCreateChild(env, "Level10PlayerCar");
-            carObj.transform.position = new Vector3(Level10Layout.TownRoadX + Level10Layout.LaneHalfOffset, -12f, 0f);
+            carObj.transform.position = new Vector3(Level10Layout.TownRoadX - Level10Layout.LaneHalfOffset, -12f, 0f);
             carObj.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
 
             SpriteRenderer sr = GetOrAdd<SpriteRenderer>(carObj);
@@ -759,33 +841,33 @@ namespace TrafficTown2D.Level10
             Sprite sq = LoadSpriteOrSquare(WorldSquarePath);
             Sprite ci = LoadSpriteOrCircle(WorldCirclePath);
 
-            float rightLaneX = Level10Layout.TownRoadX + Level10Layout.LaneHalfOffset;
+            float leftLaneX = Level10Layout.TownRoadX - Level10Layout.LaneHalfOffset;
 
-            // Mission 1: 2 queued AI cars stopped behind Crossing 1 stop line
+            // Mission 1: 2 queued AI cars stopped behind Crossing 1 stop line (Indian LHT Left Lane)
             m1Queue = new[]
             {
-                SpawnVehicleEntity(aiParent.transform, "M1_QueueCar_Front", new Vector3(rightLaneX, Level10Layout.Crossing1Y - 6.1f, 0f), redCar, 0.66f, true, false),
-                SpawnVehicleEntity(aiParent.transform, "M1_QueueCar_Rear", new Vector3(rightLaneX, Level10Layout.Crossing1Y - 9.8f, 0f), taxi, 0.66f, true, false)
+                SpawnVehicleEntity(aiParent.transform, "M1_QueueCar_Front", new Vector3(leftLaneX, Level10Layout.Crossing1Y - 6.1f, 0f), redCar, 0.66f, true, false),
+                SpawnVehicleEntity(aiParent.transform, "M1_QueueCar_Rear", new Vector3(leftLaneX, Level10Layout.Crossing1Y - 9.8f, 0f), taxi, 0.66f, true, false)
             };
 
-            // Mission 2: 3 jammed AI cars backed up right past Crossing 2 tracks
+            // Mission 2: 3 jammed AI cars backed up right past Crossing 2 tracks (Indian LHT Left Lane)
             m2Jam = new[]
             {
-                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Lead", new Vector3(rightLaneX, Level10Layout.Crossing2Y + 8.5f, 0f), bus, 0.72f, true, false),
-                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Mid", new Vector3(rightLaneX, Level10Layout.Crossing2Y + 4.4f, 0f), redCar, 0.66f, true, false),
-                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Tail", new Vector3(rightLaneX, Level10Layout.Crossing2Y + 2.6f, 0f), taxi, 0.66f, true, false)
+                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Lead", new Vector3(leftLaneX, Level10Layout.Crossing2Y + 8.5f, 0f), bus, 0.72f, true, false),
+                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Mid", new Vector3(leftLaneX, Level10Layout.Crossing2Y + 4.4f, 0f), redCar, 0.66f, true, false),
+                SpawnVehicleEntity(aiParent.transform, "M2_JamCar_Tail", new Vector3(leftLaneX, Level10Layout.Crossing2Y + 2.6f, 0f), taxi, 0.66f, true, false)
             };
 
             // Mission 3: Impatient AI scooter in adjacent edge
-            m3Scooter = SpawnScooterEntity(aiParent.transform, "M3_ImpatientScooter", new Vector3(Level10Layout.TownRoadX + 0.62f, Level10Layout.Crossing3Y - 9.2f, 0f), sq, ci);
+            m3Scooter = SpawnScooterEntity(aiParent.transform, "M3_ImpatientScooter", new Vector3(Level10Layout.TownRoadX - 0.62f, Level10Layout.Crossing3Y - 9.2f, 0f), sq, ci);
 
             // Mission 4: Reckless Pedestrian & Cyclist ducking across gate
             GameObject pedGo = FindOrCreateChild(aiParent.transform, "M4_RecklessPedestrian");
             pedGo.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
-            SpriteRenderer psr = pedGo.AddComponent<SpriteRenderer>();
+            SpriteRenderer psr = GetOrAdd<SpriteRenderer>(pedGo);
             psr.sprite = pedSpr;
             psr.sortingOrder = 11;
-            m4Ped = pedGo.AddComponent<CrossingAIEntity>();
+            m4Ped = GetOrAdd<CrossingAIEntity>(pedGo);
             m4Ped.ConfigureRecklessCrosser(
                 CrossingEntityMode.RecklessPedestrian,
                 new Vector3(-5.8f, Level10Layout.Crossing4Y - 2.1f, 0f),
@@ -800,21 +882,22 @@ namespace TrafficTown2D.Level10
                 sq,
                 ci);
 
-            // Oncoming two-way lane traffic (strictly lane-locked on left Southbound lane)
+            // Oncoming two-way lane traffic (Indian LHT: strictly lane-locked on Right Southbound lane)
             oncoming = new CrossingAIEntity[4];
             float[] spawnYs = { 75f, 145f, 208f, 368f };
             Sprite[] sprites = { taxi, redCar, bus, redCar };
             for (int i = 0; i < oncoming.Length; i++)
             {
+                float oncomingX = Level10Layout.GetRoadCenterXAtY(spawnYs[i]) + Level10Layout.LaneHalfOffset;
                 CrossingAIEntity ent = SpawnVehicleEntity(
                     aiParent.transform,
                     $"OncomingAI_{i}",
-                    new Vector3(Level10Layout.GetRoadCenterXAtY(spawnYs[i]) - Level10Layout.LaneHalfOffset, spawnYs[i], 0f),
+                    new Vector3(oncomingX, spawnYs[i], 0f),
                     sprites[i],
                     i == 2 ? 0.72f : 0.65f,
                     false,
                     true);
-                ent.ConfigureOncoming(Level10Layout.TownRoadX - Level10Layout.LaneHalfOffset, spawnYs[i], -22f, 5.2f);
+                ent.ConfigureOncoming(oncomingX, spawnYs[i], -22f, 5.2f);
                 oncoming[i] = ent;
             }
         }
@@ -825,16 +908,16 @@ namespace TrafficTown2D.Level10
             go.transform.position = pos;
             go.transform.localScale = new Vector3(scale, scale, 1f);
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            SpriteRenderer sr = GetOrAdd<SpriteRenderer>(go);
             sr.sprite = spr;
             sr.sortingOrder = 9;
 
-            CapsuleCollider2D col = go.AddComponent<CapsuleCollider2D>();
+            CapsuleCollider2D col = GetOrAdd<CapsuleCollider2D>(go);
             col.size = new Vector2(1.4f, 2.95f);
             col.direction = CapsuleDirection2D.Vertical;
             col.isTrigger = false;
 
-            CrossingAIEntity ent = go.AddComponent<CrossingAIEntity>();
+            CrossingAIEntity ent = GetOrAdd<CrossingAIEntity>(go);
             if (configureQueued && !isOncoming) ent.ConfigureQueuedCar(pos, pos.x);
             return ent;
         }
@@ -912,44 +995,42 @@ namespace TrafficTown2D.Level10
             ui.missionCardRoot = StickerHUDHelper.EnsureMissionCard(canvas.transform, "MISSION 1 / 6", first.title, first.objectives, new[] { 0, 0, 0 });
 
             RectTransform scoreCardRt = StickerHUDHelper.EnsureScoreAndMeterCard(canvas.transform, 100, 1f);
-            scoreCardRt.sizeDelta = new Vector2(215f, 118f);
             ui.scoreText = scoreCardRt.Find("Face/ScoreValue")?.GetComponent<TMP_Text>();
+            ui.safetyPercentText = scoreCardRt.Find("Face/MeterLabel")?.GetComponent<TMP_Text>();
             ui.safetyBarFill = scoreCardRt.Find("Face/MeterBar/Fill")?.GetComponent<Image>();
-            Transform faceTr = scoreCardRt.Find("Face");
-            if (faceTr != null)
-            {
-                ui.safetyPercentText = CreateUIText(faceTr, "SafetyRatingLabel", "SAFETY RATING: 100%", 10.5f, TextAlignmentOptions.Center, new Vector2(190f, 16f), new Vector2(0f, 8f), new Vector2(0.5f, 0f), ThemeColors.Ink, FontStyles.Bold);
-            }
 
             StickerHUDHelper.EnsurePauseButton(canvas.transform, ui.TogglePause);
 
-            // 2. Top-Center Status Pill + Feedback Toast
-            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(400f, 54f), ThemeColors.GoGreen, pillSpr);
+            // 2. Compact Top-Center Status Pill + Single Feedback Toast
+            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(330f, 44f), ThemeColors.LightMint, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(pill, ThemeColors.Emerald);
             ui.statusPillRoot = pill;
             ui.statusPillBg = pill.GetComponent<Image>();
-            ui.statusPillTitle = CreateUIText(pill.transform, "Title", "[ROAD CLEAR]", 15f, TextAlignmentOptions.Center, new Vector2(380f, 22f), new Vector2(0f, -6f), new Vector2(0.5f, 1f), Color.white, FontStyles.Bold);
-            ui.statusPillSub = CreateUIText(pill.transform, "Sub", "Drive North toward Crossing 10-A", 12f, TextAlignmentOptions.Center, new Vector2(380f, 20f), new Vector2(0f, -28f), new Vector2(0.5f, 1f), Color.white, FontStyles.Normal);
+            ui.statusPillTitle = CreateUIText(pill.transform, "Title", "[ROAD CLEAR]", 13.5f, TextAlignmentOptions.Center, new Vector2(310f, 18f), new Vector2(0f, -5f), new Vector2(0.5f, 1f), ThemeColors.LightTextPositive, FontStyles.Bold);
+            ui.statusPillSub = CreateUIText(pill.transform, "Sub", "Drive North toward Crossing 10-A", 10.5f, TextAlignmentOptions.Center, new Vector2(310f, 16f), new Vector2(0f, -24f), new Vector2(0.5f, 1f), ThemeColors.LightTextPositive, FontStyles.Normal);
 
-            GameObject fb = CreateUIPanel(canvas.transform, "FeedbackToast", new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(560f, 44f), ThemeColors.Purple, pillSpr);
+            GameObject fb = CreateUIPanel(canvas.transform, "FeedbackToast", new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(440f, 42f), ThemeColors.LightSkyMist, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(fb, ThemeColors.SkyBlue);
             ui.feedbackBanner = fb;
             ui.feedbackBg = fb.GetComponent<Image>();
-            ui.feedbackText = CreateUIText(fb.transform, "Label", "", 14f, TextAlignmentOptions.Center, new Vector2(536f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f), Color.white, FontStyles.Bold);
+            ui.feedbackText = CreateUIText(fb.transform, "Label", "", 14f, TextAlignmentOptions.Center, new Vector2(416f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.LightTextInk, FontStyles.Bold);
             fb.SetActive(false);
 
-            // Sightline Callout (Mission 5)
-            GameObject sightPanel = CreateUIPanel(canvas.transform, "SightlineCallout", new Vector2(0.5f, 1f), new Vector2(0f, -142f), new Vector2(380f, 42f), ThemeColors.GoGreen, pillSpr);
+            // Hidden Sightline Callout placeholder (routed cleanly through single FeedbackToast)
+            GameObject sightPanel = CreateUIPanel(canvas.transform, "SightlineCallout", new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(440f, 42f), ThemeColors.LightMint, pillSpr);
             ui.sightlineCalloutPanel = sightPanel;
             ui.sightlineCalloutBg = sightPanel.GetComponent<Image>();
-            ui.sightlineCalloutText = CreateUIText(sightPanel.transform, "Label", "Left Track Clear", 14.5f, TextAlignmentOptions.Center, new Vector2(360f, 34f), Vector2.zero, new Vector2(0.5f, 0.5f), Color.white, FontStyles.Bold);
+            ui.sightlineCalloutText = CreateUIText(sightPanel.transform, "Label", "Left Track Clear", 14f, TextAlignmentOptions.Center, new Vector2(416f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.LightTextPositive, FontStyles.Bold);
             sightPanel.SetActive(false);
 
             // Emergency Stall Overlay (Mission 6)
-            GameObject emerg = CreateUIPanel(canvas.transform, "EmergencyStallOverlay", new Vector2(0.5f, 1f), new Vector2(0f, -152f), new Vector2(680f, 78f), ThemeColors.StopRed, cardSpr);
+            GameObject emerg = CreateUIPanel(canvas.transform, "EmergencyStallOverlay", new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(560f, 70f), ThemeColors.LightCoral, cardSpr);
+            StickerAssetFactory.ApplyCardOutline(emerg, ThemeColors.Crimson);
             ui.emergencyOverlay = emerg;
-            ui.emergencyCountdownText = CreateUIText(emerg.transform, "PromptText", "TRAIN IMPACT IN: 6.0s\nTAP [R] TO RESTART! | PRESS [F] TO EXIT CAR!", 13.5f, TextAlignmentOptions.Center, new Vector2(656f, 44f), new Vector2(0f, -8f), new Vector2(0.5f, 1f), Color.white, FontStyles.Bold);
+            ui.emergencyCountdownText = CreateUIText(emerg.transform, "PromptText", "TRAIN IMPACT IN: 6.0s\nTAP [R] TO RESTART! | PRESS [F] TO EXIT CAR!", 12.5f, TextAlignmentOptions.Center, new Vector2(540f, 38f), new Vector2(0f, -6f), new Vector2(0.5f, 1f), ThemeColors.LightTextDanger, FontStyles.Bold);
 
-            GameObject ignTrack = CreateUIPanel(emerg.transform, "IgnitionTrack", new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(540f, 14f), Color.white, trackSpr);
-            GameObject ignFill = CreateUIPanel(ignTrack.transform, "Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(540f, 14f), ThemeColors.GoGreen, fillSpr);
+            GameObject ignTrack = CreateUIPanel(emerg.transform, "IgnitionTrack", new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(480f, 12f), ThemeColors.LightSkyMist, trackSpr);
+            GameObject ignFill = CreateUIPanel(ignTrack.transform, "Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(480f, 12f), ThemeColors.Emerald, fillSpr);
             Image ignImg = ignFill.GetComponent<Image>();
             ignImg.type = Image.Type.Filled;
             ignImg.fillMethod = Image.FillMethod.Horizontal;
@@ -957,19 +1038,25 @@ namespace TrafficTown2D.Level10
             ui.ignitionBarFill = ignImg;
             emerg.SetActive(false);
 
-            // 3. Bottom-Left Digital Speedometer + Non-Overlapping Warning Badge strictly above it
+            // 3. Compact Bottom-Left Speedometer (150x76 px)
             BuildBottomLeftSpeedometer(canvas.transform, ui, cardSpr, cardShadowSpr, pillSpr, circleSpr);
 
-            // 4. Bottom-Center Control Hint Bar (non-overlapping left/right corners)
-            GameObject hintShadow = CreateUIPanel(canvas.transform, "ControlsBar_Shadow", new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(780f, 38f), ThemeColors.Ink, pillSpr);
-            hintShadow.GetComponent<Image>().raycastTarget = false;
-            GameObject hintBar = CreateUIPanel(canvas.transform, "ControlsBar", new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(780f, 38f), ThemeColors.SunYellow, pillSpr);
-            CreateUIText(hintBar.transform, "Hints", "W/A/S/D : Drive  |  SPACE : Brake  |  Q/E : Look Left/Right & Signals  |  R : Restart Engine  |  F : Exit Car", 12.2f, TextAlignmentOptions.Center, new Vector2(756f, 30f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.Ink, FontStyles.Bold);
+            // 4. Standardized KeyCap Control Hint Bar (Bottom-Center, y = 10px below CarIndicatorHUD)
+            StickerHUDHelper.EnsureKeyCapHints(canvas.transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal"),
+                ("R", "Engine"),
+                ("F", "Exit")
+            });
 
-            // 5. Bottom-Right Real-Time Minimap
-            GameObject mapShadow = CreateUIPanel(canvas.transform, "MiniMap_Shadow", new Vector2(1f, 0f), new Vector2(-25f, 19f), new Vector2(220f, 165f), ThemeColors.Ink, cardShadowSpr);
+            // 5. Compact Bottom-Right Real-Time Minimap
+            GameObject mapShadow = CreateUIPanel(canvas.transform, "MiniMap_Shadow", new Vector2(1f, 0f), new Vector2(-16f, 12f), new Vector2(196f, 140f), ThemeColors.LightCardShadow, cardShadowSpr);
             mapShadow.GetComponent<Image>().raycastTarget = false;
-            GameObject mapPanel = CreateUIPanel(canvas.transform, "MiniMapPanel", new Vector2(1f, 0f), new Vector2(-25f, 25f), new Vector2(220f, 165f), new Color(0.08f, 0.12f, 0.08f, 0.92f), cardSpr);
+            GameObject mapPanel = CreateUIPanel(canvas.transform, "MiniMapPanel", new Vector2(1f, 0f), new Vector2(-16f, 16f), new Vector2(196f, 140f), ThemeColors.LightMinimapBg, cardSpr);
+            StickerAssetFactory.ApplyCardOutline(mapPanel, ThemeColors.SkyBlue);
             Level10MiniMapController mm = GetOrAdd<Level10MiniMapController>(mapPanel);
             mm.Initialize(mapPanel.GetComponent<RectTransform>(), playerCar);
             ui.miniMap = mm;
@@ -980,32 +1067,41 @@ namespace TrafficTown2D.Level10
 
         private static void BuildBottomLeftSpeedometer(Transform canvasTr, Level10UIController ui, Sprite cardSpr, Sprite shadowSpr, Sprite pillSpr, Sprite circleSpr)
         {
-            GameObject warnBadge = CreateUIPanel(canvasTr, "WarningAboveSpeedo", new Vector2(0f, 0f), new Vector2(25f, 146f), new Vector2(236f, 34f), ThemeColors.StopRed, pillSpr);
+            GameObject warnBadge = CreateUIPanel(canvasTr, "WarningAboveSpeedo", new Vector2(0f, 0f), new Vector2(16f, 128f), new Vector2(180f, 24f), ThemeColors.LightCoral, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(warnBadge, ThemeColors.Crimson);
             ui.warningBadgeAboveSpeedo = warnBadge;
-            ui.warningBadgeText = CreateUIText(warnBadge.transform, "Label", "WARNING!", 12.5f, TextAlignmentOptions.Center, new Vector2(220f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f), Color.white, FontStyles.Bold);
+            ui.warningBadgeText = CreateUIText(warnBadge.transform, "Label", "WARNING!", 10.5f, TextAlignmentOptions.Center, new Vector2(168f, 20f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.LightTextDanger, FontStyles.Bold);
             warnBadge.SetActive(false);
 
-            GameObject spShadow = CreateUIPanel(canvasTr, "Speedo_Shadow", new Vector2(0f, 0f), new Vector2(25f, 19f), new Vector2(215f, 112f), ThemeColors.Ink, shadowSpr);
+            GameObject spShadow = CreateUIPanel(canvasTr, "Speedo_Shadow", new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(150f, 76f), ThemeColors.LightCardShadow, shadowSpr);
             spShadow.GetComponent<Image>().raycastTarget = false;
-            GameObject spCard = CreateUIPanel(canvasTr, "SpeedoCard", new Vector2(0f, 0f), new Vector2(25f, 25f), new Vector2(215f, 112f), ThemeColors.SunYellow, cardSpr);
+            GameObject spCard = CreateUIPanel(canvasTr, "SpeedoCard", new Vector2(0f, 0f), new Vector2(16f, 16f), new Vector2(150f, 76f), ThemeColors.LightCardCream, cardSpr);
+            StickerAssetFactory.ApplyCardOutline(spCard, ThemeColors.SkyBlue);
 
-            ui.speedValueText = CreateUIText(spCard.transform, "SpeedVal", "0", 38f, TextAlignmentOptions.Left, new Vector2(90f, 46f), new Vector2(18f, -14f), new Vector2(0f, 1f), ThemeColors.Ink, FontStyles.Bold);
-            CreateUIText(spCard.transform, "KmhUnit", "KM/H", 13f, TextAlignmentOptions.Left, new Vector2(70f, 20f), new Vector2(18f, -62f), new Vector2(0f, 1f), ThemeColors.Ink, FontStyles.Bold);
+            ui.speedValueText = CreateUIText(spCard.transform, "SpeedVal", "0", 30f, TextAlignmentOptions.MidlineLeft, new Vector2(76f, 34f), new Vector2(12f, -10f), new Vector2(0f, 1f), ThemeColors.LightTextInk, FontStyles.Bold);
+            CreateUIText(spCard.transform, "KmhUnit", "KM/H", 10.5f, TextAlignmentOptions.MidlineLeft, new Vector2(48f, 18f), new Vector2(90f, -20f), new Vector2(0f, 1f), ThemeColors.LightTextMuted, FontStyles.Bold);
 
-            GameObject gearPill = CreateUIPanel(spCard.transform, "GearPill", new Vector2(1f, 0f), new Vector2(-14f, 12f), new Vector2(102f, 26f), ThemeColors.GoGreen, pillSpr);
+            GameObject barBg = CreateUIPanel(spCard.transform, "SpeedBar", new Vector2(0f, 0f), new Vector2(12f, 12f), new Vector2(126f, 9f), ThemeColors.LightSkyMist, StickerAssetFactory.GetProgressTrack());
+            StickerAssetFactory.ApplyPillOutline(barBg, ThemeColors.SkyBlue);
+            GameObject barFill = CreateUIPanel(barBg.transform, "Fill", new Vector2(0f, 0f), Vector2.zero, Vector2.zero, ThemeColors.Emerald, StickerAssetFactory.GetProgressFill());
+            StickerHUDHelper.SetRect(barFill.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+
+            GameObject gearPill = CreateUIPanel(canvasTr, "GearPill", new Vector2(0f, 0f), new Vector2(16f, 98f), new Vector2(150f, 24f), ThemeColors.LightMint, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(gearPill, ThemeColors.Emerald);
             ui.speedGearBg = gearPill.GetComponent<Image>();
-            ui.speedGearText = CreateUIText(gearPill.transform, "GearText", "PARKED", 11.5f, TextAlignmentOptions.Center, new Vector2(96f, 22f), Vector2.zero, new Vector2(0.5f, 0.5f), Color.white, FontStyles.Bold);
+            ui.speedGearText = CreateUIText(gearPill.transform, "GearText", "PARKED", 10.5f, TextAlignmentOptions.Center, new Vector2(140f, 20f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.LightTextPositive, FontStyles.Bold);
 
-            // Speed limit 40 badge inside card top-right
-            GameObject limitCircle = CreateUIPanel(spCard.transform, "SpeedLimitCircle", new Vector2(1f, 1f), new Vector2(-16f, -14f), new Vector2(40f, 40f), Color.white, circleSpr);
-            CreateUIText(limitCircle.transform, "Num", "40", 15f, TextAlignmentOptions.Center, new Vector2(36f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.StopRed, FontStyles.Bold);
+            // Speed limit 40 circular badge cleanly aligned beside the 150x76 speedometer
+            GameObject limitCircle = CreateUIPanel(spCard.transform, "SpeedLimitCircle", new Vector2(1f, 0.5f), new Vector2(10f, 0f), new Vector2(46f, 46f), Color.white, StickerAssetFactory.GetSpeedLimitSign());
+            limitCircle.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+            CreateUIText(limitCircle.transform, "Num", "40", 19f, TextAlignmentOptions.Center, new Vector2(42f, 42f), Vector2.zero, new Vector2(0.5f, 0.5f), ThemeColors.Ink, FontStyles.Bold);
         }
 
         private static GameObject BuildHowToPlayModal(Transform parent, Level10UIController ui)
         {
             var (modalRoot, cardFace) = StickerHUDHelper.CreateModalBase(parent, "Level10HowToPlayModal", 380f, 520f);
 
-            CreateUIText(cardFace, "Title", "HOW TO PLAY: RAILWAY LEVEL CROSSING", 19.5f, TextAlignmentOptions.Center, new Vector2(480f, 32f), new Vector2(0f, -24f), new Vector2(0.5f, 1f), ThemeColors.Ink, FontStyles.Bold);
+            CreateUIText(cardFace, "Title", "HOW TO PLAY: RAILWAY LEVEL CROSSING", 19.5f, TextAlignmentOptions.Center, new Vector2(480f, 32f), new Vector2(0f, -24f), new Vector2(0.5f, 1f), ThemeColors.LightTextInk, FontStyles.Bold);
 
             string body =
                 "<b>MASTER ALL 6 RAILWAY CROSSING SCENARIOS:</b>\n\n" +
@@ -1015,7 +1111,7 @@ namespace TrafficTown2D.Level10
                 "• <b>Unmanned Crossing:</b> Stop to <b>0 KM/H</b>, then press <b>[Q]</b> (Left) & <b>[E]</b> (Right).\n" +
                 "• <b>Engine Stall Emergency:</b> Rapidly tap <b>[R]</b> to restart OR press <b>[F]</b> to abandon car!";
 
-            CreateUIText(cardFace, "Body", body, 13.8f, TextAlignmentOptions.TopLeft, new Vector2(470f, 215f), new Vector2(0f, -66f), new Vector2(0.5f, 1f), ThemeColors.Ink, FontStyles.Normal);
+            CreateUIText(cardFace, "Body", body, 13.8f, TextAlignmentOptions.TopLeft, new Vector2(470f, 215f), new Vector2(0f, -66f), new Vector2(0.5f, 1f), ThemeColors.LightTextInk, FontStyles.Normal);
 
             StickerHUDHelper.CreatePrimaryButton(cardFace, "StartLevel10Btn", "GOT IT - START!", new Vector2(0f, -316f), ui.DismissHowToPlay, new Vector2(280f, 44f), 16f);
             return modalRoot;
@@ -1087,22 +1183,12 @@ namespace TrafficTown2D.Level10
 
         private static Sprite LoadSpriteOrSquare(string path)
         {
-#if UNITY_EDITOR
-            Sprite s = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            if (s != null) return s;
-#endif
-            Sprite res = Resources.Load<Sprite>(path);
-            return res != null ? res : GetFallbackSquare();
+            return TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite(path, GetFallbackSquare());
         }
 
         private static Sprite LoadSpriteOrCircle(string path)
         {
-#if UNITY_EDITOR
-            Sprite s = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            if (s != null) return s;
-#endif
-            Sprite res = Resources.Load<Sprite>(path);
-            return res != null ? res : GetFallbackCircle();
+            return TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite(path, GetFallbackCircle());
         }
 
         private static Sprite GetFallbackSquare()

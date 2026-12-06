@@ -101,7 +101,7 @@ namespace TrafficTown2D.Gameplay
             sr.sortingOrder = 5;
             bodySprite.transform.localScale = new Vector3(1.8f, 0.8f, 1f);
 
-            feedback?.Show("🚨 EMERGENCY VEHICLE! Pull over to the side and STOP!");
+            feedback?.Show("[!] EMERGENCY VEHICLE! Pull over to the side and STOP!");
         }
 
         private void UpdateEmergencyResponse()

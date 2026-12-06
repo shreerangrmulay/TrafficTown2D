@@ -769,44 +769,81 @@ namespace TrafficTown2D.Player
 
 
         /// <summary>
-
         /// Level 7: Distracted Driving city street network.
-
+        /// Strictly enforces asphalt limits along straight streets, parking bays, and Curved Park Way.
         /// </summary>
-
         private bool ClampLevel7(Vector2 pos, ref Vector2 clamped, ref Vector2 vel)
         {
-            // South Avenue (Y: -23.6 to -16.4, X: -38.6 to 38.6)
-            if (pos.x >= -39.0f && pos.x <= 39.0f && pos.y >= -24.2f && pos.y <= -15.8f) { clamped = pos; return true; }
+            // South Avenue (Y = -20, width 7.2 -> safe interior +/- 3.20)
+            if (pos.x >= -38.20f && pos.x <= 38.20f && pos.y >= -23.20f && pos.y <= -16.80f) { clamped = pos; return true; }
 
-            // SafeStop 1 Bay (South Ave East: X: 10 to 20, Y: -26.6 to -20)
-            if (pos.x >= 9.5f && pos.x <= 20.5f && pos.y >= -27.2f && pos.y <= -15.8f) { clamped = pos; return true; }
+            // SafeStop 1 Bay (Indian LHT: North verge of South Ave East, X: 10 to 20, Y: -20 to -12.1)
+            if (pos.x >= 10.4f && pos.x <= 19.6f && pos.y >= -23.20f && pos.y <= -12.4f) { clamped = pos; return true; }
 
-            // East Boulevard (X: 31.4 to 38.6, Y: -23.6 to 23.6)
-            if (pos.x >= 31.0f && pos.x <= 39.0f && pos.y >= -24.2f && pos.y <= 24.2f) { clamped = pos; return true; }
+            // East Boulevard (X = 35, width 7.2)
+            if (pos.x >= 31.80f && pos.x <= 38.20f && pos.y >= -23.20f && pos.y <= 23.20f) { clamped = pos; return true; }
 
-            // North Avenue (Y: 16.4 to 23.6, X: -38.6 to 38.6)
-            if (pos.x >= -39.0f && pos.x <= 39.0f && pos.y >= 15.8f && pos.y <= 24.2f) { clamped = pos; return true; }
+            // North Avenue (Y = 20, width 7.2)
+            if (pos.x >= -38.20f && pos.x <= 38.20f && pos.y >= 16.80f && pos.y <= 23.20f) { clamped = pos; return true; }
 
-            // West Avenue (X: -38.6 to -31.4, Y: -23.6 to 23.6)
-            if (pos.x >= -39.0f && pos.x <= -31.0f && pos.y >= -24.2f && pos.y <= 24.2f) { clamped = pos; return true; }
+            // West Avenue (X = -35, width 7.2)
+            if (pos.x >= -38.20f && pos.x <= -31.80f && pos.y >= -23.20f && pos.y <= 23.20f) { clamped = pos; return true; }
 
             // SafeStop 2 Bay (West Ave: X: -41.6 to -35, Y: -15 to -5)
-            if (pos.x >= -42.5f && pos.x <= -31.0f && pos.y >= -16.0f && pos.y <= -4.0f) { clamped = pos; return true; }
+            if (pos.x >= -41.2f && pos.x <= -31.80f && pos.y >= -14.6f && pos.y <= -5.4f) { clamped = pos; return true; }
 
-            // Central Street (X: -3.6 to 3.6, Y: -23.6 to 23.6)
-            if (pos.x >= -4.2f && pos.x <= 4.2f && pos.y >= -24.2f && pos.y <= 24.2f) { clamped = pos; return true; }
+            // Central Street (X = 0, width 7.2)
+            if (pos.x >= -3.20f && pos.x <= 3.20f && pos.y >= -23.20f && pos.y <= 23.20f) { clamped = pos; return true; }
 
-            // Side Road (Y: -3.6 to 3.6, X: -38.6 to 3.6)
-            if (pos.x >= -39.0f && pos.x <= 4.2f && pos.y >= -4.2f && pos.y <= 4.2f) { clamped = pos; return true; }
+            // Side Road (Y = 0, X: -35 to 0, width 7.2)
+            if (pos.x >= -38.20f && pos.x <= 3.20f && pos.y >= -3.20f && pos.y <= 3.20f) { clamped = pos; return true; }
 
-            // Curved Park Way corridor (from (-35, 5) to (-10, 20))
-            if (pos.x >= -39.0f && pos.x <= -6.0f && pos.y >= 2.0f && pos.y <= 24.0f)
+            // Curved Park Way G1 cubic Bezier corridor: p0=(-26, 0), p1=(-26, 12), p2=(-18, 18), p3=(-10, 20), half-width 3.20
+            Vector2 p0 = new Vector2(-26.0f, 0.0f);
+            Vector2 p1 = new Vector2(-26.0f, 12.0f);
+            Vector2 p2 = new Vector2(-18.0f, 18.0f);
+            Vector2 p3 = new Vector2(-10.0f, 20.0f);
+
+            if ((pos - p0).sqrMagnitude <= 3.45f * 3.45f || (pos - p3).sqrMagnitude <= 3.45f * 3.45f)
             {
                 clamped = pos;
                 return true;
             }
 
+            const int samples = 32;
+            const float maxCurveRadius = 3.18f;
+            float bestDistSq = float.MaxValue;
+            Vector2 bestClosest = p0;
+            Vector2 prev = p0;
+            for (int i = 1; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                float u = 1f - t;
+                Vector2 curr = (u * u * u) * p0 + (3f * u * u * t) * p1 + (3f * u * t * t) * p2 + (t * t * t) * p3;
+                Vector2 seg = curr - prev;
+                float segLenSq = seg.sqrMagnitude;
+                float proj = segLenSq > 1e-6f ? Mathf.Clamp01(Vector2.Dot(pos - prev, seg) / segLenSq) : 0f;
+                Vector2 closest = prev + seg * proj;
+                float distSq = (pos - closest).sqrMagnitude;
+                if (distSq < bestDistSq)
+                {
+                    bestDistSq = distSq;
+                    bestClosest = closest;
+                }
+                prev = curr;
+            }
+
+            if (bestDistSq <= maxCurveRadius * maxCurveRadius)
+            {
+                clamped = pos;
+                return true;
+            }
+
+            Vector2 dirOut = (pos - bestClosest);
+            if (dirOut.sqrMagnitude > 1e-5f)
+            {
+                clamped = bestClosest + dirOut.normalized * (maxCurveRadius - 0.04f);
+            }
             return false;
         }
 
@@ -846,7 +883,7 @@ namespace TrafficTown2D.Player
 
 
 
-            // 4. S-Curve across southern valley from (-11.4, -15) to (20, -15):
+            // 4. S-Curve across southern valley from (-11.4, -15) to (20, -15) (cosine dip):
 
             if (x >= -14f && x <= 23f && y >= -28f && y <= -8f)
 
@@ -854,7 +891,7 @@ namespace TrafficTown2D.Player
 
                 float t = Mathf.Clamp01((x - (-11.4f)) / (20f - (-11.4f)));
 
-                float expectedY = Mathf.Lerp(-15f, -15f, t) - 8f * 4f * t * (1f - t);
+                float expectedY = -15f - 8f * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * t));
 
                 if (Mathf.Abs(y - expectedY) <= 5.8f) { clamped = pos; return true; }
 
@@ -884,9 +921,9 @@ namespace TrafficTown2D.Player
 
             // 7. Branch B Detour:
 
-            // CurveIn & East Detour (X in [22, 44], Y in [-3, 23])
+            // CurveIn & East Detour (X in [21, 44], Y in [-3, 23])
 
-            if (x >= 22.0f && x <= 44.0f && y >= -3.0f && y <= 23.0f) { clamped = pos; return true; }
+            if (x >= 21.0f && x <= 44.0f && y >= -3.0f && y <= 23.0f) { clamped = pos; return true; }
 
             // North Arm & Merge Junction (X in [-6, 44], Y in [19.5, 30.5])
 

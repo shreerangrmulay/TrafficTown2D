@@ -111,7 +111,7 @@ namespace TrafficTown2D.Audio
                 return;
             }
 
-            int clamped = Mathf.Clamp(levelNumber, 1, 10);
+            int clamped = Mathf.Clamp(levelNumber, 1, 14);
             PlayTrack((BgmTrackId)clamped);
         }
 
@@ -122,6 +122,10 @@ namespace TrafficTown2D.Audio
                 return BgmTrackId.MenuAndQuiz;
             }
 
+            if (sceneName.StartsWith("Level14")) return BgmTrackId.Level14;
+            if (sceneName.StartsWith("Level13")) return BgmTrackId.Level13;
+            if (sceneName.StartsWith("Level12")) return BgmTrackId.Level12;
+            if (sceneName.StartsWith("Level11")) return BgmTrackId.Level11;
             if (sceneName.StartsWith("Level10")) return BgmTrackId.Level10;
             if (sceneName.StartsWith("Level9")) return BgmTrackId.Level9;
             if (sceneName.StartsWith("Level8")) return BgmTrackId.Level8;

@@ -73,7 +73,7 @@ namespace TrafficTown2D.Level8
 
             // 1. Environment & Route Construction
             GameObject env = FindOrCreate("Environment");
-            if (env.transform.Find("Level8_Scenery_v2") == null || env.transform.Find("CrossingPedestrian_5") == null)
+            if (env.transform.Find("Level8_Scenery_v3") == null || env.transform.Find("CrossingPedestrian_5") == null)
             {
                 for (int i = env.transform.childCount - 1; i >= 0; i--)
                 {
@@ -84,7 +84,7 @@ namespace TrafficTown2D.Level8
                     }
                 }
                 BuildCompleteRoadEnvironment(env.transform);
-                FindOrCreateChild(env.transform, "Level8_Scenery_v2");
+                FindOrCreateChild(env.transform, "Level8_Scenery_v3");
             }
 
             // 2. Player Car
@@ -121,7 +121,23 @@ namespace TrafficTown2D.Level8
             // 6. Turn Indicator HUD
             CarIndicatorHUD.EnsureHUD(indCtrl);
 
+            Canvas sceneCanvas = FindSceneCanvas();
+            LevelIntroController.HealRuntimeCanvasAndInput(sceneCanvas != null ? sceneCanvas.name : null);
+
             Debug.Log("[Level8Bootstrap] Level 8 — THE OVERTAKE initialized successfully.");
+        }
+
+        private static Canvas FindSceneCanvas()
+        {
+            Canvas[] all = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].GetComponent<MobileTouchControlsManager>() == null)
+                {
+                    return all[i];
+                }
+            }
+            return null;
         }
 
         #region Infrastructure Helpers
@@ -279,12 +295,12 @@ namespace TrafficTown2D.Level8
                 CreateSprite(zebra.transform, $"StripeE_{cy:F1}", new Vector3(5.0f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
             }
 
-            // Crisp White Stop Line before crosswalk at Y = 193.5f across right lane
-            CreateSprite(zebra.transform, "StopLine", new Vector3(1.65f, -2.5f, 0f), new Vector3(3.1f, 0.38f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f), -7, square);
+            // Crisp White Stop Line before crosswalk at Y = 193.5f across left lane (Indian LHT)
+            CreateSprite(zebra.transform, "StopLine", new Vector3(-1.65f, -2.5f, 0f), new Vector3(3.1f, 0.38f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f), -7, square);
 
-            // Crossing Signal Post at SE corner of crossing (matching previous levels)
+            // Crossing Signal Post at SW corner of crossing (left-hand driver side)
             GameObject sigPost = FindOrCreateChild(zebra.transform, "CrossingSignalPost");
-            sigPost.transform.position = new Vector3(4.1f, 194.2f, 0f);
+            sigPost.transform.position = new Vector3(-4.1f, 194.2f, 0f);
             CreateSprite(sigPost.transform, "Pole", new Vector3(0f, -0.35f, 0f), new Vector3(0.16f, 1.0f, 1f), new Color(0.25f, 0.28f, 0.32f, 1f), 6, square);
             CreateSprite(sigPost.transform, "Box", new Vector3(0f, 0.25f, 0f), new Vector3(0.65f, 1.15f, 1f), new Color(0.12f, 0.14f, 0.16f, 1f), 7, square);
             CreateSprite(sigPost.transform, "WalkGlow", new Vector3(0f, 0.42f, 0f), new Vector3(0.32f, 0.32f, 1f), ThemeColors.GoGreen, 8, circle);
@@ -320,28 +336,28 @@ namespace TrafficTown2D.Level8
         {
             GameObject signs = FindOrCreateChild(env, "RoadSigns");
 
-            // Sign 1 (Y = 0): Overtaking Permitted
-            CreateSignPost(signs.transform, "Sign_Permitted_M1", new Vector3(3.8f, 0f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
+            // Sign 1 (Y = 0): Overtaking Permitted (Left grass verge for Indian LHT)
+            CreateSignPost(signs.transform, "Sign_Permitted_M1", new Vector3(-3.8f, 0f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
 
             // Sign 2 (Y = 56): No Overtaking (Red Prohibition)
-            CreateSignPost(signs.transform, "Sign_NoOvertake_M2", new Vector3(3.8f, 56f, 0f), "[NO OVERTAKING]", new Color(0.85f, 0.20f, 0.20f, 1f));
+            CreateSignPost(signs.transform, "Sign_NoOvertake_M2", new Vector3(-3.8f, 56f, 0f), "[NO OVERTAKING]", new Color(0.85f, 0.20f, 0.20f, 1f));
 
             // Sign 3 (Y = 116): Blind Bend Ahead
-            CreateSignPost(signs.transform, "Sign_BlindBend_M3", new Vector3(3.8f, 116f, 0f), "[! BLIND BEND]", new Color(0.95f, 0.65f, 0.10f, 1f));
+            CreateSignPost(signs.transform, "Sign_BlindBend_M3", new Vector3(-3.8f, 116f, 0f), "[! BLIND BEND]", new Color(0.95f, 0.65f, 0.10f, 1f));
 
             // Sign 4 (Y = 142): Hill Crest
-            CreateSignPost(signs.transform, "Sign_HillCrest_M3", new Vector3(3.8f, 142f, 0f), "[! HILL CREST]", new Color(0.95f, 0.65f, 0.10f, 1f));
+            CreateSignPost(signs.transform, "Sign_HillCrest_M3", new Vector3(-3.8f, 142f, 0f), "[! HILL CREST]", new Color(0.95f, 0.65f, 0.10f, 1f));
 
             // Sign 5 (Y = 188 & 192): Pedestrian Crossing Warning Signs with graphic sign icons (Both Sides)
             CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Right", new Vector3(4.0f, 188f, 0f), "PEDESTRIAN CROSSING", 0.65f);
             CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Left", new Vector3(-4.0f, 188f, 0f), "ZEBRA CROSSING", 0.65f);
-            CreateRoadSignIcon(signs.transform, "Sign_StopLine_M4", new Vector3(4.0f, 192.2f, 0f), "STOP", 0.55f);
+            CreateRoadSignIcon(signs.transform, "Sign_StopLine_M4", new Vector3(-4.0f, 192.2f, 0f), "STOP", 0.55f);
 
             // Sign 6 (Y = 236): Overtaking Permitted
-            CreateSignPost(signs.transform, "Sign_Permitted_M5", new Vector3(3.8f, 236f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
+            CreateSignPost(signs.transform, "Sign_Permitted_M5", new Vector3(-3.8f, 236f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
 
-            // Finish Arch Sign on right verge (Y = 300.5)
-            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(4.0f, 300.5f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
+            // Finish Arch Sign on left verge (Y = 300.5)
+            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(-4.0f, 300.5f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
         }
 
         private static void CreateSignPost(Transform parent, string name, Vector3 pos, string text, Color badgeColor)
@@ -532,7 +548,7 @@ namespace TrafficTown2D.Level8
         {
             GameObject car = new GameObject("PlayerCar");
             car.transform.SetParent(env, false);
-            car.transform.position = new Vector3(1.5f, -5f, 0f); // Right lane
+            car.transform.position = new Vector3(-1.5f, -5f, 0f); // Left lane (Indian LHT)
             car.transform.rotation = Quaternion.identity;
             car.tag = "Player";
 
@@ -560,7 +576,7 @@ namespace TrafficTown2D.Level8
         #region UI Construction
                 private static Level8UIController EnsureUI()
         {
-            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindSceneCanvas();
             if (canvas == null)
             {
                 GameObject canvasObj = new GameObject("Level8_Canvas");
@@ -612,83 +628,90 @@ namespace TrafficTown2D.Level8
             Sprite trackSpr = StickerAssetFactory.GetProgressTrack();
             Sprite fillSpr = StickerAssetFactory.GetProgressFill();
 
-            // 1. Mission Card (Top-Left: 420 x 140)
-            GameObject mShadow = CreateUIPanel(canvas.transform, "MissionCard_Shadow", new Vector2(0f, 1f), new Vector2(25f, -31f), new Vector2(320f, 145f), ThemeColors.Ink);
+            // 1. Compact Mission Card (Top-Left, max-width 292px <= 300px)
+            GameObject mShadow = CreateUIPanel(canvas.transform, "MissionCard_Shadow", new Vector2(0f, 1f), new Vector2(16f, -20f), new Vector2(292f, 122f), ThemeColors.LightCardShadow);
             mShadow.GetComponent<Image>().sprite = cardShadowSpr;
             mShadow.GetComponent<Image>().raycastTarget = false;
 
-            GameObject mCard = CreateUIPanel(canvas.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(25f, -25f), new Vector2(320f, 145f), ThemeColors.SunYellow);
+            GameObject mCard = CreateUIPanel(canvas.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(292f, 122f), ThemeColors.LightCardCream);
             mCard.GetComponent<Image>().sprite = cardSpr;
+            StickerAssetFactory.ApplyCardOutline(mCard, ThemeColors.SkyBlue);
 
-            GameObject mBadgeObj = CreateUIPanel(mCard.transform, "BadgePill", new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(160f, 32f), ThemeColors.Purple);
+            GameObject mBadgeObj = CreateUIPanel(mCard.transform, "BadgePill", new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(114f, 20f), ThemeColors.LightLavender);
             mBadgeObj.GetComponent<Image>().sprite = pillSpr;
-            TMP_Text mBadge = CreateUIText(mBadgeObj.transform, "Badge", "MISSION 1 / 5", 14f, TextAlignmentOptions.Center, new Vector2(150f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f));
-            mBadge.color = Color.white;
+            StickerAssetFactory.ApplyPillOutline(mBadgeObj, ThemeColors.LightLavenderBorder);
+            TMP_Text mBadge = CreateUIText(mBadgeObj.transform, "Badge", "MISSION 1 / 5", 10.5f, TextAlignmentOptions.Center, new Vector2(108f, 18f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            mBadge.color = ThemeColors.LightTextViolet;
             mBadge.fontStyle = FontStyles.Bold;
 
-            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "KNOW YOUR ROAD", 22f, TextAlignmentOptions.Left, new Vector2(380f, 28f), new Vector2(16f, -54f), new Vector2(0f, 1f));
+            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "KNOW YOUR ROAD", 14.5f, TextAlignmentOptions.Left, new Vector2(268f, 20f), new Vector2(12f, -34f), new Vector2(0f, 1f));
             mTitle.fontStyle = FontStyles.Bold;
-            mTitle.color = ThemeColors.Ink;
+            mTitle.color = ThemeColors.LightTextInk;
 
-            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Maintain safe distance and follow road rules.", 14f, TextAlignmentOptions.Left, new Vector2(380f, 36f), new Vector2(16f, -84f), new Vector2(0f, 1f));
-            mObj.color = ThemeColors.Ink;
+            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Maintain safe distance and follow road rules.", 11.5f, TextAlignmentOptions.Left, new Vector2(268f, 38f), new Vector2(12f, -56f), new Vector2(0f, 1f));
+            mObj.color = ThemeColors.LightTextInk;
 
-            TMP_Text mChecklist = CreateUIText(mCard.transform, "Checklist", "", 12.5f, TextAlignmentOptions.Left, new Vector2(380f, 22f), new Vector2(16f, -116f), new Vector2(0f, 1f));
-            mChecklist.color = ThemeColors.Ink;
+            TMP_Text mChecklist = CreateUIText(mCard.transform, "Checklist", "", 10.5f, TextAlignmentOptions.Left, new Vector2(268f, 20f), new Vector2(12f, -96f), new Vector2(0f, 1f));
+            mChecklist.color = ThemeColors.LightTextPositive;
 
-            // 2. Score Card (Top-Right, left of PauseButton matching Levels 3/6/7)
-            GameObject sCard = CreateUIPanel(canvas.transform, "ScoreCard", new Vector2(1f, 1f), new Vector2(-95f, -25f), new Vector2(220f, 108f), ThemeColors.SunYellow, cardSpr, true, -6f);
+            // 2. Slim Score & Safety Strip (Top-Right beside PauseButton)
+            GameObject sCard = CreateUIPanel(canvas.transform, "ScoreCard", new Vector2(1f, 1f), new Vector2(-72f, -16f), new Vector2(246f, 48f), ThemeColors.LightCardCream, cardSpr, true, -4f);
+            StickerAssetFactory.ApplyCardOutline(sCard, ThemeColors.SkyBlue);
 
-            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreText", "SCORE: 100", 19f, TextAlignmentOptions.Center, new Vector2(190f, 26f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
+            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreText", "SCORE: 100", 13f, TextAlignmentOptions.Left, new Vector2(96f, 20f), new Vector2(10f, -6f), new Vector2(0f, 1f));
             sVal.fontStyle = FontStyles.Bold;
-            sVal.color = ThemeColors.Ink;
+            sVal.color = ThemeColors.LightTextInk;
 
-            TMP_Text sfVal = CreateUIText(sCard.transform, "SafetyText", "SAFETY: 100%", 12.5f, TextAlignmentOptions.Left, new Vector2(188f, 18f), new Vector2(16f, -42f), new Vector2(0f, 1f));
+            TMP_Text sfVal = CreateUIText(sCard.transform, "SafetyText", "SAFETY: 100%", 9.5f, TextAlignmentOptions.Left, new Vector2(118f, 14f), new Vector2(112f, -6f), new Vector2(0f, 1f));
             sfVal.fontStyle = FontStyles.Bold;
-            sfVal.color = ThemeColors.Ink;
+            sfVal.color = ThemeColors.LightTextMuted;
 
-            GameObject barTrough = CreateUIPanel(sCard.transform, "BarTrough", new Vector2(0f, 1f), new Vector2(16f, -64f), new Vector2(188f, 14f), ThemeColors.White, trackSpr);
+            GameObject barTrough = CreateUIPanel(sCard.transform, "BarTrough", new Vector2(0f, 1f), new Vector2(112f, -24f), new Vector2(122f, 10f), ThemeColors.LightSkyMist, trackSpr);
 
             GameObject barFillObj = FindOrCreateChild(barTrough.transform, "BarFill");
             StickerHUDHelper.SetFullScreen(GetOrAdd<RectTransform>(barFillObj));
             Image barFill = GetOrAdd<Image>(barFillObj);
             barFill.sprite = fillSpr;
-            barFill.color = ThemeColors.GoGreen;
+            barFill.color = ThemeColors.Emerald;
             barFill.type = Image.Type.Filled;
             barFill.fillMethod = Image.FillMethod.Horizontal;
             barFill.fillAmount = 1f;
 
-            TMP_Text statsVal = CreateUIText(sCard.transform, "StatsText", "Overtakes: 0  |  Safe Waits: 0", 11.5f, TextAlignmentOptions.Left, new Vector2(188f, 16f), new Vector2(16f, -84f), new Vector2(0f, 1f));
+            TMP_Text statsVal = CreateUIText(sCard.transform, "StatsText", "Overtakes: 0 | Waits: 0", 9f, TextAlignmentOptions.Left, new Vector2(130f, 14f), new Vector2(10f, -28f), new Vector2(0f, 1f));
             statsVal.fontStyle = FontStyles.Bold;
-            statsVal.color = ThemeColors.Ink;
+            statsVal.color = ThemeColors.LightTextMuted;
+            statsVal.gameObject.SetActive(false);
 
             // Pause Button cleanly anchored at Top-Right corner
             StickerHUDHelper.EnsurePauseButton(canvas.transform, ui.TogglePause);
 
-            // 3. Status Pill (Top-Center: crisp sliced pill with drop shadow)
-            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(360f, 56f), ThemeColors.GoGreen, pillSpr, true, -5f);
+            // 3. Compact Status Pill (Top-Center)
+            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(320f, 44f), ThemeColors.LightMint, pillSpr, true, -4f);
+            StickerAssetFactory.ApplyPillOutline(pill, ThemeColors.Emerald);
             Image pillBg = pill.GetComponent<Image>();
-            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[SAFE TO OVERTAKE]", 15.5f, TextAlignmentOptions.Center, new Vector2(340f, 22f), new Vector2(0f, -6f), new Vector2(0.5f, 1f));
+            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[SAFE TO OVERTAKE]", 13.5f, TextAlignmentOptions.Center, new Vector2(300f, 18f), new Vector2(0f, -5f), new Vector2(0.5f, 1f));
             pTitle.fontStyle = FontStyles.Bold;
-            pTitle.color = Color.white;
-            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Road Clear Ahead", 12f, TextAlignmentOptions.Center, new Vector2(340f, 20f), new Vector2(0f, -28f), new Vector2(0.5f, 1f));
-            pReason.color = Color.white;
+            pTitle.color = ThemeColors.LightTextPositive;
+            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Road Clear Ahead", 10.5f, TextAlignmentOptions.Center, new Vector2(300f, 16f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
+            pReason.color = ThemeColors.LightTextPositive;
 
-            // 4. Standardized KeyCap Controls Hints (Bottom-Left)
+            // 4. Standardized KeyCap Controls Hints (Bottom-Center, y = 10px below CarIndicatorHUD at y = 54px)
             StickerHUDHelper.EnsureKeyCapHints(canvas.transform, new (string, string)[]
             {
                 ("W / S", "Drive"),
                 ("A / D", "Steer"),
-                ("Q / E", "Signals")
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal")
             });
-            GameObject ctrlCard = canvas.transform.Find("KeyCapBar")?.gameObject;
+            GameObject ctrlCard = canvas.transform.Find("KeyCapHintsRow")?.gameObject;
 
-            // 5. Feedback Banner (Purple Speech Bubble / Toast)
-            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 0f), new Vector2(0f, 85f), new Vector2(560f, 48f), ThemeColors.Purple, pillSpr, true, -5f);
+            // 5. Single Unified Feedback Banner (Top-Center cleanly below StatusPill)
+            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(440f, 42f), ThemeColors.LightSkyMist, pillSpr, true, -4f);
+            StickerAssetFactory.ApplyPillOutline(fBanner, ThemeColors.SkyBlue);
             CanvasGroup fGroup = fBanner.AddComponent<CanvasGroup>();
-            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Drive safely.", 15f, TextAlignmentOptions.Center, new Vector2(540f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Drive safely.", 14f, TextAlignmentOptions.Center, new Vector2(416f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f));
             fText.fontStyle = FontStyles.Bold;
-            fText.color = Color.white;
+            fText.color = ThemeColors.LightTextInk;
             fBanner.SetActive(false);
 
             // 6. Completion Modal (Centered overlay)
@@ -696,30 +719,33 @@ namespace TrafficTown2D.Level8
             RectTransform overlayRt = GetOrAdd<RectTransform>(overlayObj);
             StickerHUDHelper.SetFullScreen(overlayRt);
             Image overlayImg = GetOrAdd<Image>(overlayObj);
-            overlayImg.color = new Color(0.09f, 0.09f, 0.09f, 0.60f); // 60% Ink backdrop
+            overlayImg.color = ThemeColors.LightModalBackdrop;
             overlayImg.raycastTarget = true;
 
-            GameObject modalShadow = CreateUIPanel(overlayObj.transform, "ModalCard_Shadow", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(620f, 540f), ThemeColors.Ink);
+            GameObject modalShadow = CreateUIPanel(overlayObj.transform, "ModalCard_Shadow", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(620f, 540f), ThemeColors.LightCardShadow);
             modalShadow.GetComponent<Image>().sprite = cardShadowSpr;
             modalShadow.GetComponent<Image>().raycastTarget = false;
 
-            GameObject compModal = CreateUIPanel(overlayObj.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 540f), ThemeColors.SunYellow);
+            GameObject compModal = CreateUIPanel(overlayObj.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 540f), ThemeColors.LightCardCream);
             compModal.GetComponent<Image>().sprite = cardSpr;
+            StickerAssetFactory.ApplyCardOutline(compModal, ThemeColors.MenuRoseOutline);
             CanvasGroup compGroup = compModal.AddComponent<CanvasGroup>();
 
             TMP_Text cTitle = CreateUIText(compModal.transform, "Title", "LEVEL 8 COMPLETED!", 30f, TextAlignmentOptions.Center, new Vector2(580f, 40f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
             cTitle.fontStyle = FontStyles.Bold;
-            cTitle.color = ThemeColors.Ink;
+            cTitle.color = ThemeColors.LightTextInk;
 
-            GameObject subPill = CreateUIPanel(compModal.transform, "SubPill", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(360f, 32f), ThemeColors.Lilac);
+            GameObject subPill = CreateUIPanel(compModal.transform, "SubPill", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(360f, 32f), ThemeColors.LightLavender);
             subPill.GetComponent<Image>().sprite = pillSpr;
+            StickerAssetFactory.ApplyPillOutline(subPill, ThemeColors.LightLavenderBorder);
             TMP_Text cSub = CreateUIText(subPill.transform, "Sub", "Master of Safe Overtaking", 14f, TextAlignmentOptions.Center, new Vector2(340f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f));
             cSub.fontStyle = FontStyles.Bold;
-            cSub.color = ThemeColors.Ink;
+            cSub.color = ThemeColors.LightTextViolet;
 
-            // White Star & Score Card
-            GameObject innerCard = CreateUIPanel(compModal.transform, "InnerCard", new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(560f, 110f), ThemeColors.White);
+            // Elevated Slate Star & Score Card
+            GameObject innerCard = CreateUIPanel(compModal.transform, "InnerCard", new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(560f, 110f), ThemeColors.LightSkyMist);
             innerCard.GetComponent<Image>().sprite = cardSpr;
+            StickerAssetFactory.ApplyCardOutline(innerCard, ThemeColors.SkyBlue);
 
             TMP_Text cStars = CreateUIText(innerCard.transform, "Stars", "*** 3 / 3 STARS ***", 30f, TextAlignmentOptions.Center, new Vector2(520f, 40f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
             cStars.fontStyle = FontStyles.Bold;
@@ -727,16 +753,16 @@ namespace TrafficTown2D.Level8
 
             TMP_Text cScore = CreateUIText(innerCard.transform, "Score", "FINAL SCORE: 150", 24f, TextAlignmentOptions.Center, new Vector2(520f, 36f), new Vector2(0f, -55f), new Vector2(0.5f, 1f));
             cScore.fontStyle = FontStyles.Bold;
-            cScore.color = ThemeColors.Ink;
+            cScore.color = ThemeColors.LightTextInk;
 
             TMP_Text cStats = CreateUIText(compModal.transform, "Stats", "Safety Rating: 100% | Well Done!", 16f, TextAlignmentOptions.Center, new Vector2(560f, 60f), new Vector2(0f, -230f), new Vector2(0.5f, 1f));
             cStats.fontStyle = FontStyles.Bold;
-            cStats.color = ThemeColors.Ink;
+            cStats.color = ThemeColors.LightTextMuted;
 
             // Buttons: Stacked Primary & Secondary
-            Button nextBtn = CreateStickerBtn(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, -320f), new Vector2(420f, 76f), ThemeColors.Purple, Color.white, 8f);
-            Button replayBtn = CreateStickerBtn(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
-            Button menuBtn = CreateStickerBtn(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
+            Button nextBtn = CreateStickerBtn(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, -320f), new Vector2(420f, 76f), ThemeColors.LightPrimaryLavender, ThemeColors.LightTextViolet, 8f);
+            Button replayBtn = CreateStickerBtn(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-115f, -415f), new Vector2(200f, 64f), ThemeColors.LightSkyMist, ThemeColors.LightTextInk, 6f);
+            Button menuBtn = CreateStickerBtn(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, -415f), new Vector2(200f, 64f), ThemeColors.LightSkyMist, ThemeColors.LightTextInk, 6f);
 
             overlayObj.SetActive(false);
 
@@ -787,16 +813,18 @@ namespace TrafficTown2D.Level8
             StickerHUDHelper.SetRect(shadow.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -shadowOffset), size);
             Image sImg = shadow.GetComponent<Image>();
             sImg.sprite = StickerAssetFactory.GetButtonShadow();
-            sImg.color = ThemeColors.Ink;
+            sImg.color = ThemeColors.LightCardShadow;
             sImg.raycastTarget = false;
 
             GameObject face = new GameObject("Face", typeof(RectTransform), typeof(Image), typeof(Button), typeof(StickerButton));
             face.transform.SetParent(root.transform, false);
             StickerHUDHelper.SetRect(face.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
             Image fImg = face.GetComponent<Image>();
-            fImg.sprite = fillCol == ThemeColors.Purple ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
+            bool isPrimary = fillCol == ThemeColors.LightPrimaryLavender || fillCol == ThemeColors.Purple;
+            fImg.sprite = isPrimary ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
             fImg.color = fillCol;
             fImg.raycastTarget = true;
+            StickerAssetFactory.ApplyButtonOutline(face, isPrimary ? ThemeColors.LightLavenderBorder : ThemeColors.SkyBlue, isPrimary);
 
             TMP_Text lbl = CreateUIText(face.transform, "Label", label, size.y > 70f ? 26f : 20f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
             lbl.fontStyle = FontStyles.Bold;
@@ -807,11 +835,9 @@ namespace TrafficTown2D.Level8
 
             return face.GetComponent<Button>();
         }
-        private static bool introShownThisSession = false;
-
         private static void EnsureIntroPanel(Level3PlayerCar playerCar)
         {
-            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindSceneCanvas();
             if (canvas == null) return;
 
             Transform introT = canvas.transform.Find("LevelIntroPanel") ?? canvas.transform.Find("IntroPanel");
@@ -826,26 +852,23 @@ namespace TrafficTown2D.Level8
                     return;
                 }
             }
-            if (introShownThisSession)
-            {
-                if (introPanel != null) introPanel.SetActive(false);
-                Time.timeScale = 1f;
-                GameManager.Instance?.SetState(GameState.Playing);
-                if (playerCar != null) playerCar.SetControlEnabled(true);
-                return;
-            }
 
             if (introPanel == null)
             {
-                introPanel = CreateUIPanel(canvas.transform, "LevelIntroPanel", Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.04f, 0.06f, 0.10f, 0.88f));
+                introPanel = CreateUIPanel(canvas.transform, "LevelIntroPanel", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.LightModalBackdrop);
                 SetFullScreen(introPanel.GetComponent<RectTransform>());
+            }
+            else
+            {
+                Image backdropImg = introPanel.GetComponent<Image>();
+                if (backdropImg != null) backdropImg.color = ThemeColors.LightModalBackdrop;
             }
 
             Transform cardT = introPanel.transform.Find("IntroCard");
             GameObject cardObj = cardT != null ? cardT.gameObject : null;
             if (cardObj == null)
             {
-                cardObj = CreateUIPanel(introPanel.transform, "IntroCard", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 400f), ThemeColors.SunYellow);
+                cardObj = CreateUIPanel(introPanel.transform, "IntroCard", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 400f), ThemeColors.LightCardCream);
             }
             else
             {
@@ -853,6 +876,14 @@ namespace TrafficTown2D.Level8
                 crt.sizeDelta = new Vector2(500f, 400f);
                 crt.anchoredPosition = Vector2.zero;
             }
+            Image cardImg = cardObj.GetComponent<Image>();
+            if (cardImg != null)
+            {
+                cardImg.sprite = StickerAssetFactory.GetCard();
+                cardImg.type = Image.Type.Sliced;
+                cardImg.color = ThemeColors.LightCardCream;
+            }
+            StickerAssetFactory.ApplyCardOutline(cardObj, ThemeColors.MenuRoseOutline);
 
             // Title Text
             Transform titleT = cardObj.transform.Find("Title");
@@ -868,7 +899,7 @@ namespace TrafficTown2D.Level8
                 trt.sizeDelta = new Vector2(460f, 36f);
             }
             titleText.text = "THE OVERTAKE";
-            titleText.color = new Color(0.10f, 0.15f, 0.25f, 1f);
+            titleText.color = ThemeColors.LightTextInk;
             titleText.fontStyle = FontStyles.Bold;
             titleText.raycastTarget = false;
 
@@ -891,7 +922,7 @@ namespace TrafficTown2D.Level8
                            "3. Prohibited Zones: NEVER overtake on blind bends, crests, or crossings.\n" +
                            "4. Signal Your Intentions: Press Q before pulling out, and E before returning.\n" +
                            "5. Patience Saves Lives: Waiting safely behind a slower vehicle is often the smartest move!";
-            msgText.color = new Color(0.18f, 0.22f, 0.28f, 1f);
+            msgText.color = ThemeColors.LightTextInk;
             msgText.raycastTarget = false;
 
             // GotItButton
@@ -899,14 +930,19 @@ namespace TrafficTown2D.Level8
             Button gotItBtn = btnT != null ? btnT.GetComponent<Button>() : null;
             if (gotItBtn == null)
             {
-                gotItBtn = CreateUIButton(cardObj.transform, "GotItButton", "GOT IT!", new Vector2(0f, -150f), new Vector2(200f, 48f), ThemeColors.Purple);
+                gotItBtn = CreateUIButton(cardObj.transform, "GotItButton", "GOT IT!", new Vector2(0f, -150f), new Vector2(200f, 48f), ThemeColors.LightPrimaryLavender);
             }
             else
             {
                 RectTransform brt = gotItBtn.GetComponent<RectTransform>();
                 brt.anchoredPosition = new Vector2(0f, -150f);
                 brt.sizeDelta = new Vector2(200f, 48f);
+                Image btnImg = gotItBtn.GetComponent<Image>();
+                if (btnImg != null) btnImg.color = ThemeColors.LightPrimaryLavender;
             }
+            StickerAssetFactory.ApplyButtonOutline(gotItBtn.gameObject, ThemeColors.LightLavenderBorder, true);
+            TMP_Text gotItLbl = gotItBtn.GetComponentInChildren<TMP_Text>(true);
+            if (gotItLbl != null) gotItLbl.color = ThemeColors.LightTextViolet;
             gotItBtn.interactable = true;
             gotItBtn.navigation = new Navigation { mode = Navigation.Mode.None };
 
@@ -934,7 +970,6 @@ namespace TrafficTown2D.Level8
             gotItBtn.onClick.AddListener(() =>
             {
                 EventSystem.current?.SetSelectedGameObject(null);
-                introShownThisSession = true;
                 if (introCtrl != null)
                 {
                     introCtrl.hasDismissed = true;
@@ -948,6 +983,7 @@ namespace TrafficTown2D.Level8
 
             introPanel.SetActive(true);
             introPanel.transform.SetAsLastSibling();
+            if (playerCar != null) playerCar.SetControlEnabled(false);
 
             if (GameManager.Instance != null)
             {
@@ -1028,11 +1064,7 @@ namespace TrafficTown2D.Level8
 
         private static Sprite LoadSpriteAsset(string path)
         {
-            #if UNITY_EDITOR
-            Sprite loaded = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            if (loaded != null) return loaded;
-            #endif
-            return Resources.Load<Sprite>(path);
+            return TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite(path);
         }
 
         private static void SetField(object target, string fieldName, object val)

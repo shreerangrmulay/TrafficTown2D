@@ -205,14 +205,16 @@ namespace TrafficTown2D.Editor
             CreateWorldSprite(world, "LeftSidewalk", new Vector3(-4.3f, 85f, 0f), new Vector3(2.4f, 210f, 1f), TrafficTownTheme.SidewalkColor, -12);
             CreateWorldSprite(world, "RightSidewalk", new Vector3(4.3f, 85f, 0f), new Vector3(2.4f, 210f, 1f), TrafficTownTheme.SidewalkColor, -12);
 
-            // 4. Road Edge Curbs (White / Light Slate borders with solid physical containment colliders)
-            GameObject leftCurb = CreateWorldSprite(world, "LeftCurb", new Vector3(-3.1f, 85f, 0f), new Vector3(0.18f, 210f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
-            BoxCollider2D lCol = leftCurb.AddComponent<BoxCollider2D>();
-            lCol.size = new Vector2(0.35f, 210f);
+            // 4. Road Edge Curbs (Split cleanly at CrossStreet Y = 49..55 so curbs/colliders do not partition the junction)
+            GameObject leftCurbBot = CreateWorldSprite(world, "LeftCurb_Bottom", new Vector3(-3.1f, 14.5f, 0f), new Vector3(0.18f, 69f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            leftCurbBot.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
+            GameObject leftCurbTop = CreateWorldSprite(world, "LeftCurb_Top", new Vector3(-3.1f, 122.5f, 0f), new Vector3(0.18f, 135f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            leftCurbTop.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
 
-            GameObject rightCurb = CreateWorldSprite(world, "RightCurb", new Vector3(3.1f, 85f, 0f), new Vector3(0.18f, 210f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
-            BoxCollider2D rCol = rightCurb.AddComponent<BoxCollider2D>();
-            rCol.size = new Vector2(0.35f, 210f);
+            GameObject rightCurbBot = CreateWorldSprite(world, "RightCurb_Bottom", new Vector3(3.1f, 14.5f, 0f), new Vector3(0.18f, 69f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            rightCurbBot.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
+            GameObject rightCurbTop = CreateWorldSprite(world, "RightCurb_Top", new Vector3(3.1f, 122.5f, 0f), new Vector3(0.18f, 135f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            rightCurbTop.AddComponent<BoxCollider2D>().size = new Vector2(1.9f, 1f);
 
             GameObject bottomWall = FindOrCreateChild(world, "BottomBoundaryWall");
             bottomWall.transform.position = new Vector3(0f, -20.5f, 0f);
@@ -233,9 +235,11 @@ namespace TrafficTown2D.Editor
                 CreateWorldSprite(centerLines.transform, $"Dash_{y}", new Vector3(0f, y, 0f), new Vector3(0.18f, 2.2f, 1f), TrafficTownTheme.RoadMarkingColor, -8);
             }
 
-            // 6. Invisible Road Shoulder Slowdown Triggers
-            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger", new Vector3(-3.5f, 85f, 0f), new Vector2(1.2f, 210f));
-            CreateRoadShoulderTrigger(world, "RightShoulderTrigger", new Vector3(3.5f, 85f, 0f), new Vector2(1.2f, 210f));
+            // 6. Invisible Road Shoulder Slowdown Triggers (split cleanly around CrossStreet Y = 49..55)
+            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger_Bottom", new Vector3(-3.5f, 14.5f, 0f), new Vector2(1.2f, 69f));
+            CreateRoadShoulderTrigger(world, "LeftShoulderTrigger_Top", new Vector3(-3.5f, 122.5f, 0f), new Vector2(1.2f, 135f));
+            CreateRoadShoulderTrigger(world, "RightShoulderTrigger_Bottom", new Vector3(3.5f, 14.5f, 0f), new Vector2(1.2f, 69f));
+            CreateRoadShoulderTrigger(world, "RightShoulderTrigger_Top", new Vector3(3.5f, 122.5f, 0f), new Vector2(1.2f, 135f));
 
             // 7. Scenery along the road (Trees, Lamps, Buildings)
             CreateRoadsideScenery(world);
@@ -308,7 +312,7 @@ namespace TrafficTown2D.Editor
             GameObject car = GameObject.Find("PlayerCar");
             if (car == null) car = new GameObject("PlayerCar");
 
-            car.transform.position = new Vector3(1.1f, -4.0f, 0f); // Right lane
+            car.transform.position = new Vector3(-1.1f, -4.0f, 0f); // Left lane (Indian LHT)
             car.transform.rotation = Quaternion.identity; // Facing UP
             car.tag = "Player";
 
@@ -402,8 +406,8 @@ namespace TrafficTown2D.Editor
                 zebraObj.GetComponent<SpriteRenderer>().sprite = zebraSprite;
             }
 
-            // Stop Line at Y = 24.5 across right driving lane (X = 0 to 3.0, centered at X = 1.5)
-            CreateWorldSprite(mission1.transform, "StopLine", new Vector3(1.5f, 24.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -6);
+            // Stop Line at Y = 24.5 across left driving lane (X = -3.0 to 0, centered at X = -1.5)
+            CreateWorldSprite(mission1.transform, "StopLine", new Vector3(-1.5f, 24.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -6);
 
             // School Pedestrian Group (Crossing Guard + School Boy + School Girl)
             GameObject pedGO = FindOrCreateChild(mission1.transform, "SchoolPedestrian");
@@ -474,17 +478,26 @@ namespace TrafficTown2D.Editor
         {
             GameObject mission2 = FindOrCreateChild(world, "Mission2_Intersection");
 
-            // Horizontal Cross Street (Length 40, Width 6.0, at Y = 52)
+            // Horizontal Cross Street (Length 40, Width 6.0, at Y = 52), curbs split cleanly around MainRoad (X = ±3.1)
             CreateWorldSprite(mission2.transform, "CrossStreetRoad", new Vector3(0f, 52f, 0f), new Vector3(40f, 6.0f, 1f), TrafficTownTheme.RoadColor, -10);
-            CreateWorldSprite(mission2.transform, "CrossStreetCurbsTop", new Vector3(0f, 55.1f, 0f), new Vector3(40f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
-            CreateWorldSprite(mission2.transform, "CrossStreetCurbsBottom", new Vector3(0f, 48.9f, 0f), new Vector3(40f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            CreateWorldSprite(mission2.transform, "CrossStreetCurbsTop_L", new Vector3(-11.55f, 55.1f, 0f), new Vector3(16.9f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            CreateWorldSprite(mission2.transform, "CrossStreetCurbsTop_R", new Vector3(11.55f, 55.1f, 0f), new Vector3(16.9f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            CreateWorldSprite(mission2.transform, "CrossStreetCurbsBottom_L", new Vector3(-11.55f, 48.9f, 0f), new Vector3(16.9f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
+            CreateWorldSprite(mission2.transform, "CrossStreetCurbsBottom_R", new Vector3(11.55f, 48.9f, 0f), new Vector3(16.9f, 0.2f, 1f), TrafficTownTheme.SidewalkCurbColor, -9);
 
-            // Vertical Stop line for player at Y = 46.5
-            CreateWorldSprite(mission2.transform, "PlayerStopLine", new Vector3(1.5f, 46.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -7);
+            // Cross street dashed centerlines (skipping main intersection X = -4..4)
+            for (float x = -18f; x <= 18f; x += 4f)
+            {
+                if (x >= -4f && x <= 4f) continue;
+                CreateWorldSprite(mission2.transform, $"CrossDash_{x}", new Vector3(x, 52f, 0f), new Vector3(2.2f, 0.18f, 1f), TrafficTownTheme.RoadMarkingColor, -8);
+            }
 
-            // Traffic Light Gantry (Overhead / Corner at X = 3.6, Y = 51)
+            // Vertical Stop line for player (left lane) at Y = 46.5
+            CreateWorldSprite(mission2.transform, "PlayerStopLine", new Vector3(-1.5f, 46.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -7);
+
+            // Traffic Light Gantry (Left roadside corner at X = -3.8, Y = 50.5)
             GameObject lightGO = FindOrCreateChild(mission2.transform, "IntersectionTrafficLight");
-            lightGO.transform.position = new Vector3(3.8f, 50.5f, 0f);
+            lightGO.transform.position = new Vector3(-3.8f, 50.5f, 0f);
 
             // Housing box
             CreateWorldSprite(lightGO.transform, "Housing", Vector3.zero, new Vector3(0.9f, 2.2f, 1f), new Color(0.12f, 0.14f, 0.16f, 1f), 20);
@@ -498,11 +511,9 @@ namespace TrafficTown2D.Editor
             trafficLight = GetOrAdd<Level3TrafficLight>(lightGO);
             trafficLight.SetupLenses(redLens, yellowLens, greenLens);
 
-            // Cross-Traffic AI Vehicles
-            // Vehicle 1: Red Sedan driving Left->Right in bottom cross lane (Y = 50.5)
-            GameObject crossCar1 = CreateAIVehicle(mission2.transform, "CrossCar1", CarRedTopDownPath, new Vector3(-16f, 50.5f, 0f), Vector2.right, 4.5f);
-            // Vehicle 2: Taxi driving Right->Left in top cross lane (Y = 53.5)
-            GameObject crossCar2 = CreateAIVehicle(mission2.transform, "CrossCar2", TaxiTopDownPath, new Vector3(16f, 53.5f, 0f), Vector2.left, 4.0f);
+            // Cross-Traffic AI Vehicles (Indian LHT: Left->Right on North/top lane Y=53.5, Right->Left on South/bottom lane Y=50.5)
+            GameObject crossCar1 = CreateAIVehicle(mission2.transform, "CrossCar1", CarRedTopDownPath, new Vector3(-16f, 53.5f, 0f), Vector2.right, 4.5f);
+            GameObject crossCar2 = CreateAIVehicle(mission2.transform, "CrossCar2", TaxiTopDownPath, new Vector3(16f, 50.5f, 0f), Vector2.left, 4.0f);
 
             return new[] { crossCar1, crossCar2 };
         }
@@ -558,7 +569,7 @@ namespace TrafficTown2D.Editor
 
             // Ambulance Vehicle
             GameObject ambGO = FindOrCreateChild(mission3.transform, "AmbulanceVehicle");
-            ambGO.transform.position = new Vector3(-1.0f, 58f, 0f); // Spawns in left lane
+            ambGO.transform.position = new Vector3(1.0f, 58f, 0f); // Spawns in right passing lane (Indian LHT)
             ambGO.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
 
             Sprite ambSprite = LoadSpriteAsset(AmbulanceTopDownPath);
@@ -617,8 +628,8 @@ namespace TrafficTown2D.Editor
                 zebraObj.GetComponent<SpriteRenderer>().sprite = zebraSprite;
             }
 
-            // Stop Line across right lane at Y = 113.5
-            CreateWorldSprite(mission5.transform, "FinalStopLine", new Vector3(1.5f, 113.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -6);
+            // Stop Line across left lane at Y = 113.5
+            CreateWorldSprite(mission5.transform, "FinalStopLine", new Vector3(-1.5f, 113.5f, 0f), new Vector3(3.0f, 0.35f, 1f), Color.white, -6);
 
             // Pedestrian NPC (Walking Right to Left)
             GameObject pedGO = FindOrCreateChild(mission5.transform, "FinalPedestrian");
@@ -786,38 +797,41 @@ namespace TrafficTown2D.Editor
             Button btnOpen = CreateModalButton(modalCard.transform, "BtnOpen", "OPEN MESSAGE\n(-25 Distraction)", new Vector2(115f, 40f), TrafficTownTheme.DangerColor, roundedPanelSprite);
 
             // --- Level Complete Dialog ---
-            GameObject completionOverlay = CreateUIPanel(canvas.transform, "CompletionPanel", new Color(0f, 0f, 0f, 0.85f));
+            GameObject completionOverlay = CreateUIPanel(canvas.transform, "CompletionPanel", ThemeColors.LightModalBackdrop);
             SetFullScreen(completionOverlay.GetComponent<RectTransform>());
             CanvasGroup compGroup = GetOrAdd<CanvasGroup>(completionOverlay);
 
-            GameObject compCard = CreateUIPanel(completionOverlay.transform, "CompletionCard", TrafficTownTheme.CardLightColor, roundedPanelSprite);
+            GameObject compCard = CreateUIPanel(completionOverlay.transform, "CompletionCard", ThemeColors.LightCardCream, roundedPanelSprite);
             SetRect(compCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 480f));
+            StickerAssetFactory.ApplyCardOutline(compCard, ThemeColors.SkyBlue);
             AddShadow(compCard);
 
             TMP_Text compTitle = CreateUIText(compCard.transform, "Title", "SAFE CITY DRIVER", 15, TextAlignmentOptions.Center, new Vector2(300f, 24f), new Vector2(0f, -22f), new Vector2(0.5f, 1f));
-            compTitle.color = TrafficTownTheme.PrimaryColor;
+            compTitle.color = ThemeColors.SkyBlue;
             compTitle.fontStyle = FontStyles.Bold;
 
             TMP_Text compSub = CreateUIText(compCard.transform, "Subtitle", "LEVEL COMPLETE!", 28, TextAlignmentOptions.Center, new Vector2(400f, 38f), new Vector2(0f, -50f), new Vector2(0.5f, 1f));
-            compSub.color = TrafficTownTheme.TextDarkColor;
+            compSub.color = ThemeColors.LightTextInk;
             compSub.fontStyle = FontStyles.Bold;
 
-            TMP_Text stars = CreateUIText(compCard.transform, "RatingStars", "★ ★ ★", 36, TextAlignmentOptions.Center, new Vector2(300f, 44f), new Vector2(0f, -94f), new Vector2(0.5f, 1f));
-            stars.color = TrafficTownTheme.AccentColor;
+            TMP_Text stars = CreateUIText(compCard.transform, "RatingStars", "* * *", 36, TextAlignmentOptions.Center, new Vector2(300f, 44f), new Vector2(0f, -94f), new Vector2(0.5f, 1f));
+            stars.color = ThemeColors.SkyBlue;
             stars.fontStyle = FontStyles.Bold;
 
             // Stat Cards (Final Score, Safety, Safe Actions, Violations)
-            TMP_Text finalScore = CreateStatBox(compCard.transform, "FinalScoreBox", "FINAL SCORE", "200", new Vector2(-125f, -170f), TrafficTownTheme.PrimaryColor, roundedPanelSprite);
-            TMP_Text safetyScore = CreateStatBox(compCard.transform, "SafetyScoreBox", "SAFETY SCORE", "100%", new Vector2(125f, -170f), TrafficTownTheme.SuccessColor, roundedPanelSprite);
-            TMP_Text safeActions = CreateStatBox(compCard.transform, "SafeActionsBox", "SAFE ACTIONS", "4", new Vector2(-125f, -250f), TrafficTownTheme.SecondaryColor, roundedPanelSprite);
-            TMP_Text violations = CreateStatBox(compCard.transform, "ViolationsBox", "VIOLATIONS", "0", new Vector2(125f, -250f), TrafficTownTheme.DangerColor, roundedPanelSprite);
+            TMP_Text finalScore = CreateStatBox(compCard.transform, "FinalScoreBox", "FINAL SCORE", "200", new Vector2(-125f, -170f), ThemeColors.LightPrimaryLavender, roundedPanelSprite);
+            TMP_Text safetyScore = CreateStatBox(compCard.transform, "SafetyScoreBox", "SAFETY SCORE", "100%", new Vector2(125f, -170f), ThemeColors.Emerald, roundedPanelSprite);
+            TMP_Text safeActions = CreateStatBox(compCard.transform, "SafeActionsBox", "SAFE ACTIONS", "4", new Vector2(-125f, -250f), ThemeColors.SkyBlue, roundedPanelSprite);
+            TMP_Text violations = CreateStatBox(compCard.transform, "ViolationsBox", "VIOLATIONS", "0", new Vector2(125f, -250f), ThemeColors.Crimson, roundedPanelSprite);
 
             TMP_Text missionsDone = CreateUIText(compCard.transform, "MissionsCompleted", "Missions Completed: 5 / 5", 14, TextAlignmentOptions.Center, new Vector2(300f, 24f), new Vector2(0f, -310f), new Vector2(0.5f, 1f));
-            missionsDone.color = TrafficTownTheme.TextDarkColor;
+            missionsDone.color = ThemeColors.LightTextMuted;
 
             // Navigation Buttons (RETRY & BACK TO MAIN MENU)
-            Button btnRetry = CreateActionButton(compCard.transform, "RetryButton", "RETRY", new Vector2(-125f, 38f), TrafficTownTheme.ButtonPrimaryColor, roundedPanelSprite);
-            Button btnMenu = CreateActionButton(compCard.transform, "MenuButton", "MAIN MENU", new Vector2(125f, 38f), TrafficTownTheme.TextDarkColor, roundedPanelSprite);
+            Button btnRetry = CreateActionButton(compCard.transform, "RetryButton", "RETRY", new Vector2(-125f, 38f), ThemeColors.LightPrimaryLavender, roundedPanelSprite);
+            Button btnMenu = CreateActionButton(compCard.transform, "MenuButton", "MAIN MENU", new Vector2(125f, 38f), ThemeColors.LightSkyMist, roundedPanelSprite);
+            StickerAssetFactory.ApplyButtonOutline(btnRetry.gameObject, ThemeColors.SkyBlue, true);
+            StickerAssetFactory.ApplyButtonOutline(btnMenu.gameObject, ThemeColors.SkyBlue, false);
 
             // Wire UI Controller
             Level3UIController ui = GetOrAdd<Level3UIController>(hud);
@@ -884,15 +898,16 @@ namespace TrafficTown2D.Editor
 
         private static TMP_Text CreateStatBox(Transform parent, string name, string title, string val, Vector2 pos, Color accent, Sprite sprite)
         {
-            GameObject box = CreateUIPanel(parent, name, new Color(0.93f, 0.95f, 0.97f, 1f), sprite);
+            GameObject box = CreateUIPanel(parent, name, ThemeColors.LightSkyMist, sprite);
             SetRect(box.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, new Vector2(220f, 64f));
+            StickerAssetFactory.ApplyCardOutline(box, ThemeColors.SkyBlue);
 
             TMP_Text t = CreateUIText(box.transform, "Title", title, 11, TextAlignmentOptions.Center, new Vector2(200f, 16f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
-            t.color = accent;
+            t.color = ThemeColors.LightTextMuted;
             t.fontStyle = FontStyles.Bold;
 
             TMP_Text v = CreateUIText(box.transform, "Value", val, 24, TextAlignmentOptions.Center, new Vector2(200f, 30f), new Vector2(0f, -30f), new Vector2(0.5f, 1f));
-            v.color = TrafficTownTheme.TextDarkColor;
+            v.color = accent;
             v.fontStyle = FontStyles.Bold;
 
             return v;

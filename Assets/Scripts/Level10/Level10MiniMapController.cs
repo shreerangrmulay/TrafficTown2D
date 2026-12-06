@@ -73,8 +73,8 @@ namespace TrafficTown2D.Level10
                 (WorldMaxY - WorldMinY) * MapScaleY);
             worldContent.anchoredPosition = Vector2.zero;
 
-            Color roadCol = new Color(0.38f, 0.43f, 0.50f, 1f);
-            Color railCol = new Color(0.82f, 0.85f, 0.90f, 0.95f);
+            Color roadCol = new Color(0.45f, 0.54f, 0.66f, 0.95f);
+            Color railCol = new Color(0.42f, 0.34f, 0.48f, 0.95f);
 
             // Sample continuous road segments from bottom to top
             float step = 6f;
@@ -132,7 +132,7 @@ namespace TrafficTown2D.Level10
             noseRt.anchoredPosition = new Vector2(0f, 6f);
             noseRt.sizeDelta = new Vector2(4f, 6f);
             Image noseImg = noseGo.GetComponent<Image>();
-            noseImg.color = Color.white;
+            noseImg.color = ThemeColors.LightTextInk;
             noseImg.raycastTarget = false;
         }
 

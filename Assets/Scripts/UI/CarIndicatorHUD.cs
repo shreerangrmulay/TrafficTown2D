@@ -31,17 +31,17 @@ namespace TrafficTown2D.UI
 
         [SerializeField] private TMP_Text hintLabel;
 
-        // Styling Colors
-        private static readonly Color ContainerBgColor = new Color(0.06f, 0.09f, 0.14f, 0.90f);
-        private static readonly Color ButtonIdleBgColor = new Color(0.12f, 0.16f, 0.24f, 0.88f);
-        private static readonly Color ButtonAmberActiveColor = new Color(1.0f, 0.72f, 0.05f, 1.0f);
-        private static readonly Color ButtonAmberDimColor = new Color(0.35f, 0.24f, 0.04f, 0.85f);
-        private static readonly Color ButtonHazardActiveColor = new Color(0.95f, 0.25f, 0.18f, 1.0f);
-        private static readonly Color ButtonHazardDimColor = new Color(0.38f, 0.10f, 0.08f, 0.85f);
+        // Styling Colors (Unified Light Pastel Theme)
+        private static readonly Color ContainerBgColor = ThemeColors.LightCardCream;
+        private static readonly Color ButtonIdleBgColor = ThemeColors.LightSkyMist;
+        private static readonly Color ButtonAmberActiveColor = ThemeColors.LightButter;
+        private static readonly Color ButtonAmberDimColor = new Color32(0xFE, 0xF9, 0xC3, 0xFF);
+        private static readonly Color ButtonHazardActiveColor = ThemeColors.LightCoral;
+        private static readonly Color ButtonHazardDimColor = new Color32(0xFF, 0xED, 0xED, 0xFF);
 
-        private static readonly Color TextIdleColor = new Color(0.85f, 0.92f, 1.0f, 1.0f);
-        private static readonly Color TextDarkColor = new Color(0.08f, 0.08f, 0.08f, 1.0f);
-        private static readonly Color TextWarmColor = new Color(1.0f, 0.88f, 0.40f, 1.0f);
+        private static readonly Color TextIdleColor = ThemeColors.LightTextInk;
+        private static readonly Color TextDarkColor = ThemeColors.LightTextWarning;
+        private static readonly Color TextWarmColor = ThemeColors.LightTextWarning;
 
         private void Awake()
         {
@@ -153,7 +153,7 @@ namespace TrafficTown2D.UI
                 if (hazardActive)
                 {
                     hazardButtonBg.color = isBlink ? ButtonHazardActiveColor : ButtonHazardDimColor;
-                    hazardButtonText.color = isBlink ? Color.white : TextWarmColor;
+                    hazardButtonText.color = ThemeColors.LightTextDanger;
                 }
                 else
                 {
@@ -175,7 +175,16 @@ namespace TrafficTown2D.UI
                 return existing;
             }
 
-            Canvas canvas = FindAnyObjectByType<Canvas>();
+            Canvas canvas = null;
+            Canvas[] allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allCanvases.Length; i++)
+            {
+                if (allCanvases[i] != null && allCanvases[i].GetComponent<TrafficTown2D.Core.MobileTouchControlsManager>() == null)
+                {
+                    canvas = allCanvases[i];
+                    break;
+                }
+            }
             if (canvas == null)
             {
                 GameObject canvasObj = new GameObject("IndicatorCanvas");
@@ -193,33 +202,26 @@ namespace TrafficTown2D.UI
             hudRect.anchorMin = new Vector2(0.5f, 0f);
             hudRect.anchorMax = new Vector2(0.5f, 0f);
             hudRect.pivot = new Vector2(0.5f, 0f);
-            hudRect.anchoredPosition = new Vector2(0f, 16f);
-            hudRect.sizeDelta = new Vector2(236f, 44f);
+            hudRect.anchoredPosition = new Vector2(0f, 54f);
+            hudRect.sizeDelta = new Vector2(236f, 38f);
 
             Image hudBg = hudObj.AddComponent<Image>();
+            hudBg.sprite = StickerAssetFactory.GetPill();
+            hudBg.type = Image.Type.Sliced;
             hudBg.color = ContainerBgColor;
             hudBg.raycastTarget = false;
-
-            // Load rounded sprite if available
-            #if UNITY_EDITOR
-            Sprite roundedSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/RoundedPanel.png");
-            if (roundedSprite != null)
-            {
-                hudBg.sprite = roundedSprite;
-                hudBg.type = Image.Type.Sliced;
-            }
-            #endif
+            StickerAssetFactory.ApplyPillOutline(hudObj, ThemeColors.SkyBlue);
 
             CarIndicatorHUD hud = hudObj.AddComponent<CarIndicatorHUD>();
 
             // Create Left Button: [Q] ◄
-            hud.leftButton = CreateButton(hudObj.transform, "Btn_Left", new Vector2(-74f, 0f), new Vector2(68f, 32f), "◄  Q", out hud.leftButtonBg, out hud.leftButtonText);
+            hud.leftButton = CreateButton(hudObj.transform, "Btn_Left", new Vector2(-74f, 0f), new Vector2(68f, 28f), "◄  Q", out hud.leftButtonBg, out hud.leftButtonText);
 
-            // Create Hazard Button: ⚠ H
-            hud.hazardButton = CreateButton(hudObj.transform, "Btn_Hazard", new Vector2(0f, 0f), new Vector2(58f, 32f), "⚠ H", out hud.hazardButtonBg, out hud.hazardButtonText);
+            // Create Hazard Button: [!] H
+            hud.hazardButton = CreateButton(hudObj.transform, "Btn_Hazard", new Vector2(0f, 0f), new Vector2(58f, 28f), "[!] H", out hud.hazardButtonBg, out hud.hazardButtonText);
 
             // Create Right Button: E ►
-            hud.rightButton = CreateButton(hudObj.transform, "Btn_Right", new Vector2(74f, 0f), new Vector2(68f, 32f), "E  ►", out hud.rightButtonBg, out hud.rightButtonText);
+            hud.rightButton = CreateButton(hudObj.transform, "Btn_Right", new Vector2(74f, 0f), new Vector2(68f, 28f), "E  ►", out hud.rightButtonBg, out hud.rightButtonText);
 
             hud.BindCar(controller);
             return hud;
@@ -238,16 +240,9 @@ namespace TrafficTown2D.UI
             rt.sizeDelta = size;
 
             bgImage = btnObj.AddComponent<Image>();
+            bgImage.sprite = StickerAssetFactory.GetPill();
+            bgImage.type = Image.Type.Sliced;
             bgImage.color = ButtonIdleBgColor;
-
-            #if UNITY_EDITOR
-            Sprite roundedSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/RoundedPanel.png");
-            if (roundedSprite != null)
-            {
-                bgImage.sprite = roundedSprite;
-                bgImage.type = Image.Type.Sliced;
-            }
-            #endif
 
             Button btn = btnObj.AddComponent<Button>();
             ColorBlock cb = btn.colors;

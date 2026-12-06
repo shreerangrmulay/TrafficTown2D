@@ -124,13 +124,13 @@ namespace TrafficTown2D.Level9
 
 
 
-        private readonly Color safeGreen = ThemeColors.GoGreen;
+        private readonly Color safeGreen = ThemeColors.LightMint;
 
-        private readonly Color cautionAmber = ThemeColors.Amber;
+        private readonly Color cautionAmber = ThemeColors.LightButter;
 
-        private readonly Color dangerRed = ThemeColors.StopRed;
+        private readonly Color dangerRed = ThemeColors.LightCoral;
 
-        private readonly Color infoBlue = ThemeColors.Lilac;
+        private readonly Color infoBlue = ThemeColors.LightSkyMist;
 
 
 
@@ -157,17 +157,53 @@ namespace TrafficTown2D.Level9
 
 
         private void Start()
-
         {
-
             BindButtons();
 
             StickerHUDHelper.EnsureScoreAndMeterCard(transform, 100, 1f);
             StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
             if (statsText != null) statsText.gameObject.SetActive(false);
 
-            UpdateMissionInfo(currentMissionNumber, totalMissionsCount, currentMissionTitle, currentMissionObjective, currentGoalStatus);
+            Transform legCtrl = transform.Find("ControlsCard");
+            if (legCtrl != null) legCtrl.gameObject.SetActive(false);
+            Transform legCtrlS = transform.Find("ControlsCard_Shadow");
+            if (legCtrlS != null) legCtrlS.gameObject.SetActive(false);
 
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal")
+            });
+
+            if (statusPillRoot != null)
+            {
+                RectTransform prt = statusPillRoot.GetComponent<RectTransform>();
+                if (prt != null)
+                {
+                    prt.anchorMin = new Vector2(0.5f, 1f);
+                    prt.anchorMax = new Vector2(0.5f, 1f);
+                    prt.pivot = new Vector2(0.5f, 1f);
+                    prt.anchoredPosition = new Vector2(0f, -16f);
+                    prt.sizeDelta = new Vector2(320f, 44f);
+                }
+            }
+            if (feedbackBanner != null)
+            {
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null)
+                {
+                    fbrt.anchorMin = new Vector2(0.5f, 1f);
+                    fbrt.anchorMax = new Vector2(0.5f, 1f);
+                    fbrt.pivot = new Vector2(0.5f, 1f);
+                    fbrt.anchoredPosition = new Vector2(0f, -68f);
+                    fbrt.sizeDelta = new Vector2(440f, 42f);
+                }
+            }
+
+            UpdateMissionInfo(currentMissionNumber, totalMissionsCount, currentMissionTitle, currentMissionObjective, currentGoalStatus);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
 
@@ -388,7 +424,7 @@ namespace TrafficTown2D.Level9
 
                 safetyBarFill.fillAmount = fill;
 
-                safetyBarFill.color = safetyPercent > 70 ? safeGreen : (safetyPercent > 40 ? cautionAmber : dangerRed);
+                safetyBarFill.color = safetyPercent > 70 ? ThemeColors.Emerald : (safetyPercent > 40 ? ThemeColors.Amber : ThemeColors.Crimson);
 
             }
 
@@ -488,38 +524,57 @@ namespace TrafficTown2D.Level9
 
 
 
+            Color pillTextCol = ThemeColors.LightTextInk;
+            Color pillOutlineCol = ThemeColors.SkyBlue;
+            if (status == RoundaboutPillStatus.Clear || status == RoundaboutPillStatus.SafeGapMerge)
+            {
+                pillTextCol = ThemeColors.LightTextPositive;
+                pillOutlineCol = ThemeColors.Emerald;
+            }
+            else if (status == RoundaboutPillStatus.WrongWay)
+            {
+                pillTextCol = ThemeColors.LightTextDanger;
+                pillOutlineCol = ThemeColors.Crimson;
+            }
+            else if (status != RoundaboutPillStatus.IndicateExit)
+            {
+                pillTextCol = ThemeColors.LightTextWarning;
+                pillOutlineCol = ThemeColors.Amber;
+            }
+            if (statusPillBg != null) StickerAssetFactory.ApplyPillOutline(statusPillBg.gameObject, pillOutlineCol);
+            if (statusTitleText != null) statusTitleText.color = pillTextCol;
             if (statusReasonText != null)
-
+            {
+                statusReasonText.color = pillTextCol;
                 statusReasonText.text = message;
+            }
 
         }
 
 
 
         public void ShowFeedback(string text, bool isWarning = false)
-
         {
-
-            if (feedbackText != null)
-
+            if (feedbackBanner != null)
             {
-
+                Image fbImg = feedbackBanner.GetComponent<Image>();
+                if (fbImg != null)
+                {
+                    fbImg.color = isWarning ? ThemeColors.LightCoral : ThemeColors.LightMint;
+                    fbImg.raycastTarget = false;
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarning ? ThemeColors.Crimson : ThemeColors.Emerald);
+                }
+            }
+            if (feedbackText != null)
+            {
                 feedbackText.text = text;
-
-                feedbackText.color = isWarning ? new Color(1f, 0.4f, 0.4f, 1f) : Color.white;
-
+                feedbackText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
             }
 
-
-
             if (feedbackRoutine != null)
-
                 StopCoroutine(feedbackRoutine);
 
-
-
             feedbackRoutine = StartCoroutine(AnimateFeedbackBanner());
-
         }
 
 

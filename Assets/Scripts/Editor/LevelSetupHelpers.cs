@@ -198,43 +198,52 @@ namespace TrafficTown2D.Editor
             SetRect(EnsureRectTransform(gameplayHud), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             // Mission Card
-            GameObject missionCard = CreateUIPanel(gameplayHud.transform, "MissionCard", new Color(0.10f, 0.15f, 0.22f, 0.88f), roundedSprite);
+            GameObject missionCard = CreateUIPanel(gameplayHud.transform, "MissionCard", ThemeColors.LightCardCream, roundedSprite);
             SetRect(missionCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(170f, -48f), new Vector2(320f, 68f));
-            CreateUIText(missionCard.transform, "Title", "MISSION", 13, TextAlignmentOptions.Left, new Vector2(290f, 20f), new Vector2(10f, 16f), new Vector2(0f, 0.5f));
+            StickerAssetFactory.ApplyCardOutline(missionCard, ThemeColors.SkyBlue);
+            CreateUIText(missionCard.transform, "Title", "MISSION", 13, TextAlignmentOptions.Left, new Vector2(290f, 20f), new Vector2(10f, 16f), new Vector2(0f, 0.5f)).color = ThemeColors.SkyBlue;
             TextMeshProUGUI objective = CreateUIText(missionCard.transform, "Objective", missionText, 14, TextAlignmentOptions.Left, new Vector2(290f, 32f), new Vector2(10f, -10f), new Vector2(0f, 0.5f));
+            objective.color = ThemeColors.LightTextInk;
 
             // Score Card
-            GameObject scoreCard = CreateUIPanel(gameplayHud.transform, "ScoreCard", new Color(0.10f, 0.15f, 0.22f, 0.88f), roundedSprite);
+            GameObject scoreCard = CreateUIPanel(gameplayHud.transform, "ScoreCard", ThemeColors.LightCardCream, roundedSprite);
             SetRect(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-110f, -48f), new Vector2(180f, 68f));
-            CreateUIText(scoreCard.transform, "Title", "⭐ SCORE", 13, TextAlignmentOptions.Right, new Vector2(150f, 20f), new Vector2(-10f, 16f), new Vector2(1f, 0.5f));
+            StickerAssetFactory.ApplyCardOutline(scoreCard, ThemeColors.SkyBlue);
+            CreateUIText(scoreCard.transform, "Title", "SCORE", 13, TextAlignmentOptions.Right, new Vector2(150f, 20f), new Vector2(-10f, 16f), new Vector2(1f, 0.5f)).color = ThemeColors.SkyBlue;
             TextMeshProUGUI scoreText = CreateUIText(scoreCard.transform, "Value", "100", 24, TextAlignmentOptions.Right, new Vector2(150f, 32f), new Vector2(-10f, -10f), new Vector2(1f, 0.5f));
+            scoreText.color = ThemeColors.LightTextInk;
             scoreText.fontStyle = FontStyles.Bold;
 
             // Feedback Banner
-            GameObject feedbackBanner = CreateUIPanel(hud.transform, "FeedbackBanner", new Color(0.08f, 0.12f, 0.18f, 0.92f), roundedSprite);
+            GameObject feedbackBanner = CreateUIPanel(hud.transform, "FeedbackBanner", ThemeColors.LightCardCream, roundedSprite);
             SetRect(feedbackBanner.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(560f, 54f));
+            StickerAssetFactory.ApplyPillOutline(feedbackBanner, ThemeColors.SkyBlue);
             CanvasGroup feedbackGroup = GetOrAdd<CanvasGroup>(feedbackBanner);
             FeedbackController feedbackCtrl = GetOrAdd<FeedbackController>(feedbackBanner);
             TextMeshProUGUI feedbackText = CreateUIText(feedbackBanner.transform, "Message", "", 16, TextAlignmentOptions.Center, new Vector2(530f, 40f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            feedbackText.color = ThemeColors.LightTextInk;
             SetReference(feedbackCtrl, "bannerPanel", feedbackBanner);
             SetReference(feedbackCtrl, "messageText", feedbackText);
             SetReference(feedbackCtrl, "feedbackText", feedbackText);
             SetReference(feedbackCtrl, "canvasGroup", feedbackGroup);
 
             // Completion Panel
-            GameObject overlay = CreateUIPanel(hud.transform, "CompletionPanel", new Color(0.04f, 0.06f, 0.10f, 0.65f), null);
+            GameObject overlay = CreateUIPanel(hud.transform, "CompletionPanel", ThemeColors.LightModalBackdrop, null);
             SetRect(overlay.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             CanvasGroup completionGroup = GetOrAdd<CanvasGroup>(overlay);
 
-            GameObject completionCard = CreateUIPanel(overlay.transform, "CompletionCard", new Color(0.96f, 0.97f, 0.98f, 1f), roundedSprite);
+            GameObject completionCard = CreateUIPanel(overlay.transform, "CompletionCard", ThemeColors.LightCardCream, roundedSprite);
             RectTransform completionRect = completionCard.GetComponent<RectTransform>();
             SetRect(completionRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(480f, 440f));
+            StickerAssetFactory.ApplyCardOutline(completionCard, ThemeColors.SkyBlue);
 
-            TextMeshProUGUI header = CreateUIText(completionCard.transform, "Header", "🎉 LEVEL COMPLETE!", 28, TextAlignmentOptions.Center, new Vector2(420f, 40f), new Vector2(0f, 170f), new Vector2(0.5f, 0.5f));
+            TextMeshProUGUI header = CreateUIText(completionCard.transform, "Header", "LEVEL COMPLETE!", 28, TextAlignmentOptions.Center, new Vector2(420f, 40f), new Vector2(0f, 170f), new Vector2(0.5f, 0.5f));
+            header.color = ThemeColors.LightTextInk;
             header.fontStyle = FontStyles.Bold;
-            CreateUIText(completionCard.transform, "Subtitle", "Great work!", 17, TextAlignmentOptions.Center, new Vector2(420f, 28f), new Vector2(0f, 134f), new Vector2(0.5f, 0.5f));
-            CreateUIText(completionCard.transform, "ScoreTitle", "FINAL SCORE", 13, TextAlignmentOptions.Center, new Vector2(260f, 20f), new Vector2(0f, 80f), new Vector2(0.5f, 0.5f));
+            CreateUIText(completionCard.transform, "Subtitle", "Great work!", 17, TextAlignmentOptions.Center, new Vector2(420f, 28f), new Vector2(0f, 134f), new Vector2(0.5f, 0.5f)).color = ThemeColors.LightTextMuted;
+            CreateUIText(completionCard.transform, "ScoreTitle", "FINAL SCORE", 13, TextAlignmentOptions.Center, new Vector2(260f, 20f), new Vector2(0f, 80f), new Vector2(0.5f, 0.5f)).color = ThemeColors.LightTextMuted;
             TextMeshProUGUI finalScore = CreateUIText(completionCard.transform, "FinalScore", "100", 42, TextAlignmentOptions.Center, new Vector2(260f, 50f), new Vector2(0f, 40f), new Vector2(0.5f, 0.5f));
+            finalScore.color = ThemeColors.SkyBlue;
             finalScore.fontStyle = FontStyles.Bold;
 
             GameObject statsRow = CreateUIPanel(completionCard.transform, "StatisticsRow", new Color(0f, 0f, 0f, 0f));
@@ -242,8 +251,10 @@ namespace TrafficTown2D.Editor
             TextMeshProUGUI safeActions = CreateStatCard(statsRow.transform, "SafeActionsCard", "SAFE ACTIONS", "0", new Vector2(-106f, 0f), roundedSprite);
             TextMeshProUGUI mistakes = CreateStatCard(statsRow.transform, "MistakesCard", "ERRORS", "0", new Vector2(106f, 0f), roundedSprite);
 
-            TextMeshProUGUI ratingStars = CreateUIText(completionCard.transform, "Rating", "⭐⭐⭐⭐⭐", 24, TextAlignmentOptions.Center, new Vector2(260f, 32f), new Vector2(0f, -102f), new Vector2(0.5f, 0.5f));
+            TextMeshProUGUI ratingStars = CreateUIText(completionCard.transform, "Rating", "*****", 24, TextAlignmentOptions.Center, new Vector2(260f, 32f), new Vector2(0f, -102f), new Vector2(0.5f, 0.5f));
+            ratingStars.color = ThemeColors.SkyBlue;
             TextMeshProUGUI ratingLabel = CreateUIText(completionCard.transform, "RatingText", "Excellent!", 18, TextAlignmentOptions.Center, new Vector2(220f, 24f), new Vector2(0f, -130f), new Vector2(0.5f, 0.5f));
+            ratingLabel.color = ThemeColors.LightTextInk;
             ratingLabel.fontStyle = FontStyles.Bold;
 
             Button backButton = GetOrAddChildButton(completionCard.transform, "BackToMenuButton", "BACK TO MENU", new Vector2(-105f, -175f), roundedSprite);
@@ -280,15 +291,19 @@ namespace TrafficTown2D.Editor
             if (canvas == null) return;
             Sprite roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RoundedPanelSpritePath);
 
-            GameObject introPanel = CreateUIPanel(canvas.transform, "LevelIntroPanel", new Color(0.04f, 0.06f, 0.10f, 0.85f), null);
+            GameObject introPanel = CreateUIPanel(canvas.transform, "LevelIntroPanel", ThemeColors.LightModalBackdrop, null);
             SetRect(introPanel.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            GameObject card = CreateUIPanel(introPanel.transform, "IntroCard", new Color(0.96f, 0.97f, 0.98f, 1f), roundedSprite);
+            GameObject card = CreateUIPanel(introPanel.transform, "IntroCard", ThemeColors.LightCardCream, roundedSprite);
             SetRect(card.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440f, 320f));
+            StickerAssetFactory.ApplyCardOutline(card, ThemeColors.SkyBlue);
 
             TextMeshProUGUI titleTxt = CreateUIText(card.transform, "Title", title, 24, TextAlignmentOptions.Center, new Vector2(400f, 36f), new Vector2(0f, 110f), new Vector2(0.5f, 0.5f));
+            titleTxt.color = ThemeColors.LightTextInk;
+            titleTxt.fontStyle = FontStyles.Bold;
             titleTxt.raycastTarget = false;
             TextMeshProUGUI msgTxt = CreateUIText(card.transform, "Message", message, 16, TextAlignmentOptions.Center, new Vector2(380f, 120f), new Vector2(0f, 10f), new Vector2(0.5f, 0.5f));
+            msgTxt.color = ThemeColors.LightTextMuted;
             msgTxt.raycastTarget = false;
 
             Button gotItBtn = GetOrAddChildButton(card.transform, "GotItButton", "GOT IT!", new Vector2(0f, -120f), roundedSprite);
@@ -347,21 +362,25 @@ namespace TrafficTown2D.Editor
 
         public static TextMeshProUGUI CreateStatCard(Transform parent, string name, string label, string value, Vector2 pos, Sprite sprite)
         {
-            GameObject card = CreateUIPanel(parent, name, new Color(0.92f, 0.94f, 0.96f, 1f), sprite);
+            GameObject card = CreateUIPanel(parent, name, ThemeColors.LightSkyMist, sprite);
             SetRect(card.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(180f, 76f));
-            CreateUIText(card.transform, "Label", label, 11, TextAlignmentOptions.Left, new Vector2(140f, 18f), new Vector2(12f, 18f), new Vector2(0.5f, 0.5f));
+            StickerAssetFactory.ApplyCardOutline(card, ThemeColors.SkyBlue);
+            CreateUIText(card.transform, "Label", label, 11, TextAlignmentOptions.Left, new Vector2(140f, 18f), new Vector2(12f, 18f), new Vector2(0.5f, 0.5f)).color = ThemeColors.LightTextMuted;
             TextMeshProUGUI val = CreateUIText(card.transform, "Value", value, 24, TextAlignmentOptions.Left, new Vector2(140f, 32f), new Vector2(12f, -10f), new Vector2(0.5f, 0.5f));
+            val.color = ThemeColors.LightTextInk;
             val.fontStyle = FontStyles.Bold;
             return val;
         }
 
         public static Button GetOrAddChildButton(Transform parent, string name, string label, Vector2 pos, Sprite sprite)
         {
-            GameObject go = CreateUIPanel(parent, name, new Color(0.12f, 0.55f, 0.84f, 1f), sprite);
+            GameObject go = CreateUIPanel(parent, name, ThemeColors.LightPrimaryLavender, sprite);
             SetRect(go.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(250f, 60f));
+            StickerAssetFactory.ApplyButtonOutline(go, ThemeColors.SkyBlue, true);
             Button btn = GetOrAdd<Button>(go);
             GetOrAdd<AnimatedUIButton>(go);
             TextMeshProUGUI t = CreateUIText(go.transform, "Text", label, 18, TextAlignmentOptions.Center, new Vector2(230f, 40f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            t.color = ThemeColors.LightTextInk;
             t.fontStyle = FontStyles.Bold;
             t.raycastTarget = false;
             return btn;

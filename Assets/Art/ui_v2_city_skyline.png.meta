@@ -1,0 +1,611 @@
+fileFormatVersion: 2
+guid: 7358c94fef2529142b80231ff0d210b4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -843796245244061910
+    second: ui_v2_city_skyline_0
+  - first:
+      213: 4556405412816493926
+    second: ui_v2_city_skyline_1
+  - first:
+      213: -2037228984372879711
+    second: ui_v2_city_skyline_2
+  - first:
+      213: 8680478101163694978
+    second: ui_v2_city_skyline_3
+  - first:
+      213: -1317763143759305155
+    second: ui_v2_city_skyline_4
+  - first:
+      213: 6178049783588754891
+    second: ui_v2_city_skyline_5
+  - first:
+      213: -3968235292115456544
+    second: ui_v2_city_skyline_6
+  - first:
+      213: -3657004891042550940
+    second: ui_v2_city_skyline_7
+  - first:
+      213: 6425537777529614824
+    second: ui_v2_city_skyline_8
+  - first:
+      213: -319066534794368592
+    second: ui_v2_city_skyline_9
+  - first:
+      213: -6404048016778104918
+    second: ui_v2_city_skyline_10
+  - first:
+      213: 8493030763729735104
+    second: ui_v2_city_skyline_11
+  - first:
+      213: -7079051635131795641
+    second: ui_v2_city_skyline_12
+  - first:
+      213: 3804913670701396667
+    second: ui_v2_city_skyline_13
+  - first:
+      213: -1888254793775270844
+    second: ui_v2_city_skyline_14
+  - first:
+      213: -8246487596885345795
+    second: ui_v2_city_skyline_15
+  - first:
+      213: -4945803242231664887
+    second: ui_v2_city_skyline_16
+  - first:
+      213: 715239324756287598
+    second: ui_v2_city_skyline_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 111
+        height: 201
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a275b6b19cb3a44f0800000000000000
+      internalID: -843796245244061910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_1
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 0
+        width: 97
+        height: 271
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66d1893059a9b3f30800000000000000
+      internalID: 4556405412816493926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_2
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 117
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ae135c480f4ab3e0800000000000000
+      internalID: -2037228984372879711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_3
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 0
+        width: 92
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28b5b6487d0477870800000000000000
+      internalID: 8680478101163694978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_4
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 0
+        width: 112
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d36ef1e076d56bde0800000000000000
+      internalID: -1317763143759305155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_5
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 0
+        width: 92
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc59c73ab87dcb550800000000000000
+      internalID: 6178049783588754891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_6
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 0
+        width: 87
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ed2a44c60ffde8c0800000000000000
+      internalID: -3968235292115456544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_7
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 0
+        width: 82
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46bea8f5d65bf3dc0800000000000000
+      internalID: -3657004891042550940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_8
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 0
+        width: 97
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e1718090981c2950800000000000000
+      internalID: 6425537777529614824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_9
+      rect:
+        serializedVersion: 2
+        x: 959
+        y: 0
+        width: 92
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b9edd55da2729bf0800000000000000
+      internalID: -319066534794368592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_10
+      rect:
+        serializedVersion: 2
+        x: 1059
+        y: 0
+        width: 87
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aaf656342404027a0800000000000000
+      internalID: -6404048016778104918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_11
+      rect:
+        serializedVersion: 2
+        x: 1154
+        y: 0
+        width: 92
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cd439a4b7e4dd570800000000000000
+      internalID: 8493030763729735104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_12
+      rect:
+        serializedVersion: 2
+        x: 1254
+        y: 0
+        width: 92
+        height: 181
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74732555b0822cd90800000000000000
+      internalID: -7079051635131795641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_13
+      rect:
+        serializedVersion: 2
+        x: 1354
+        y: 0
+        width: 102
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb23f2ff2d4cdc430800000000000000
+      internalID: 3804913670701396667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_14
+      rect:
+        serializedVersion: 2
+        x: 1464
+        y: 0
+        width: 92
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 444b89bf4429bc5e0800000000000000
+      internalID: -1888254793775270844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_15
+      rect:
+        serializedVersion: 2
+        x: 1564
+        y: 0
+        width: 112
+        height: 241
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df9fbfee8379e8d80800000000000000
+      internalID: -8246487596885345795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_16
+      rect:
+        serializedVersion: 2
+        x: 1684
+        y: 0
+        width: 97
+        height: 191
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90f6ec9b72afc5bb0800000000000000
+      internalID: -4945803242231664887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_v2_city_skyline_17
+      rect:
+        serializedVersion: 2
+        x: 1789
+        y: 0
+        width: 131
+        height: 231
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e602d79506a0de900800000000000000
+      internalID: 715239324756287598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ui_v2_city_skyline_0: -843796245244061910
+      ui_v2_city_skyline_1: 4556405412816493926
+      ui_v2_city_skyline_10: -6404048016778104918
+      ui_v2_city_skyline_11: 8493030763729735104
+      ui_v2_city_skyline_12: -7079051635131795641
+      ui_v2_city_skyline_13: 3804913670701396667
+      ui_v2_city_skyline_14: -1888254793775270844
+      ui_v2_city_skyline_15: -8246487596885345795
+      ui_v2_city_skyline_16: -4945803242231664887
+      ui_v2_city_skyline_17: 715239324756287598
+      ui_v2_city_skyline_2: -2037228984372879711
+      ui_v2_city_skyline_3: 8680478101163694978
+      ui_v2_city_skyline_4: -1317763143759305155
+      ui_v2_city_skyline_5: 6178049783588754891
+      ui_v2_city_skyline_6: -3968235292115456544
+      ui_v2_city_skyline_7: -3657004891042550940
+      ui_v2_city_skyline_8: 6425537777529614824
+      ui_v2_city_skyline_9: -319066534794368592
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

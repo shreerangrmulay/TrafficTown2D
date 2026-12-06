@@ -159,7 +159,7 @@ namespace TrafficTown2D.Editor
             Image image = GetOrAdd<Image>(background);
 
             image.sprite = null;
-            image.color = ThemeColors.SunYellow;
+            image.color = ThemeColors.DeepSlateNavy;
 
             SetFullScreen(background.GetComponent<RectTransform>());
             background.transform.SetAsFirstSibling();
@@ -253,7 +253,7 @@ namespace TrafficTown2D.Editor
             SetRect(shadowRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(56f, 56f));
             Image shadowImg = GetOrAdd<Image>(shadowObj);
             shadowImg.sprite = StickerAssetFactory.GetCircleShadow();
-            shadowImg.color = ThemeColors.Ink;
+            shadowImg.color = ThemeColors.DarkSlate;
             shadowImg.raycastTarget = false;
 
             GameObject faceObj = FindOrCreateChild(sndObj.transform, "Face");
@@ -261,22 +261,23 @@ namespace TrafficTown2D.Editor
             SetRect(faceRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
             Image faceImg = GetOrAdd<Image>(faceObj);
             faceImg.sprite = StickerAssetFactory.GetCircle();
-            faceImg.color = ThemeColors.White;
+            faceImg.color = ThemeColors.CardSlate;
             faceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(faceObj, ThemeColors.WarmGold);
 
             GameObject iconObj = FindOrCreateChild(faceObj.transform, "Icon");
             RectTransform iconRt = GetOrAdd<RectTransform>(iconObj);
             SetRect(iconRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32f, 32f));
             Image iconImg = GetOrAdd<Image>(iconObj);
             iconImg.sprite = StickerAssetFactory.GetSoundIcon();
-            iconImg.color = ThemeColors.Ink;
+            iconImg.color = ThemeColors.WarmGold;
             iconImg.raycastTarget = false;
 
             Button btn = GetOrAdd<Button>(sndObj);
             btn.targetGraphic = faceImg;
 
             StickerButton sticker = GetOrAdd<StickerButton>(sndObj);
-            sticker.Configure(faceRt, shadowObj, faceImg, null, 5f, ThemeColors.White, ThemeColors.Ink);
+            sticker.Configure(faceRt, shadowObj, faceImg, null, 5f, ThemeColors.CardSlate, ThemeColors.WarmGold);
         }
 
         private static void CreateTitleAndSubtitle(Transform parent)
@@ -286,7 +287,7 @@ namespace TrafficTown2D.Editor
             SetRect(tcRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1100f, 160f));
             tcRect.pivot = new Vector2(0.5f, 1f);
 
-            // Shadow label ("Traffic Town" with 5px lilac offset shadow)
+            // Shadow label ("Traffic Town" with Dark Slate offset shadow)
             TMP_Text titleShadow = GetOrAdd<TextMeshProUGUI>(FindOrCreateChild(titleContainer.transform, "TitleShadow"));
             SetRect(titleShadow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-65f, 15f), new Vector2(760f, 120f));
             titleShadow.text = "Traffic Town";
@@ -294,10 +295,10 @@ namespace TrafficTown2D.Editor
             titleShadow.font = GetTMPFont();
             titleShadow.fontSize = 96;
             titleShadow.fontStyle = FontStyles.Bold;
-            titleShadow.color = ThemeColors.Lilac;
+            titleShadow.color = ThemeColors.DarkSlate;
             titleShadow.raycastTarget = false;
 
-            // Main Face Title: "Traffic Town"
+            // Main Face Title: "Traffic Town" (Warm Gold)
             TMP_Text titleFace = GetOrAdd<TextMeshProUGUI>(FindOrCreateChild(titleContainer.transform, "TitleFace"));
             SetRect(titleFace.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-70f, 20f), new Vector2(760f, 120f));
             titleFace.text = "Traffic Town";
@@ -305,19 +306,20 @@ namespace TrafficTown2D.Editor
             titleFace.font = GetTMPFont();
             titleFace.fontSize = 96;
             titleFace.fontStyle = FontStyles.Bold;
-            titleFace.color = ThemeColors.Ink;
+            titleFace.color = ThemeColors.WarmGold;
             titleFace.raycastTarget = false;
 
-            // "2D" rotated tag (-4 degrees, yellow text in rounded ink container)
+            // "2D" rotated tag (-4 degrees, Electric Indigo badge with Warm Gold outline)
             GameObject tag2D = FindOrCreateChild(titleContainer.transform, "Tag2D");
             RectTransform tagRt = GetOrAdd<RectTransform>(tag2D);
             SetRect(tagRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(365f, 20f), new Vector2(140f, 90f));
             tagRt.localRotation = Quaternion.Euler(0f, 0f, -4f);
             Image tagImg = GetOrAdd<Image>(tag2D);
-            tagImg.sprite = StickerAssetFactory.GetButtonShadow();
+            tagImg.sprite = StickerAssetFactory.GetButtonPrimary();
             tagImg.type = Image.Type.Sliced;
-            tagImg.color = ThemeColors.Ink;
+            tagImg.color = ThemeColors.ElectricIndigo;
             tagImg.raycastTarget = false;
+            StickerAssetFactory.ApplyButtonOutline(tag2D, ThemeColors.WarmGold, isPrimary: true);
 
             TMP_Text tagText = GetOrAdd<TextMeshProUGUI>(FindOrCreateChild(tag2D.transform, "Text"));
             SetFullScreen(tagText.rectTransform);
@@ -326,17 +328,17 @@ namespace TrafficTown2D.Editor
             tagText.font = GetTMPFont();
             tagText.fontSize = 72;
             tagText.fontStyle = FontStyles.Bold;
-            tagText.color = ThemeColors.SunYellow;
+            tagText.color = ThemeColors.WarmGold;
             tagText.raycastTarget = false;
 
-            // Subtitle: "Learn traffic rules. Stay safe."
+            // Subtitle: "Learn traffic rules. Stay safe." (Soft Cool Grey)
             TMP_Text subtitle = GetOrAdd<TextMeshProUGUI>(FindOrCreateChild(titleContainer.transform, "Subtitle"));
             subtitle.text = "Learn traffic rules. Stay safe.";
             subtitle.alignment = TextAlignmentOptions.Center;
             subtitle.font = GetTMPFont();
             subtitle.fontSize = 24;
             subtitle.fontStyle = FontStyles.Bold;
-            subtitle.color = ThemeColors.Ink;
+            subtitle.color = ThemeColors.SoftCoolGrey;
             subtitle.raycastTarget = false;
             SetRect(subtitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(800f, 36f));
         }
@@ -347,17 +349,17 @@ namespace TrafficTown2D.Editor
             RectTransform stackRect = GetOrAdd<RectTransform>(container);
             SetRect(stackRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 380f));
 
-            // 1. Play (PrimaryButton: 420x96, Purple, 8px shadow)
-            BuildStickerButton(container.transform, "PlayButton", new Vector2(0f, 132f), new Vector2(420f, 96f), "PLAY", 36f, ThemeColors.Purple, ThemeColors.White, 8f, isPrimary: true, iconChar: null);
+            // 1. Play (Electric Indigo primary button)
+            BuildStickerButton(container.transform, "PlayButton", new Vector2(0f, 132f), new Vector2(420f, 96f), "PLAY", 36f, ThemeColors.ElectricIndigo, ThemeColors.PureWhite, 8f, isPrimary: true, iconChar: null);
 
-            // 2. Learn (SecondaryButton: 420x72, White, 6px shadow, 40px lilac circle icon)
-            BuildStickerButton(container.transform, "LearnButton", new Vector2(0f, 32f), new Vector2(420f, 72f), "LEARN", 26f, ThemeColors.White, ThemeColors.Ink, 6f, isPrimary: false, iconChar: "i");
+            // 2. Learn (Elevated Slate secondary button with Sky Blue border)
+            BuildStickerButton(container.transform, "LearnButton", new Vector2(0f, 32f), new Vector2(420f, 72f), "LEARN", 26f, ThemeColors.CardSlate, ThemeColors.PureWhite, 6f, isPrimary: false, iconChar: "i");
 
-            // 3. Road Safety Quiz (SecondaryButton: 420x72, White, 6px shadow, 40px lilac circle icon)
-            BuildStickerButton(container.transform, "QuizButton", new Vector2(0f, -56f), new Vector2(420f, 72f), "ROAD SAFETY QUIZ", 23f, ThemeColors.White, ThemeColors.Ink, 6f, isPrimary: false, iconChar: "?");
+            // 3. Road Safety Quiz
+            BuildStickerButton(container.transform, "QuizButton", new Vector2(0f, -56f), new Vector2(420f, 72f), "ROAD SAFETY QUIZ", 23f, ThemeColors.CardSlate, ThemeColors.PureWhite, 6f, isPrimary: false, iconChar: "?");
 
-            // 4. Exit (SecondaryButton: 420x72, White, 6px shadow, 40px lilac circle icon)
-            BuildStickerButton(container.transform, "ExitButton", new Vector2(0f, -144f), new Vector2(420f, 72f), "EXIT", 24f, ThemeColors.White, ThemeColors.Ink, 6f, isPrimary: false, iconChar: "✕");
+            // 4. Exit
+            BuildStickerButton(container.transform, "ExitButton", new Vector2(0f, -144f), new Vector2(420f, 72f), "EXIT", 24f, ThemeColors.CardSlate, ThemeColors.PureWhite, 6f, isPrimary: false, iconChar: "X");
         }
 
         private static void BuildStickerButton(Transform parent, string name, Vector2 pos, Vector2 size, string label, float fontSize, Color fillColor, Color textColor, float shadowOffset, bool isPrimary, string iconChar)
@@ -374,7 +376,7 @@ namespace TrafficTown2D.Editor
             Image shadowImg = GetOrAdd<Image>(shadowObj);
             shadowImg.sprite = StickerAssetFactory.GetButtonShadow();
             shadowImg.type = Image.Type.Sliced;
-            shadowImg.color = ThemeColors.Ink;
+            shadowImg.color = ThemeColors.DarkSlate;
             shadowImg.raycastTarget = false;
 
             // Face
@@ -386,6 +388,7 @@ namespace TrafficTown2D.Editor
             faceImg.type = Image.Type.Sliced;
             faceImg.color = fillColor;
             faceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyButtonOutline(faceObj, isPrimary ? ThemeColors.WarmGold : ThemeColors.SkyBlue, isPrimary);
 
             // Optional Icon for secondary buttons
             if (!string.IsNullOrEmpty(iconChar))
@@ -395,7 +398,7 @@ namespace TrafficTown2D.Editor
                 SetRect(icoRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(40f, 40f));
                 Image icoImg = GetOrAdd<Image>(icoObj);
                 icoImg.sprite = StickerAssetFactory.GetCircle();
-                icoImg.color = ThemeColors.Lilac;
+                icoImg.color = ThemeColors.WarmGold;
                 icoImg.raycastTarget = false;
 
                 TMP_Text icoTxt = GetOrAdd<TextMeshProUGUI>(FindOrCreateChild(icoObj.transform, "Char"));
@@ -404,7 +407,7 @@ namespace TrafficTown2D.Editor
                 icoTxt.fontSize = 22;
                 icoTxt.fontStyle = FontStyles.Bold;
                 icoTxt.alignment = TextAlignmentOptions.Center;
-                icoTxt.color = ThemeColors.Ink;
+                icoTxt.color = ThemeColors.DarkSlate;
                 icoTxt.raycastTarget = false;
             }
 
@@ -496,7 +499,7 @@ namespace TrafficTown2D.Editor
             else
             {
                 bg.sprite = null;
-                bg.color = ThemeColors.PrimaryYellow;
+                bg.color = ThemeColors.DeepSlateNavy;
             }
             bg.raycastTarget = true;
 
@@ -511,7 +514,7 @@ namespace TrafficTown2D.Editor
             headerTitle.font = GetTMPFont();
             headerTitle.fontSize = 54;
             headerTitle.fontStyle = FontStyles.Bold;
-            headerTitle.color = ThemeColors.InkBlack;
+            headerTitle.color = ThemeColors.WarmGold;
             headerTitle.raycastTarget = false;
             SetFullScreen(headerTitle.rectTransform);
 
@@ -538,8 +541,8 @@ namespace TrafficTown2D.Editor
 
             GetOrAdd<RectMask2D>(viewportObj);
 
-            // Content Container (Wide horizontal canvas for 10 winding levels)
-            const float contentWidth = 3800f;
+            // Content Container (Wide horizontal canvas for winding levels)
+            const float contentWidth = 5260f;
             const float contentHeight = 1080f;
             GameObject contentObj = FindOrCreateChild(viewportObj.transform, "Content");
             RectTransform contentRect = GetOrAdd<RectTransform>(contentObj);
@@ -550,7 +553,6 @@ namespace TrafficTown2D.Editor
             scrollRect.content = contentRect;
 
             // 3. Draggable RectTransform Anchors for S-shaped curve
-            // 10 level positions defined as draggable anchors in editor
             Vector2[] anchorPositions = new Vector2[]
             {
                 new Vector2(320f, -120f),   // 1. Safe Crossing
@@ -562,7 +564,11 @@ namespace TrafficTown2D.Editor
                 new Vector2(2420f, 90f),    // 7. School Zone
                 new Vector2(2780f, 190f),   // 8. The Overtake
                 new Vector2(3140f, 60f),    // 9. Roundabout Rules
-                new Vector2(3480f, -80f)    // 10. Final Commute
+                new Vector2(3480f, -80f),   // 10. Final Commute
+                new Vector2(3840f, 75f),    // 11. Helmet & Speed
+                new Vector2(4200f, -65f),   // 12. Lane Discipline
+                new Vector2(4560f, 70f),    // 13. Stop-Box & Slip
+                new Vector2(4920f, -60f)    // 14. Blind-Spot Pass
             };
 
             string[] levelTitles = new string[]
@@ -576,7 +582,11 @@ namespace TrafficTown2D.Editor
                 "School Zone",
                 "The Overtake",
                 "Roundabout Rules",
-                "Final Commute"
+                "Final Commute",
+                "Helmet & Speed",
+                "Lane Discipline",
+                "Stop-Box & Slip",
+                "Blind-Spot Pass"
             };
 
             GameObject anchorsRoot = FindOrCreateChild(contentObj.transform, "RoadAnchors");
@@ -619,7 +629,7 @@ namespace TrafficTown2D.Editor
             Sprite lockSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuAssetGenerator.LockSpritePath);
             Sprite barrierSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuAssetGenerator.BarrierSpritePath);
 
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < anchorPositions.Length; i++)
             {
                 int levelNum = i + 1;
                 GameObject nodeObj = FindOrCreateChild(nodesRoot.transform, $"LevelNode_{levelNum}");
@@ -718,7 +728,8 @@ namespace TrafficTown2D.Editor
                 serializedNode.FindProperty("button").objectReferenceValue = nodeBtn;
                 serializedNode.FindProperty("buttonBgImage").objectReferenceValue = btnImg;
                 serializedNode.FindProperty("numberText").objectReferenceValue = numTmp;
-                serializedNode.FindProperty("iconImage").objectReferenceValue = icoImg;
+                SerializedProperty iconProp = serializedNode.FindProperty("iconImage");
+                if (iconProp != null) iconProp.objectReferenceValue = icoImg;
                 serializedNode.FindProperty("titleLabelText").objectReferenceValue = labelTmp;
                 serializedNode.FindProperty("lockOverlayObject").objectReferenceValue = lockObj;
                 serializedNode.FindProperty("barrierObject").objectReferenceValue = barObj;
@@ -749,15 +760,19 @@ namespace TrafficTown2D.Editor
                     case 8: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel8); break;
                     case 9: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel9); break;
                     case 10: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel10); break;
+                    case 11: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel11); break;
+                    case 12: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel12); break;
+                    case 13: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel13); break;
+                    case 14: UnityEventTools.AddPersistentListener(nodeBtn.onClick, controller.PlayLevel14); break;
                 }
 
                 nodeList.Add(levelNode);
             }
 
-            // 6. Checkered Finish Flag at Level 10
+            // 6. Checkered Finish Flag at final level
             GameObject flagObj = FindOrCreateChild(contentObj.transform, "CheckeredFinishFlag");
             RectTransform flagRect = GetOrAdd<RectTransform>(flagObj);
-            SetRect(flagRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), anchorPositions[9] + new Vector2(75f, 25f), new Vector2(64f, 64f));
+            SetRect(flagRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), anchorPositions[anchorPositions.Length - 1] + new Vector2(75f, 25f), new Vector2(64f, 64f));
             Image flagImg = GetOrAdd<Image>(flagObj);
             Sprite flagSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuAssetGenerator.FlagSpritePath);
             flagImg.sprite = flagSprite;
@@ -926,7 +941,7 @@ namespace TrafficTown2D.Editor
             camera.orthographic = true;
             camera.orthographicSize = 6f;
             camera.transform.position = new Vector3(0f, 0f, -10f);
-            camera.backgroundColor = ThemeColors.PrimaryYellow;
+            camera.backgroundColor = ThemeColors.DeepSlateNavy;
             camera.tag = "MainCamera";
             if (camera.GetComponent<AudioListener>() == null)
             {

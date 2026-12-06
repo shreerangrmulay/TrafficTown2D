@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using TMPro;
 using TrafficTown2D.Core;
 
@@ -46,8 +47,8 @@ namespace TrafficTown2D.UI
         [SerializeField] private TMP_Text rightNavText;
 
         [Header("Navigation Settings")]
-        [SerializeField] private float scrollStep = 0.333f;
-        [SerializeField] private float scrollDuration = 0.35f;
+        [SerializeField] private float scrollStep = 0.22f;
+        [SerializeField] private float scrollDuration = 0.28f;
 
         [Header("Level Configuration")]
         [SerializeField] private float carDriveDuration = 1.5f;
@@ -66,13 +67,19 @@ namespace TrafficTown2D.UI
             "School Zone",
             "The Overtake",
             "Roundabout Rules",
-            "Final Commute"
+            "Final Commute",
+            "Helmet & Speed",
+            "Lane Discipline",
+            "Stop-Box & Slip",
+            "Blind-Spot Pass"
         };
 
         private int currentLevelIndex = 0; // 0-indexed (0 = Level 1)
         private float targetNormalized = 0f;
         private Coroutine carAnimationCoroutine;
         private Coroutine autoScrollCoroutine;
+        private Coroutine layoutSyncCoroutine;
+        private float lastKeyNavTime = -10f;
 
         public int CurrentLevelIndex => currentLevelIndex;
         public List<LevelNode> LevelNodes => levelNodes;
@@ -98,14 +105,25 @@ namespace TrafficTown2D.UI
             {
                 if (viewportRect == null) viewportRect = scrollRect.viewport;
                 if (contentRect == null) contentRect = scrollRect.content;
-                scrollRect.scrollSensitivity = 30f;
+                scrollRect.horizontal = true;
+                scrollRect.vertical = false;
+                scrollRect.movementType = ScrollRect.MovementType.Elastic;
+                scrollRect.scrollSensitivity = 35f;
                 scrollRect.onValueChanged.RemoveListener(OnScrollValueChanged);
                 scrollRect.onValueChanged.AddListener(OnScrollValueChanged);
+
+                if (viewportRect != null)
+                {
+                    Image vpImg = viewportRect.GetComponent<Image>() ?? viewportRect.gameObject.AddComponent<Image>();
+                    vpImg.color = new Color(0f, 0f, 0f, 0f);
+                    vpImg.raycastTarget = true;
+                    vpImg.maskable = false;
+                }
             }
 
             if (roadCurveRenderer == null) roadCurveRenderer = GetComponentInChildren<RoadMapCurveRenderer>(true);
 
-            if (levelNodes == null || levelNodes.Count == 0)
+            if (levelNodes == null || levelNodes.Count < LevelTitles.Length)
             {
                 levelNodes = new List<LevelNode>(GetComponentsInChildren<LevelNode>(true));
                 levelNodes.Sort((a, b) => a.LevelNumber.CompareTo(b.LevelNumber));
@@ -121,16 +139,16 @@ namespace TrafficTown2D.UI
                 }
             }
 
-            if (levelAnchors == null || levelAnchors.Count == 0)
+            if (levelAnchors == null || levelAnchors.Count < levelNodes.Count)
             {
                 levelAnchors = new List<RectTransform>();
                 for (int i = 0; i < levelNodes.Count; i++)
                 {
-                    levelAnchors.Add(levelNodes[i].GetComponent<RectTransform>());
+                    if (levelNodes[i] != null) levelAnchors.Add(levelNodes[i].GetComponent<RectTransform>());
                 }
             }
 
-            if (roadCurveRenderer != null && (roadCurveRenderer.Anchors == null || roadCurveRenderer.Anchors.Count == 0))
+            if (roadCurveRenderer != null && (roadCurveRenderer.Anchors == null || roadCurveRenderer.Anchors.Count < levelAnchors.Count))
             {
                 roadCurveRenderer.SetAnchors(levelAnchors);
             }
@@ -171,8 +189,16 @@ namespace TrafficTown2D.UI
                 if (ts != null) titleShadowText = ts.GetComponent<TMP_Text>();
             }
 
-            // Left Navigation Button
-            if (leftNavButton == null)
+            // Left Navigation Button (prefer StickerButton Face child if present)
+            Transform leftFaceT = transform.Find("LeftNavButton/Face");
+            if (leftFaceT != null && leftFaceT.GetComponent<Button>() != null)
+            {
+                leftNavButton = leftFaceT.GetComponent<Button>();
+                leftNavImage = leftFaceT.GetComponent<Image>();
+                leftNavText = leftFaceT.Find("Icon")?.GetComponent<TMP_Text>();
+                DisableLegacyNavParent(transform.Find("LeftNavButton"));
+            }
+            else if (leftNavButton == null)
             {
                 Transform leftT = transform.Find("LeftNavButton");
                 if (leftT != null)
@@ -184,12 +210,21 @@ namespace TrafficTown2D.UI
             }
             if (leftNavButton != null)
             {
+                leftNavButton.navigation = new Navigation { mode = Navigation.Mode.None };
                 leftNavButton.onClick.RemoveAllListeners();
                 leftNavButton.onClick.AddListener(OnLeftArrowClicked);
             }
 
-            // Right Navigation Button
-            if (rightNavButton == null)
+            // Right Navigation Button (prefer StickerButton Face child if present)
+            Transform rightFaceT = transform.Find("RightNavButton/Face");
+            if (rightFaceT != null && rightFaceT.GetComponent<Button>() != null)
+            {
+                rightNavButton = rightFaceT.GetComponent<Button>();
+                rightNavImage = rightFaceT.GetComponent<Image>();
+                rightNavText = rightFaceT.Find("Icon")?.GetComponent<TMP_Text>();
+                DisableLegacyNavParent(transform.Find("RightNavButton"));
+            }
+            else if (rightNavButton == null)
             {
                 Transform rightT = transform.Find("RightNavButton");
                 if (rightT != null)
@@ -201,8 +236,65 @@ namespace TrafficTown2D.UI
             }
             if (rightNavButton != null)
             {
+                rightNavButton.navigation = new Navigation { mode = Navigation.Mode.None };
                 rightNavButton.onClick.RemoveAllListeners();
                 rightNavButton.onClick.AddListener(OnRightArrowClicked);
+            }
+        }
+
+        private void Update()
+        {
+            if (!gameObject.activeInHierarchy || scrollRect == null) return;
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                bool leftDown = kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame;
+                bool rightDown = kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame;
+                bool leftHeld = kb.leftArrowKey.isPressed || kb.aKey.isPressed;
+                bool rightHeld = kb.rightArrowKey.isPressed || kb.dKey.isPressed;
+
+                if (leftDown || (leftHeld && Time.unscaledTime - lastKeyNavTime >= 0.22f))
+                {
+                    lastKeyNavTime = Time.unscaledTime;
+                    OnLeftArrowClicked();
+                }
+                else if (rightDown || (rightHeld && Time.unscaledTime - lastKeyNavTime >= 0.22f))
+                {
+                    lastKeyNavTime = Time.unscaledTime;
+                    OnRightArrowClicked();
+                }
+            }
+
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                float wheelY = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(wheelY) > 0.01f)
+                {
+                    float delta = -Mathf.Sign(wheelY) * 0.14f;
+                    NavigateByStep(delta);
+                }
+            }
+        }
+
+        private static void DisableLegacyNavParent(Transform navParent)
+        {
+            if (navParent == null) return;
+            MenuButtonBounce bounce = navParent.GetComponent<MenuButtonBounce>();
+            if (bounce != null) bounce.enabled = false;
+            Button parentBtn = navParent.GetComponent<Button>();
+            if (parentBtn != null)
+            {
+                parentBtn.onClick.RemoveAllListeners();
+                parentBtn.interactable = false;
+                parentBtn.enabled = false;
+            }
+            Image parentImg = navParent.GetComponent<Image>();
+            if (parentImg != null)
+            {
+                parentImg.raycastTarget = false;
+                parentImg.enabled = false;
             }
         }
 
@@ -225,7 +317,8 @@ namespace TrafficTown2D.UI
             int highestCompleted = 0;
             int lastCompletedLevel = PlayerPrefs.GetInt("LastCompletedLevel", 0);
 
-            for (int i = 1; i <= 10; i++)
+            int totalLevelCount = Mathf.Max(14, levelNodes.Count);
+            for (int i = 1; i <= totalLevelCount; i++)
             {
                 bool isCompleted = PlayerPrefs.GetInt($"Level_{i}_Completed", 0) == 1 || PlayerPrefs.GetInt($"Level{i}_Completed", 0) == 1;
                 int stars = PlayerPrefs.GetInt($"Level_{i}_Stars", 0);
@@ -236,17 +329,17 @@ namespace TrafficTown2D.UI
             }
 
             // Determine current level index (highest reached next level or Level 1)
-            currentLevelIndex = Mathf.Clamp(highestCompleted, 0, 9);
+            currentLevelIndex = Mathf.Clamp(highestCompleted, 0, Mathf.Max(0, totalLevelCount - 1));
 
             // Update Star Counter Chip
             int totalStars = 0;
-            for (int i = 1; i <= 10; i++)
+            for (int i = 1; i <= totalLevelCount; i++)
             {
                 totalStars += PlayerPrefs.GetInt($"Level_{i}_Stars", 0);
             }
             if (starCounterText != null)
             {
-                starCounterText.text = totalStars > 0 ? $"⭐ {totalStars} / 30" : "⭐ 10 / 18";
+                starCounterText.text = $"{totalStars} / {totalLevelCount * 3}";
             }
 
             bool isDevUnlock = unlockAllLevelsForTesting || GameManager.UnlockAllLevelsForTesting;
@@ -328,12 +421,17 @@ namespace TrafficTown2D.UI
                 SnapCarToNode(currentLevelIndex);
             }
 
-            // 5. Position Checkered Flag at Level 10
-            if (checkeredFlagRect != null && levelAnchors.Count >= 10 && levelAnchors[9] != null)
+            // 5. Position Checkered Flag cleanly past the final level node (never overlapping Level 10)
+            int lastIdx = levelAnchors.Count - 1;
+            if (checkeredFlagRect != null && lastIdx >= 0 && levelAnchors[lastIdx] != null)
             {
-                Vector2 finishPos = levelAnchors[9].anchoredPosition + new Vector2(75f, 25f);
+                Vector2 finishPos = levelAnchors[lastIdx].anchoredPosition + new Vector2(92f, 22f);
                 checkeredFlagRect.anchoredPosition = finishPos;
             }
+
+            if (viewportRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(viewportRect);
+            if (contentRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
+            Canvas.ForceUpdateCanvases();
 
             // 6. Ensure Level 1 is fully visible immediately on fresh entry
             if (!shouldAnimateCar)
@@ -342,20 +440,43 @@ namespace TrafficTown2D.UI
                 targetNormalized = 0f;
                 if (scrollRect != null)
                 {
+                    scrollRect.velocity = Vector2.zero;
                     scrollRect.horizontalNormalizedPosition = 0f;
                 }
                 UpdateNavigationButtons();
             }
+
+            if (gameObject.activeInHierarchy)
+            {
+                if (layoutSyncCoroutine != null) StopCoroutine(layoutSyncCoroutine);
+                layoutSyncCoroutine = StartCoroutine(RefreshLayoutAfterFrame());
+            }
+        }
+
+        private IEnumerator RefreshLayoutAfterFrame()
+        {
+            yield return null;
+            if (viewportRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(viewportRect);
+            if (contentRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
+            Canvas.ForceUpdateCanvases();
+            if (scrollRect != null && autoScrollCoroutine == null)
+            {
+                scrollRect.horizontalNormalizedPosition = Mathf.Clamp01(targetNormalized);
+            }
+            UpdateNavigationButtons();
+            layoutSyncCoroutine = null;
         }
 
         public void OnLeftArrowClicked()
         {
-            NavigateByStep(-scrollStep);
+            float step = Mathf.Clamp(scrollStep, 0.15f, 0.35f);
+            NavigateByStep(-step);
         }
 
         public void OnRightArrowClicked()
         {
-            NavigateByStep(scrollStep);
+            float step = Mathf.Clamp(scrollStep, 0.15f, 0.35f);
+            NavigateByStep(step);
         }
 
         public void NavigateByStep(float delta)
@@ -367,6 +488,8 @@ namespace TrafficTown2D.UI
                 targetNormalized = currentPos;
             }
             targetNormalized = Mathf.Clamp01(targetNormalized + delta);
+            if (targetNormalized < 0.05f) targetNormalized = 0f;
+            if (targetNormalized > 0.95f) targetNormalized = 1f;
 
             if (autoScrollCoroutine != null) StopCoroutine(autoScrollCoroutine);
             if (gameObject.activeInHierarchy)
@@ -418,9 +541,12 @@ namespace TrafficTown2D.UI
         {
             if (scrollRect == null) return;
             float currentPos = scrollRect.horizontalNormalizedPosition;
+            float viewportW = viewportRect != null ? viewportRect.rect.width : 0f;
+            float contentW = contentRect != null ? contentRect.rect.width : 5260f;
+            bool hasScrollableContent = viewportW < 1f ? levelNodes.Count > 3 : (contentW - viewportW) > 10f;
 
-            bool canGoLeft = currentPos > 0.015f;
-            bool canGoRight = currentPos < 0.985f;
+            bool canGoLeft = hasScrollableContent && currentPos > 0.015f;
+            bool canGoRight = hasScrollableContent && currentPos < 0.985f;
 
             SetNavButtonState(leftNavButton, leftNavImage, leftNavText, canGoLeft);
             SetNavButtonState(rightNavButton, rightNavImage, rightNavText, canGoRight);
@@ -430,13 +556,19 @@ namespace TrafficTown2D.UI
         {
             if (btn == null) return;
             btn.interactable = enabled;
+            StickerButton sticker = btn.GetComponent<StickerButton>();
+            if (sticker != null)
+            {
+                sticker.UpdateVisualState();
+            }
             if (img != null)
             {
-                img.color = enabled ? ThemeColors.White : new Color(ThemeColors.Ink.r, ThemeColors.Ink.g, ThemeColors.Ink.b, 0.10f);
+                img.color = enabled ? ThemeColors.MenuSnowWhite : new Color32(0xFF, 0xF5, 0xF9, 175);
+                img.raycastTarget = true;
             }
             if (txt != null)
             {
-                txt.color = enabled ? ThemeColors.Ink : new Color(ThemeColors.Ink.r, ThemeColors.Ink.g, ThemeColors.Ink.b, 0.55f);
+                txt.color = enabled ? ThemeColors.MenuBerryText : ThemeColors.MenuMutedRose;
             }
         }
 

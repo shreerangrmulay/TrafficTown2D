@@ -17,24 +17,44 @@ namespace TrafficTown2D.UI
         private Coroutine feedbackRoutine;
         private GameObject targetPanel;
         private TMP_Text targetText;
+        private string lastShownMessage;
+        private float lastShownUnscaledTime = -10f;
 
         public void Show(string message)
         {
+            if (string.IsNullOrEmpty(message)) return;
+            if (message == lastShownMessage && (Time.unscaledTime - lastShownUnscaledTime) < 1.2f && targetPanel != null && targetPanel.activeSelf)
+            {
+                return;
+            }
+
             ResolveReferences();
             if (targetText == null) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
             if (!gameObject.activeInHierarchy) return;
 
+            lastShownMessage = message;
+            lastShownUnscaledTime = Time.unscaledTime;
+
             targetPanel.SetActive(true);
             if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
 
             bool warning = IsWarning(message);
+            bool positive = !warning && IsPositive(message);
+            Image bannerImg = targetPanel.GetComponent<Image>();
+            if (bannerImg != null)
+            {
+                bannerImg.color = warning ? ThemeColors.LightCoral : (positive ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                StickerAssetFactory.ApplyPillOutline(targetPanel, warning ? ThemeColors.Crimson : (positive ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+            }
+            Color fg = warning ? ThemeColors.LightTextDanger : (positive ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
             if (iconText != null)
             {
-                iconText.text = warning ? "!" : "✓";
-                iconText.color = warning ? new Color(0.92f, 0.45f, 0.18f, 1f) : new Color(0.18f, 0.67f, 0.32f, 1f);
+                iconText.text = warning ? "!" : "OK";
+                iconText.color = fg;
             }
 
+            targetText.color = fg;
             targetText.text = message;
             feedbackRoutine = StartCoroutine(ShowRoutine());
         }
@@ -110,36 +130,61 @@ namespace TrafficTown2D.UI
         private static bool IsWarning(string message)
         {
             string normalized = message.ToUpperInvariant();
-            return normalized.Contains("WAIT") || normalized.Contains("STOP") || normalized.Contains("USE") || normalized.Contains("CAREFUL") || normalized.Contains("RIGHT OF WAY");
+            return normalized.Contains("WAIT") || normalized.Contains("STOP") || normalized.Contains("USE")
+                || normalized.Contains("CAREFUL") || normalized.Contains("RIGHT OF WAY")
+                || normalized.Contains("VIOLATION") || normalized.Contains("ILLEGAL")
+                || normalized.Contains("DANGEROUS") || normalized.Contains("BLIND SPOT")
+                || normalized.Contains("SPEEDING") || normalized.Contains("COLLISION")
+                || normalized.Contains("MISSED") || normalized.Contains("FAILURE")
+                || normalized.Contains("WRONG LANE") || normalized.Contains("OFF-ROAD")
+                || normalized.Contains("SKIDDING") || normalized.Contains("HELMET")
+                || normalized.Contains("LANE-SPLITTING") || normalized.Contains("ENCROACHMENT")
+                || normalized.Contains("(-");
         }
-    
+
+        private static bool IsPositive(string message)
+        {
+            string normalized = message.ToUpperInvariant();
+            return normalized.Contains("(+") || normalized.Contains("CLEAN")
+                || normalized.Contains("VERIFIED") || normalized.Contains("CLEARED")
+                || normalized.Contains("SECURED") || normalized.Contains("SAFE ");
+        }
+
         private void RestyleFeedbackBanner()
         {
             if (targetPanel == null) return;
             RectTransform tr = targetPanel.GetComponent<RectTransform>();
             if (tr != null)
             {
-                tr.sizeDelta = new Vector2(460f, 54f);
+                tr.anchorMin = new Vector2(0.5f, 1f);
+                tr.anchorMax = new Vector2(0.5f, 1f);
+                tr.pivot = new Vector2(0.5f, 1f);
+                tr.anchoredPosition = new Vector2(0f, -16f);
+                tr.sizeDelta = new Vector2(460f, 44f);
             }
 
             Image bannerImg = targetPanel.GetComponent<Image>();
             if (bannerImg != null)
             {
                 bannerImg.sprite = StickerAssetFactory.GetPill();
-                bannerImg.color = ThemeColors.Purple;
                 bannerImg.type = Image.Type.Sliced;
+                bannerImg.raycastTarget = false;
+                StickerAssetFactory.ApplyPillOutline(targetPanel, ThemeColors.SkyBlue);
             }
 
             if (targetText != null)
             {
-                targetText.color = ThemeColors.White;
+                targetText.color = ThemeColors.LightTextInk;
                 targetText.fontStyle = FontStyles.Bold;
-                targetText.fontSize = 17;
+                targetText.fontSize = 14f;
+                targetText.textWrappingMode = TextWrappingModes.Normal;
+                targetText.raycastTarget = false;
             }
 
             if (iconText != null)
             {
-                iconText.color = ThemeColors.SunYellow;
+                iconText.color = ThemeColors.LightTextInk;
+                iconText.raycastTarget = false;
             }
         }
 }

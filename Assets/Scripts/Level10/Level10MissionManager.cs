@@ -14,7 +14,7 @@ namespace TrafficTown2D.Level10
     /// </summary>
     public class Level10MissionManager : MonoBehaviour
     {
-        public Vector3 PlayerSpawnPosition => new Vector3(Level10Layout.TownRoadX + Level10Layout.LaneHalfOffset, -12f, 0f);
+        public Vector3 PlayerSpawnPosition => new Vector3(Level10Layout.TownRoadX - Level10Layout.LaneHalfOffset, -12f, 0f);
 
         [SerializeField] private Level10PlayerCar player;
         [SerializeField] private RailwayCrossingController[] crossings;
@@ -290,7 +290,7 @@ namespace TrafficTown2D.Level10
 
             if (finishWaypointArrow != null)
             {
-                finishWaypointArrow.position = new Vector3(cfg.roadCenterX + Level10Layout.LaneHalfOffset, cfg.stopLineY, -0.05f);
+                finishWaypointArrow.position = new Vector3(cfg.roadCenterX - Level10Layout.LaneHalfOffset, cfg.stopLineY, -0.05f);
             }
         }
 

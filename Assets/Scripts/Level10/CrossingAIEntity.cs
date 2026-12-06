@@ -124,14 +124,14 @@ namespace TrafficTown2D.Level10
             {
                 Vector3 pos = transform.position;
                 pos.y -= moveSpeed * Time.deltaTime;
-                pos.x = Level10Layout.GetRoadCenterXAtY(pos.y) - Level10Layout.LaneHalfOffset;
+                pos.x = Level10Layout.GetRoadCenterXAtY(pos.y) + Level10Layout.LaneHalfOffset;
                 float roadAngle = Level10Layout.GetRoadHeadingAngleAtY(pos.y);
                 transform.rotation = Quaternion.Euler(0f, 0f, 180f + roadAngle);
 
                 if (pos.y <= endY && loopOncoming)
                 {
                     pos.y = startY;
-                    pos.x = Level10Layout.GetRoadCenterXAtY(pos.y) - Level10Layout.LaneHalfOffset;
+                    pos.x = Level10Layout.GetRoadCenterXAtY(pos.y) + Level10Layout.LaneHalfOffset;
                 }
                 transform.position = pos;
                 return;

@@ -113,7 +113,7 @@ namespace TrafficTown2D.Level6
 
             // 2. If Environment exists, rebuild cleanly when version marker or updated HUD elements are missing
 
-            bool needsRebuild = env == null || env.transform.Find("Level6_Scene_v5") == null;
+            bool needsRebuild = env == null || env.transform.Find("Level6_Scene_v6_LHT") == null;
             GameObject existingCanvas = GameObject.Find("Level6_Canvas");
             if (!needsRebuild && (existingCanvas == null || existingCanvas.transform.Find("Speedo/WrongLane") == null || existingCanvas.transform.Find("Telemetry/Shadow") != null || existingCanvas.transform.Find("Speedo/Shadow") != null))
             {
@@ -177,9 +177,9 @@ namespace TrafficTown2D.Level6
 
             }
 
-            if (env.transform.Find("Level6_Scene_v5") == null)
+            if (env.transform.Find("Level6_Scene_v6_LHT") == null)
             {
-                GameObject marker = new GameObject("Level6_Scene_v5");
+                GameObject marker = new GameObject("Level6_Scene_v6_LHT");
                 marker.transform.SetParent(env.transform, false);
             }
 
@@ -479,73 +479,71 @@ namespace TrafficTown2D.Level6
             CreateSprite(roads.transform, "TJunction_Box", new Vector3(-15f, -15f, 0f), new Vector3(7.4f, 7.4f, 1f), roadCol, 1);
             CreateSprite(roads.transform, "TJunction_BottomCurb", new Vector3(-15f, -18.78f, 0f), new Vector3(7.4f, 0.35f, 1f), curbCol, 0);
 
-            // Structure 3b: T-Junction Leg N connecting north to roundabout: from Y=-11.4 up to Y=14.0 (length 25.4, width 7.2)
-            CreateRoadSegment(roads.transform, "Road_TJunction_Leg_N", new Vector3(-15f, 1.3f, 0f), new Vector2(7.2f, 25.4f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
+            // Structure 3b: T-Junction Leg N connecting north to roundabout: Y = -11.4 .. +12.6 (asphalt overlap into R=11.5 at Y=14.4)
+            CreateRoadSegment(roads.transform, "Road_TJunction_Leg_N", new Vector3(-15f, 0.6f, 0f), new Vector2(7.2f, 24.0f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
+            CreateSprite(roads.transform, "Road_TJunction_Leg_N_AsphaltCap", new Vector3(-15f, 13.5f, 0f), new Vector3(7.2f, 2.2f, 1f), roadCol, 1);
 
-            // Structure 4: Curved Road (S-curve) across southern valley
+            // Structure 4: Curved Road (G1 horizontal-tangent S-curve) across southern valley
             BuildCurvedRoad(roads.transform, new Vector2(-11.4f, -15f), new Vector2(20f, -15f), 7.2f, roadCol, curbCol, whiteLineCol);
 
             // Continuous east bend connecting S-curve end (20, -15) cleanly into Road_Fork_Approach (25, -15)
-            CreateRoadSegment(roads.transform, "Road_East_Connector", new Vector3(24.3f, -15f, 0f), new Vector2(8.6f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, true, true);
-            CreateSprite(roads.transform, "EastBend_CornerFill", new Vector3(25f, -15f, 0f), new Vector3(7.2f, 7.2f, 1f), roadCol, 1);
+            // Keep curbs/markings trimmed clear of the (25, -15) bend and East Depot entrance
+            CreateSprite(roads.transform, "EastConn_Shoulder", new Vector3(24.3f, -15f, 0f), new Vector3(8.6f, 8.4f, 1f), shoulderCol, -1);
+            CreateSprite(roads.transform, "EastConn_Asphalt", new Vector3(24.3f, -15f, 0f), new Vector3(8.6f, 7.2f, 1f), roadCol, 1);
+            CreateSprite(roads.transform, "EastConn_Curb_Bottom", new Vector3(24.3f, -18.78f, 0f), new Vector3(8.6f, 0.35f, 1f), curbCol, 0);
+            CreateSprite(roads.transform, "EastConn_Curb_Top", new Vector3(20.7f, -11.22f, 0f), new Vector3(1.4f, 0.35f, 1f), curbCol, 0);
+            CreateSprite(roads.transform, "EastConn_YellowLine1", new Vector3(20.7f, -14.90f, 0f), new Vector3(1.4f, 0.10f, 1f), yellowLineCol, 2);
+            CreateSprite(roads.transform, "EastConn_YellowLine2", new Vector3(20.7f, -15.10f, 0f), new Vector3(1.4f, 0.10f, 1f), yellowLineCol, 2);
 
-            // 4. Approach to Fork & Decision Fork (extends from Y=-15 north to Fork at Y=-2)
-            CreateRoadSegment(roads.transform, "Road_Fork_Approach", new Vector3(25f, -8.5f, 0f), new Vector2(7.2f, 13.0f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
+            // 4. Approach to Fork & Decision Fork (extends from Y=-11.4 north to Fork at Y=-2, asphalt overlaps to -15)
+            CreateRoadSegment(roads.transform, "Road_Fork_Approach", new Vector3(25f, -6.7f, 0f), new Vector2(7.2f, 9.4f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
+            CreateSprite(roads.transform, "Road_Fork_Approach_BaseCap", new Vector3(25f, -13.2f, 0f), new Vector3(7.2f, 4.0f, 1f), roadCol, 1);
 
-            // Structure 5: Decision Fork Junction at (25, 0)
-            CreateSprite(roads.transform, "Fork_Junction_Shoulder", new Vector3(26f, 2f, 0f), new Vector3(15f, 10f, 1f), shoulderCol, 0);
-            CreateSprite(roads.transform, "Fork_Junction_Pad", new Vector3(26f, 2f, 0f), new Vector3(14f, 9f, 1f), roadCol, 1);
+            // Structure 5: Decision Fork Junction at (25, -2) -> smooth diverging curves without boxy overlaps
+            CreateSprite(roads.transform, "Fork_Junction_Shoulder", new Vector3(24.5f, 0.5f, 0f), new Vector3(10.0f, 7.5f, 1f), shoulderCol, -1);
+            CreateSprite(roads.transform, "Fork_Junction_Pad", new Vector3(24.5f, 0.5f, 0f), new Vector3(8.2f, 6.2f, 1f), roadCol, 1);
 
+            // Traffic Splitter Island positioned cleanly in the Y-fork triangle between Branch A and Branch B
+            CreateSprite(roads.transform, "Fork_Splitter_Shoulder", new Vector3(26.4f, 6.2f, 0f), new Vector3(2.8f, 3.4f, 1f), shoulderCol, 0);
+            CreateSprite(roads.transform, "Fork_Splitter_Curb", new Vector3(26.4f, 6.2f, 0f), new Vector3(2.4f, 3.0f, 1f), curbCol, 1);
+            CreateSprite(roads.transform, "Fork_Splitter_Center", new Vector3(26.4f, 6.2f, 0f), new Vector3(1.8f, 2.3f, 1f), grassCol, 2);
 
-
-            // Traffic Splitter Island between Branch A and Branch B
-
-            CreateSprite(roads.transform, "Fork_Splitter_Shoulder", new Vector3(26f, 3.5f, 0f), new Vector3(3.6f, 4.5f, 1f), shoulderCol, 0);
-
-            CreateSprite(roads.transform, "Fork_Splitter_Curb", new Vector3(26f, 3.5f, 0f), new Vector3(3.2f, 4.0f, 1f), curbCol, 1);
-
-            CreateSprite(roads.transform, "Fork_Splitter_Center", new Vector3(26f, 3.5f, 0f), new Vector3(2.5f, 3.2f, 1f), grassCol, 2);
-
-
-
-            // Branch A: Direct Hazardous / Flooded Route from (25, 0) diagonally to (0, 25)
-
-            // Midpoint: (12.5, 12.5), Length: 35.35m, Angle: -45 deg, Width: 7.2m
-
-            CreateRoadSegment(roads.transform, "Road_Fork_HazardBranch", new Vector3(12.5f, 12.5f, 0f), new Vector2(7.2f, 35.35f), 45f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, false);
-
+            // Branch A: Direct Hazardous / Flooded Route from (25, 0) diagonally to (0, 25) (trimmed cleanly clear of pads)
+            CreateRoadSegment(roads.transform, "Road_Fork_HazardBranch", new Vector3(12.5f, 12.5f, 0f), new Vector2(7.2f, 35.35f), 45f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, false, false);
             Transform branchAT = roads.transform.Find("Road_Fork_HazardBranch");
+            if (branchAT != null)
+            {
+                CreateSprite(branchAT, "Curb_Left_Clean", new Vector3(-3.78f, 0f, 0f), new Vector3(0.35f, 26f, 1f), curbCol, 0);
+                CreateSprite(branchAT, "Curb_Right_Clean", new Vector3(3.78f, 0f, 0f), new Vector3(0.35f, 22f, 1f), curbCol, 0);
+            }
 
-            if (branchAT != null) CreateSprite(branchAT, "Curb_Right_Short", new Vector3(3.78f, 0f, 0f), new Vector3(0.35f, 16f, 1f), curbCol, 1);
+            // Branch B Detour: G1 tangent-continuous cubic Bezier from (25, -2) [North] to (35, 10) [North]
+            BuildCubicCurvedRoad(roads.transform, "Road_Detour_CurveIn", new Vector2(25f, -2f), new Vector2(25f, 4f), new Vector2(35f, 4f), new Vector2(35f, 10f), 7.2f, roadCol, shoulderCol, curbCol, whiteLineCol);
 
-
-
-            // Branch B: Elevated Safe Detour Route: (25, 0) -> (35, 10) -> (35, 17.8) -> Curved Corner -> (0, 25)
-
-            // Branch B Detour: Smooth Curved Entry from (25, 0) curving north to (35, 10)
-            BuildCurvedRoadCorridor(roads.transform, "Road_Detour_CurveIn", new Vector2(25f, 10f), 10f, 7.2f, 270f, 360f, roadCol, shoulderCol, curbCol, whiteLineCol);
-
-            CreateRoadSegment(roads.transform, "Road_Detour_East", new Vector3(35f, 13.9f, 0f), new Vector2(7.2f, 7.8f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, false, true);
+            CreateRoadSegment(roads.transform, "Road_Detour_East", new Vector3(35f, 13.9f, 0f), new Vector2(7.2f, 7.8f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
 
             // Smooth 90-Degree Curved Corner from Detour East (35, 17.8) to Detour North Arm (27.8, 25)
             BuildCurvedRoadCorridor(roads.transform, "Corner_NE_Curved", new Vector2(27.8f, 17.8f), 7.2f, 7.2f, 0f, 90f, roadCol, shoulderCol, curbCol, whiteLineCol);
 
-            CreateRoadSegment(roads.transform, "Road_Detour_NorthArm", new Vector3(13.9f, 25f, 0f), new Vector2(27.8f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, true, false);
+            CreateRoadSegment(roads.transform, "Road_Detour_NorthArm", new Vector3(14.5f, 25f, 0f), new Vector2(26.6f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, true, true);
 
-            // Merge Junction at (0, 25) where Branch A and Branch B meet before Roundabout:
-            CreateSprite(roads.transform, "Merge_Junction_Shoulder", new Vector3(0f, 25f, 0f), new Vector3(14f, 12f, 1f), shoulderCol, 0);
-            CreateSprite(roads.transform, "Merge_Junction_Pad", new Vector3(0f, 25f, 0f), new Vector3(12f, 10.5f, 1f), roadCol, 1);
+            // Smooth circular Merge Junction at (0, 25) where Branch A and Branch B meet before Roundabout:
+            CreateSprite(roads.transform, "Merge_Junction_Shoulder", new Vector3(0f, 25f, 0f), new Vector3(11.6f, 11.6f, 1f), shoulderCol, -1, true);
+            CreateSprite(roads.transform, "Merge_Junction_Pad", new Vector3(0f, 25f, 0f), new Vector3(9.6f, 9.6f, 1f), roadCol, 1, true);
 
             // 5. Roundabout at (-15, 25)
             BuildRoundabout(roads.transform, new Vector2(-15f, 25f), 11.5f, 5.5f, roadCol, curbCol, grassCol, whiteLineCol);
 
-            CreateRoadSegment(roads.transform, "Road_Roundabout_EastArm", new Vector3(-1.75f, 25f, 0f), new Vector2(4.5f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, false, false);
+            CreateSprite(roads.transform, "Road_Roundabout_EastArm_Shoulder", new Vector3(-2.0f, 25f, 0f), new Vector3(5.6f, 8.4f, 1f), shoulderCol, -1);
+            CreateSprite(roads.transform, "Road_Roundabout_EastArm_Asphalt", new Vector3(-2.0f, 25f, 0f), new Vector3(5.6f, 7.2f, 1f), roadCol, 1);
 
-            CreateRoadSegment(roads.transform, "Road_Roundabout_WestArm", new Vector3(-37.25f, 25f, 0f), new Vector2(21.5f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, true, true);
+            CreateRoadSegment(roads.transform, "Road_Roundabout_WestArm", new Vector3(-37.8f, 25f, 0f), new Vector2(20.4f, 7.2f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, true, true, true);
+            CreateSprite(roads.transform, "Road_Roundabout_WestArm_AsphaltCap", new Vector3(-26.5f, 25f, 0f), new Vector3(2.4f, 7.2f, 1f), roadCol, 1);
             CreateSprite(roads.transform, "WestArm_EndCurb", new Vector3(-48.18f, 25f, 0f), new Vector3(0.35f, 7.9f, 1f), curbCol, 0);
 
-            // Structure 7a: Roundabout North Leg connecting north towards expressway: from Y = 36.5 to Y = 37.8 (length 1.3, width 7.2)
-            CreateRoadSegment(roads.transform, "Road_Roundabout_NorthArm", new Vector3(-15f, 37.15f, 0f), new Vector2(7.2f, 1.3f), 0f, roadCol, curbCol, yellowLineCol, whiteLineCol, false, true, true);
+            // Structure 7a: Roundabout North Leg connecting north towards expressway cleanly from Y = 35.4 to Y = 37.8
+            CreateSprite(roads.transform, "Road_Roundabout_NorthArm_Shoulder", new Vector3(-15f, 36.8f, 0f), new Vector3(8.4f, 2.4f, 1f), shoulderCol, -1);
+            CreateSprite(roads.transform, "Road_Roundabout_NorthArm_Asphalt", new Vector3(-15f, 36.6f, 0f), new Vector3(7.2f, 2.6f, 1f), roadCol, 1);
 
             // Structure 7b: Smooth 90-Degree Curved Corner from North Arm (-15, 37.8) to Northern Expressway (-7.8, 45)
             BuildCurvedRoadCorridor(roads.transform, "Corner_NW_Curved", new Vector2(-7.8f, 37.8f), 7.2f, 7.2f, 180f, 90f, roadCol, shoulderCol, curbCol, whiteLineCol);
@@ -587,8 +585,8 @@ namespace TrafficTown2D.Level6
             seg.transform.rotation = Quaternion.Euler(0f, 0f, rotZ);
 
             Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
-            // Layer 0: Shoulder bed and Curbs (underneath asphalt so asphalt seamlessly covers joints)
-            CreateSprite(seg.transform, "ShoulderBed", Vector3.zero, new Vector3(size.x + (isHorizontal ? 0f : 1.2f), size.y + (isHorizontal ? 1.2f : 0f), 1f), shoulderCol, 0);
+            // Layer -1: Shoulder bed (underneath curbs on Layer 0 and asphalt on Layer 1 so joints never z-fight)
+            CreateSprite(seg.transform, "ShoulderBed", Vector3.zero, new Vector3(size.x + (isHorizontal ? 0f : 1.2f), size.y + (isHorizontal ? 1.2f : 0f), 1f), shoulderCol, -1);
             // Layer 1: Seamless dark asphalt surface (#262B30)
             CreateSprite(seg.transform, "Asphalt", Vector3.zero, new Vector3(size.x, size.y, 1f), roadCol, 1);
 
@@ -624,8 +622,11 @@ namespace TrafficTown2D.Level6
 
             Mesh mesh = new Mesh();
             Vector3[] verts = new Vector3[(steps + 1) * 2];
+            Vector3[] normals = new Vector3[verts.Length];
+            Vector2[] uvs = new Vector2[verts.Length];
             Color[] cols = new Color[verts.Length];
             int[] tris = new int[steps * 6];
+            bool ccw = endAngleDeg >= startAngleDeg;
 
             for (int i = 0; i <= steps; i++)
             {
@@ -636,22 +637,40 @@ namespace TrafficTown2D.Level6
 
                 verts[i * 2] = new Vector3(center.x + cos * rInner, center.y + sin * rInner, 0f);
                 verts[i * 2 + 1] = new Vector3(center.x + cos * rOuter, center.y + sin * rOuter, 0f);
+                normals[i * 2] = Vector3.back;
+                normals[i * 2 + 1] = Vector3.back;
+                uvs[i * 2] = new Vector2(t, 0f);
+                uvs[i * 2 + 1] = new Vector2(t, 1f);
                 cols[i * 2] = col;
                 cols[i * 2 + 1] = col;
 
                 if (i < steps)
                 {
                     int b = i * 2;
-                    tris[i * 6 + 0] = b;
-                    tris[i * 6 + 1] = b + 1;
-                    tris[i * 6 + 2] = b + 2;
-                    tris[i * 6 + 3] = b + 1;
-                    tris[i * 6 + 4] = b + 3;
-                    tris[i * 6 + 5] = b + 2;
+                    if (ccw)
+                    {
+                        tris[i * 6 + 0] = b;
+                        tris[i * 6 + 1] = b + 2;
+                        tris[i * 6 + 2] = b + 1;
+                        tris[i * 6 + 3] = b + 1;
+                        tris[i * 6 + 4] = b + 2;
+                        tris[i * 6 + 5] = b + 3;
+                    }
+                    else
+                    {
+                        tris[i * 6 + 0] = b;
+                        tris[i * 6 + 1] = b + 1;
+                        tris[i * 6 + 2] = b + 2;
+                        tris[i * 6 + 3] = b + 1;
+                        tris[i * 6 + 4] = b + 3;
+                        tris[i * 6 + 5] = b + 2;
+                    }
                 }
             }
 
             mesh.vertices = verts;
+            mesh.normals = normals;
+            mesh.uv = uvs;
             mesh.colors = cols;
             mesh.triangles = tris;
             mesh.RecalculateBounds();
@@ -667,9 +686,9 @@ namespace TrafficTown2D.Level6
 
             float halfW = width * 0.5f;
             float absAngle = Mathf.Abs(endAngleDeg - startAngleDeg);
-            int steps = Mathf.Max(32, Mathf.CeilToInt(absAngle / 2f));
+            int steps = Mathf.Max(36, Mathf.CeilToInt(absAngle / 2f));
 
-            CreateCurvedMesh(rd.transform, "Shoulder", center, radius - halfW - 1.2f, radius + halfW + 1.2f, startAngleDeg, endAngleDeg, steps, shoulderCol, 0);
+            CreateCurvedMesh(rd.transform, "Shoulder", center, radius - halfW - 1.2f, radius + halfW + 1.2f, startAngleDeg, endAngleDeg, steps, shoulderCol, -1);
             CreateCurvedMesh(rd.transform, "Asphalt", center, radius - halfW, radius + halfW, startAngleDeg, endAngleDeg, steps, roadCol, 1);
             CreateCurvedMesh(rd.transform, "CurbInner", center, radius - halfW - 0.35f, radius - halfW, startAngleDeg, endAngleDeg, steps, curbCol, 0);
             CreateCurvedMesh(rd.transform, "CurbOuter", center, radius + halfW, radius + halfW + 0.35f, startAngleDeg, endAngleDeg, steps, curbCol, 0);
@@ -689,7 +708,7 @@ namespace TrafficTown2D.Level6
             }
         }
 
-        private static GameObject CreateSplineStrip(Transform parent, string name, Vector2 p0, Vector2 p1, Vector2 p2, float offsetInner, float offsetOuter, int steps, Color col, int sortingOrder)
+        private static GameObject CreatePolylineStrip(Transform parent, string name, Vector2[] pts, Vector2[] norms, float offsetInner, float offsetOuter, Color col, int sortingOrder)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -701,20 +720,26 @@ namespace TrafficTown2D.Level6
             if (mat != null) mr.material = mat;
             mr.sortingOrder = sortingOrder;
 
+            int steps = pts.Length - 1;
             Mesh mesh = new Mesh();
-            Vector3[] verts = new Vector3[(steps + 1) * 2];
+            Vector3[] verts = new Vector3[pts.Length * 2];
+            Vector3[] normals = new Vector3[verts.Length];
+            Vector2[] uvs = new Vector2[verts.Length];
             Color[] cols = new Color[verts.Length];
             int[] tris = new int[steps * 6];
 
-            for (int i = 0; i <= steps; i++)
+            for (int i = 0; i < pts.Length; i++)
             {
-                float t = i / (float)steps;
-                Vector2 pt = Mathf.Pow(1 - t, 2) * p0 + 2 * (1 - t) * t * p1 + Mathf.Pow(t, 2) * p2;
-                Vector2 tan = (2f * (1f - t) * (p1 - p0) + 2f * t * (p2 - p1)).normalized;
-                Vector2 norm = new Vector2(-tan.y, tan.x);
+                float u = i / (float)steps;
+                Vector2 pt = pts[i];
+                Vector2 norm = norms[i];
 
                 verts[i * 2] = new Vector3(pt.x + norm.x * offsetInner, pt.y + norm.y * offsetInner, 0f);
                 verts[i * 2 + 1] = new Vector3(pt.x + norm.x * offsetOuter, pt.y + norm.y * offsetOuter, 0f);
+                normals[i * 2] = Vector3.back;
+                normals[i * 2 + 1] = Vector3.back;
+                uvs[i * 2] = new Vector2(u, 0f);
+                uvs[i * 2 + 1] = new Vector2(u, 1f);
                 cols[i * 2] = col;
                 cols[i * 2 + 1] = col;
 
@@ -722,15 +747,17 @@ namespace TrafficTown2D.Level6
                 {
                     int b = i * 2;
                     tris[i * 6 + 0] = b;
-                    tris[i * 6 + 1] = b + 1;
-                    tris[i * 6 + 2] = b + 2;
+                    tris[i * 6 + 1] = b + 2;
+                    tris[i * 6 + 2] = b + 1;
                     tris[i * 6 + 3] = b + 1;
-                    tris[i * 6 + 4] = b + 3;
-                    tris[i * 6 + 5] = b + 2;
+                    tris[i * 6 + 4] = b + 2;
+                    tris[i * 6 + 5] = b + 3;
                 }
             }
 
             mesh.vertices = verts;
+            mesh.normals = normals;
+            mesh.uv = uvs;
             mesh.colors = cols;
             mesh.triangles = tris;
             mesh.RecalculateBounds();
@@ -738,44 +765,21 @@ namespace TrafficTown2D.Level6
             return go;
         }
 
-        private static void BuildCurvedRoad(Transform parent, Vector2 start, Vector2 end, float width, Color roadCol, Color curbCol, Color lineCol)
+        private static void PopulateSplineDashes(Transform parent, Vector2[] pts, Color lineCol)
         {
-            GameObject curve = new GameObject("Curved_Road_Spline");
-            curve.transform.SetParent(parent, false);
-            curve.transform.localPosition = Vector3.zero;
-
-            Vector2 p0 = start;
-            Vector2 p1 = new Vector2((start.x + end.x) * 0.5f, start.y - 8f);
-            Vector2 p2 = end;
-            float halfW = width * 0.5f;
-            int steps = 60;
-            Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
-
-            CreateSplineStrip(curve.transform, "ShoulderBed", p0, p1, p2, -halfW - 1.2f, halfW + 1.2f, steps, shoulderCol, 0);
-            CreateSplineStrip(curve.transform, "Asphalt", p0, p1, p2, -halfW, halfW, steps, roadCol, 1);
-            CreateSplineStrip(curve.transform, "Curb_Top", p0, p1, p2, halfW, halfW + 0.35f, steps, curbCol, 0);
-            CreateSplineStrip(curve.transform, "Curb_Bottom", p0, p1, p2, -halfW - 0.35f, -halfW, steps, curbCol, 0);
-
-            Vector2 prevPt = p0;
             float totalLen = 0f;
-            List<Vector2> pts = new List<Vector2>();
-            List<float> dists = new List<float>();
-            pts.Add(p0);
-            dists.Add(0f);
-            for (int i = 1; i <= 100; i++)
+            float[] dists = new float[pts.Length];
+            dists[0] = 0f;
+            for (int i = 1; i < pts.Length; i++)
             {
-                float t = i / 100f;
-                Vector2 pt = Mathf.Pow(1 - t, 2) * p0 + 2 * (1 - t) * t * p1 + Mathf.Pow(t, 2) * p2;
-                totalLen += (pt - prevPt).magnitude;
-                pts.Add(pt);
-                dists.Add(totalLen);
-                prevPt = pt;
+                totalLen += (pts[i] - pts[i - 1]).magnitude;
+                dists[i] = totalLen;
             }
 
             for (float s = 1.6f; s <= totalLen - 1.2f; s += 3.2f)
             {
                 int idx = 0;
-                for (int k = 0; k < dists.Count - 1; k++)
+                for (int k = 0; k < dists.Length - 1; k++)
                 {
                     if (s >= dists[k] && s <= dists[k + 1]) { idx = k; break; }
                 }
@@ -784,9 +788,66 @@ namespace TrafficTown2D.Level6
                 Vector2 dDir = (pts[idx + 1] - pts[idx]).normalized;
                 float rotZ = Mathf.Atan2(dDir.y, dDir.x) * Mathf.Rad2Deg;
 
-                GameObject dash = CreateSprite(curve.transform, $"Dash_{s:F1}", new Vector3(dPos.x, dPos.y, 0f), new Vector3(1.6f, 0.18f, 1f), lineCol, 2);
+                GameObject dash = CreateSprite(parent, $"Dash_{s:F1}", new Vector3(dPos.x, dPos.y, 0f), new Vector3(1.6f, 0.18f, 1f), lineCol, 2);
                 dash.transform.rotation = Quaternion.Euler(0f, 0f, rotZ);
             }
+        }
+
+        private static void BuildCubicCurvedRoad(Transform parent, string name, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float width, Color roadCol, Color shoulderCol, Color curbCol, Color lineCol)
+        {
+            GameObject curve = new GameObject(name);
+            curve.transform.SetParent(parent, false);
+            curve.transform.localPosition = Vector3.zero;
+
+            int steps = 48;
+            Vector2[] pts = new Vector2[steps + 1];
+            Vector2[] norms = new Vector2[steps + 1];
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float u = 1f - t;
+                pts[i] = u * u * u * p0 + 3f * u * u * t * p1 + 3f * u * t * t * p2 + t * t * t * p3;
+                Vector2 tan = (3f * u * u * (p1 - p0) + 6f * u * t * (p2 - p1) + 3f * t * t * (p3 - p2)).normalized;
+                norms[i] = new Vector2(-tan.y, tan.x);
+            }
+
+            float halfW = width * 0.5f;
+            CreatePolylineStrip(curve.transform, "Shoulder", pts, norms, -halfW - 1.2f, halfW + 1.2f, shoulderCol, -1);
+            CreatePolylineStrip(curve.transform, "Asphalt", pts, norms, -halfW, halfW, roadCol, 1);
+            CreatePolylineStrip(curve.transform, "CurbInner", pts, norms, halfW, halfW + 0.35f, curbCol, 0);
+            CreatePolylineStrip(curve.transform, "CurbOuter", pts, norms, -halfW - 0.35f, -halfW, curbCol, 0);
+            PopulateSplineDashes(curve.transform, pts, lineCol);
+        }
+
+        private static void BuildCurvedRoad(Transform parent, Vector2 start, Vector2 end, float width, Color roadCol, Color curbCol, Color lineCol)
+        {
+            GameObject curve = new GameObject("Curved_Road_Spline");
+            curve.transform.SetParent(parent, false);
+            curve.transform.localPosition = Vector3.zero;
+
+            float halfW = width * 0.5f;
+            int steps = 72;
+            Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
+            float dx = end.x - start.x;
+
+            Vector2[] pts = new Vector2[steps + 1];
+            Vector2[] norms = new Vector2[steps + 1];
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = Mathf.Lerp(start.x, end.x, t);
+                float y = start.y - 8f * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * t));
+                pts[i] = new Vector2(x, y);
+                float dydt = -8f * Mathf.PI * Mathf.Sin(2f * Mathf.PI * t);
+                Vector2 tan = new Vector2(dx, dydt).normalized;
+                norms[i] = new Vector2(-tan.y, tan.x);
+            }
+
+            CreatePolylineStrip(curve.transform, "ShoulderBed", pts, norms, -halfW - 1.2f, halfW + 1.2f, shoulderCol, -1);
+            CreatePolylineStrip(curve.transform, "Asphalt", pts, norms, -halfW, halfW, roadCol, 1);
+            CreatePolylineStrip(curve.transform, "Curb_Top", pts, norms, halfW, halfW + 0.35f, curbCol, 0);
+            CreatePolylineStrip(curve.transform, "Curb_Bottom", pts, norms, -halfW - 0.35f, -halfW, curbCol, 0);
+            PopulateSplineDashes(curve.transform, pts, lineCol);
         }
 
         private static void BuildRoundabout(Transform parent, Vector2 center, float outerRadius, float innerRadius, Color roadCol, Color curbCol, Color grassCol, Color lineCol)
@@ -796,11 +857,10 @@ namespace TrafficTown2D.Level6
             rb.transform.position = new Vector3(center.x, center.y, 0f);
 
             Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
-            // Layer 0: Shoulder & Outer curb base
-            CreateSprite(rb.transform, "Outer_Shoulder_Ring", Vector3.zero, new Vector3((outerRadius + 1.2f) * 2f, (outerRadius + 1.2f) * 2f, 1f), shoulderCol, 0, true);
-            CreateSprite(rb.transform, "Outer_Curb_Ring", Vector3.zero, new Vector3((outerRadius + 0.35f) * 2f, (outerRadius + 0.35f) * 2f, 1f), curbCol, 0, true);
-            // Layer 1: Dark slate asphalt fill (#262B30) matching all connecting roads
-            CreateSprite(rb.transform, "Outer_Road_Circle", Vector3.zero, new Vector3(outerRadius * 2f, outerRadius * 2f, 1f), roadCol, 1, true);
+            // Smooth high-resolution procedural meshes (no pixel stair-stepping on 32x32 circles)
+            CreateCurvedMesh(rb.transform, "Outer_Shoulder_Ring", Vector2.zero, outerRadius, outerRadius + 1.2f, 0f, 360f, 96, shoulderCol, -1);
+            CreateCurvedMesh(rb.transform, "Outer_Curb_Ring", Vector2.zero, outerRadius, outerRadius + 0.35f, 0f, 360f, 96, curbCol, 0);
+            CreateCurvedMesh(rb.transform, "Outer_Road_Circle", Vector2.zero, innerRadius - 0.1f, outerRadius, 0f, 360f, 96, roadCol, 1);
 
             // Layer 2: Dashed lane markings
             float midRadius = (outerRadius + innerRadius) * 0.5f;
@@ -812,17 +872,17 @@ namespace TrafficTown2D.Level6
                 dash.transform.rotation = Quaternion.Euler(0f, 0f, (i * (360f / 16f)) + 90f);
             }
 
-            // Layer 2: Directional arrows indicating counter-clockwise flow
+            // Layer 2: Directional arrows indicating Indian LHT clockwise flow
             CreateRoundaboutDirectionArrows(rb.transform, midRadius, lineCol);
 
             // Layer 2: Inner curb & grass island
-            CreateSprite(rb.transform, "Inner_Curb_Ring", Vector3.zero, new Vector3((innerRadius + 0.35f) * 2f, (innerRadius + 0.35f) * 2f, 1f), curbCol, 2, true);
-            CreateSprite(rb.transform, "Inner_Grass_Island", Vector3.zero, new Vector3(innerRadius * 2f, innerRadius * 2f, 1f), grassCol, 2, true);
+            CreateCurvedMesh(rb.transform, "Inner_Curb_Ring", Vector2.zero, innerRadius, innerRadius + 0.35f, 0f, 360f, 72, curbCol, 2);
+            CreateCurvedMesh(rb.transform, "Inner_Grass_Island", Vector2.zero, 0f, innerRadius, 0f, 360f, 72, grassCol, 2);
             // Layer 3: Island monument
             CreateSprite(rb.transform, "Island_Monument", Vector3.zero, new Vector3(3.0f, 3.0f, 1f), new Color(0.68f, 0.72f, 0.78f, 1f), 3, true);
 
-            // Add smooth entry/exit fillets to the 4 connection arms
-            CreateRoundaboutFillets(parent, center, outerRadius, 7.2f, roadCol, curbCol);
+            // Add smooth G1-tangent concave corner fillets to the 4 connection arms
+            CreateRoundaboutFillets(parent, center, outerRadius, 7.2f, roadCol, shoulderCol, curbCol);
 
             CircleCollider2D islandCol = rb.AddComponent<CircleCollider2D>();
             islandCol.radius = 2.5f;
@@ -837,9 +897,9 @@ namespace TrafficTown2D.Level6
 
             Vector2 loopCenter = new Vector2(rootPos.x, 41.4f);
             Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
-            int steps = 40;
+            int steps = 48;
 
-            CreateCurvedMesh(ut.transform, "Shoulder", loopCenter, radius - 3.6f - 1.2f, radius + 3.6f + 1.2f, 0f, -180f, steps, shoulderCol, 0);
+            CreateCurvedMesh(ut.transform, "Shoulder", loopCenter, radius - 3.6f - 1.2f, radius + 3.6f + 1.2f, 0f, -180f, steps, shoulderCol, -1);
             CreateCurvedMesh(ut.transform, "Asphalt", loopCenter, radius - 3.6f, radius + 3.6f, 0f, -180f, steps, roadCol, 1);
             CreateCurvedMesh(ut.transform, "InnerCurb", loopCenter, radius - 3.6f - 0.35f, radius - 3.6f, 0f, -180f, steps, curbCol, 0);
             CreateCurvedMesh(ut.transform, "OuterCurb", loopCenter, radius + 3.6f, radius + 3.6f + 0.35f, 0f, -180f, steps, curbCol, 0);
@@ -930,7 +990,7 @@ namespace TrafficTown2D.Level6
             CreateAsphaltArrow(signsContainer.transform, "Arrow_Connector_E2", new Vector3(-24f, -15f, 0f), -90f);
 
             CreateSignboard(signsContainer.transform, "Sign_Fork_Caution", new Vector3(31.5f, -6f, 0f), "RAIN ROAD");
-            CreateSignboard(signsContainer.transform, "Sign_BranchA_Flood", new Vector3(17.5f, 7.5f, 0f), "RAIN ROAD");
+            CreateSignboard(signsContainer.transform, "Sign_BranchA_Flood", new Vector3(13.0f, 5.0f, 0f), "RAIN ROAD");
             CreateSignboard(signsContainer.transform, "Sign_BranchB_Detour", new Vector3(40.5f, 15f, 0f), "SPEED LIMIT");
 
             CreateAsphaltArrow(signsContainer.transform, "Arrow_Approach_ForkL", new Vector3(23.5f, -5.5f, 0f), 25f);
@@ -942,9 +1002,9 @@ namespace TrafficTown2D.Level6
 
 
 
-            CreateAsphaltArrow(signsContainer.transform, "Arrow_UTurn_Entrance", new Vector3(22.5f, 42.6f, 0f), 180f);
+            CreateAsphaltArrow(signsContainer.transform, "Arrow_UTurn_Entrance", new Vector3(37.5f, 42.6f, 0f), 180f);
 
-            CreateAsphaltArrow(signsContainer.transform, "Arrow_UTurn_Exit", new Vector3(37.5f, 42.6f, 0f), 0f);
+            CreateAsphaltArrow(signsContainer.transform, "Arrow_UTurn_Exit", new Vector3(22.5f, 42.6f, 0f), 0f);
 
         }
 
@@ -1339,10 +1399,10 @@ namespace TrafficTown2D.Level6
 
 
 
-            // Mud 1: strictly inside Eastbound asphalt lane of the S-curve at (4.3, -20.1)
+            // Mud 1: strictly inside Eastbound (left-hand) lane of the cosine dip at (4.3, -21.2)
             GameObject mud1 = new GameObject("MudZone_1");
             mud1.transform.SetParent(hazardObj.transform, false);
-            mud1.transform.position = new Vector3(4.3f, -20.1f, 0f);
+            mud1.transform.position = new Vector3(4.3f, -21.2f, 0f);
             BoxCollider2D mCol1 = mud1.AddComponent<BoxCollider2D>();
             mCol1.size = new Vector2(4.6f, 2.4f);
             mCol1.isTrigger = true;
@@ -1351,10 +1411,10 @@ namespace TrafficTown2D.Level6
             BuildOrganicMudPuddle(mudVis1.transform, new Vector2(4.6f, 2.4f), true);
             MudHazardZone mZone1 = mud1.AddComponent<MudHazardZone>();
 
-            // Mud 2: strictly inside Northbound asphalt lane of Detour East at (36.6, 13.8)
+            // Mud 2: strictly inside Northbound (left-hand) lane of Detour East at (33.2, 13.8)
             GameObject mud2 = new GameObject("MudZone_2");
             mud2.transform.SetParent(hazardObj.transform, false);
-            mud2.transform.position = new Vector3(36.6f, 13.8f, 0f);
+            mud2.transform.position = new Vector3(33.2f, 13.8f, 0f);
             BoxCollider2D mCol2 = mud2.AddComponent<BoxCollider2D>();
             mCol2.size = new Vector2(2.4f, 4.4f);
             mCol2.isTrigger = true;
@@ -1384,10 +1444,10 @@ namespace TrafficTown2D.Level6
             CreateSprite(barrier.transform, "BarWood", Vector3.zero, new Vector3(1.2f, 7.2f, 1f), new Color(0.85f, 0.45f, 0.1f, 1f), 5);
             RoadClosureBarrier bBarrier = barrier.AddComponent<RoadClosureBarrier>();
 
-            // Debris: safely inside Eastbound expressway lane asphalt at (10.0, 43.2) & WestArm EB lane at (-32.0, 23.2)
+            // Debris: safely inside Eastbound (left-hand) expressway lane at (10.0, 46.8) & WestArm EB lane at (-32.0, 26.8)
             GameObject debris = new GameObject("Debris_Highway");
             debris.transform.SetParent(hazardObj.transform, false);
-            debris.transform.position = new Vector3(10.0f, 43.2f, 0f);
+            debris.transform.position = new Vector3(10.0f, 46.8f, 0f);
             CircleCollider2D debCol = debris.AddComponent<CircleCollider2D>();
             debCol.radius = 1.0f;
 
@@ -1399,7 +1459,7 @@ namespace TrafficTown2D.Level6
 
             GameObject debris2 = new GameObject("Debris_WestArm");
             debris2.transform.SetParent(hazardObj.transform, false);
-            debris2.transform.position = new Vector3(-32.0f, 23.2f, 0f);
+            debris2.transform.position = new Vector3(-32.0f, 26.8f, 0f);
             CircleCollider2D debCol2 = debris2.AddComponent<CircleCollider2D>();
             debCol2.radius = 1.0f;
             debCol2.isTrigger = true;
@@ -1710,59 +1770,62 @@ namespace TrafficTown2D.Level6
             GameObject trafficRoot = new GameObject("AITraffic");
             trafficRoot.transform.SetParent(world, false);
 
-            // 1. Oncoming Westbound Route (Fork -> S-Curve WB lane -> South Connector WB lane -> SW Curve outer -> SW Ave SB lane)
+            // 1. Oncoming Westbound Route (Indian LHT: Fork SB East X=26.8 -> Valley WB Y-1.8 -> SouthConn WB Y=-16.8 -> SW Curve inner r=5.4 -> SW Ave SB X=-43.2)
             List<Vector2> oncomingRoute = new List<Vector2>();
-            oncomingRoute.Add(new Vector2(23.2f, -2.0f));
-            oncomingRoute.Add(new Vector2(23.2f, -13.2f));
-            AddSplineOffsetWaypoints(oncomingRoute, new Vector2(-11.4f, -15f), new Vector2(4.3f, -23f), new Vector2(20f, -15f), 1.8f, 12, true);
-            oncomingRoute.Add(new Vector2(-15.0f, -13.2f));
-            oncomingRoute.Add(new Vector2(-37.8f, -13.2f));
-            AddArcWaypoints(oncomingRoute, new Vector2(-37.8f, -22.2f), 9.0f, 90f, 180f, 8);
-            oncomingRoute.Add(new Vector2(-46.8f, -25.0f));
-            oncomingRoute.Add(new Vector2(-46.8f, -45.0f));
+            oncomingRoute.Add(new Vector2(26.8f, -2.0f));
+            oncomingRoute.Add(new Vector2(26.8f, -13.2f));
+            AddValleyCosineOffsetWaypoints(oncomingRoute, -11.4f, 20f, -15f, -1.8f, 16, true);
+            oncomingRoute.Add(new Vector2(-15.0f, -16.8f));
+            oncomingRoute.Add(new Vector2(-37.8f, -16.8f));
+            AddArcWaypoints(oncomingRoute, new Vector2(-37.8f, -22.2f), 5.4f, 90f, 180f, 8);
+            oncomingRoute.Add(new Vector2(-43.2f, -25.0f));
+            oncomingRoute.Add(new Vector2(-43.2f, -45.0f));
 
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Oncoming_1", "Level6/CarRedTopDown", oncomingRoute.ToArray(), 4.6f, 0, true);
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Oncoming_2", "Level6/TaxiTopDown", oncomingRoute.ToArray(), 4.4f, oncomingRoute.Count / 2, true);
 
-            // 2. Slow Same-Lane Route (SW Ave NB -> SW Curve inner -> South Connector EB -> S-Curve EB lane -> Fork Approach NB)
+            // 2. Slow Same-Lane Route (Indian LHT: SW Ave NB X=-46.8 -> SW Curve outer r=9.0 -> SouthConn EB Y=-13.2 -> Valley EB Y+1.8 -> Fork Approach NB X=23.2)
             List<Vector2> slowSameRoute = new List<Vector2>();
-            slowSameRoute.Add(new Vector2(-43.2f, -25.0f));
-            slowSameRoute.Add(new Vector2(-43.2f, -22.2f));
-            AddArcWaypoints(slowSameRoute, new Vector2(-37.8f, -22.2f), 5.4f, 180f, 90f, 8);
-            slowSameRoute.Add(new Vector2(-32.0f, -16.8f));
-            slowSameRoute.Add(new Vector2(-15.0f, -16.8f));
-            AddSplineOffsetWaypoints(slowSameRoute, new Vector2(-11.4f, -15f), new Vector2(4.3f, -23f), new Vector2(20f, -15f), -1.8f, 12, false);
-            slowSameRoute.Add(new Vector2(26.8f, -16.8f));
-            slowSameRoute.Add(new Vector2(26.8f, -2.0f));
+            slowSameRoute.Add(new Vector2(-46.8f, -25.0f));
+            slowSameRoute.Add(new Vector2(-46.8f, -22.2f));
+            AddArcWaypoints(slowSameRoute, new Vector2(-37.8f, -22.2f), 9.0f, 180f, 90f, 8);
+            slowSameRoute.Add(new Vector2(-32.0f, -13.2f));
+            slowSameRoute.Add(new Vector2(-15.0f, -13.2f));
+            AddValleyCosineOffsetWaypoints(slowSameRoute, -11.4f, 20f, -15f, 1.8f, 16, false);
+            slowSameRoute.Add(new Vector2(23.2f, -13.2f));
+            slowSameRoute.Add(new Vector2(23.2f, -2.0f));
 
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Slow_Bus", "Level6/BusTopDown", slowSameRoute.ToArray(), 3.0f, 4, true);
 
-            // 3. Roundabout Circulating Traffic (2 continuous CCW vehicles at 180 deg offset)
+            // 3. Roundabout Circulating Traffic (2 continuous clockwise vehicles for Indian LHT at 180 deg offset)
             List<Vector2> rbRoute = new List<Vector2>();
-            AddArcWaypoints(rbRoute, new Vector2(-15f, 25f), 8.5f, 0f, 345f, 24);
+            AddArcWaypoints(rbRoute, new Vector2(-15f, 25f), 8.5f, 0f, -345f, 24);
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Roundabout_1", "Level6/AmbulanceTopDown", rbRoute.ToArray(), 4.2f, 0, false);
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Roundabout_2", "Level6/CarRedTopDown", rbRoute.ToArray(), 4.2f, 12, false);
 
-            // 4. Expressway Oncoming Westbound (stops West of FallenTree at X=36)
+            // 4. Expressway Oncoming Westbound (Indian LHT: Westbound uses South lane Y=43.2, stops West of FallenTree at X=36)
             Vector2[] expresswayOncoming = new Vector2[]
             {
-                new Vector2(36.0f, 46.8f),
-                new Vector2(20.0f, 46.8f),
-                new Vector2(4.0f, 46.8f),
-                new Vector2(-7.8f, 46.8f)
+                new Vector2(36.0f, 43.2f),
+                new Vector2(20.0f, 43.2f),
+                new Vector2(4.0f, 43.2f),
+                new Vector2(-7.8f, 43.2f)
             };
             SpawnAITrafficCar(trafficRoot.transform, "Traffic_Expressway_WB", "Level6/TaxiTopDown", expresswayOncoming, 4.5f, 1, true);
         }
 
-        private static void AddSplineOffsetWaypoints(List<Vector2> list, Vector2 p0, Vector2 p1, Vector2 p2, float normalOffset, int samples, bool reverse)
+        private static void AddValleyCosineOffsetWaypoints(List<Vector2> list, float x0, float x1, float y0, float normalOffset, int samples, bool reverse)
         {
+            float dx = x1 - x0;
             for (int s = 0; s <= samples; s++)
             {
                 float t = reverse ? 1f - (s / (float)samples) : (s / (float)samples);
-                Vector2 pt = Mathf.Pow(1f - t, 2) * p0 + 2f * (1f - t) * t * p1 + Mathf.Pow(t, 2) * p2;
-                Vector2 tan = (2f * (1f - t) * (p1 - p0) + 2f * t * (p2 - p1)).normalized;
+                float x = Mathf.Lerp(x0, x1, t);
+                float y = y0 - 8f * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * t));
+                float dydt = -8f * Mathf.PI * Mathf.Sin(2f * Mathf.PI * t);
+                Vector2 tan = new Vector2(dx, dydt).normalized;
                 Vector2 norm = new Vector2(-tan.y, tan.x);
-                list.Add(pt + norm * normalOffset);
+                list.Add(new Vector2(x, y) + norm * normalOffset);
             }
         }
 
@@ -1787,7 +1850,7 @@ namespace TrafficTown2D.Level6
             go.transform.localScale = new Vector3(0.65f, 0.65f, 1f);
 
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = Resources.Load<Sprite>(spriteResPath) ?? GetOrCreateCarSprite();
+            sr.sprite = LoadSprite(spriteResPath) ?? GetOrCreateCarSprite();
             sr.sortingOrder = 10;
 
             Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
@@ -2028,233 +2091,157 @@ namespace TrafficTown2D.Level6
 
 
 
-            // 1. Mission Card (Top-Left)
+            // 1. Compact Mission Card (Top-Left, max-width 292px <= 300px)
+            GameObject mCard = CreateUIPanel(canvasObj.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(292f, 128f), ThemeColors.LightCardCream, cardSpr, true, -4f);
+            StickerAssetFactory.ApplyCardOutline(mCard, ThemeColors.SkyBlue);
 
-            GameObject mCard = CreateUIPanel(canvasObj.transform, "MissionCard", new Vector2(0f, 1f), new Vector2(25f, -25f), new Vector2(320f, 145f), ThemeColors.SunYellow, cardSpr, true, -6f);
-
-            
-
-            GameObject mBadgePill = CreateUIPanel(mCard.transform, "BadgePill", new Vector2(0f, 1f), new Vector2(15f, -12f), new Vector2(140f, 28f), ThemeColors.Purple, pillSpr);
-
-            TMP_Text mBadge = CreateUIText(mBadgePill.transform, "Badge", "MISSION 1 / 5", 13f, TextAlignmentOptions.Center, new Vector2(130f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
-            mBadge.color = Color.white;
-
+            GameObject mBadgePill = CreateUIPanel(mCard.transform, "BadgePill", new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(114f, 20f), ThemeColors.LightLavender, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(mBadgePill, ThemeColors.LightLavenderBorder);
+            TMP_Text mBadge = CreateUIText(mBadgePill.transform, "Badge", "MISSION 1 / 5", 10.5f, TextAlignmentOptions.Center, new Vector2(108f, 18f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            mBadge.color = ThemeColors.LightTextViolet;
             mBadge.fontStyle = FontStyles.Bold;
 
-
-
-            TMP_Text mTimer = CreateUIText(mCard.transform, "Timer", "TIME: 01:30", 15f, TextAlignmentOptions.Right, new Vector2(140f, 22f), new Vector2(-15f, -14f), new Vector2(1f, 1f));
-
+            TMP_Text mTimer = CreateUIText(mCard.transform, "Timer", "TIME: 01:30", 11.5f, TextAlignmentOptions.Right, new Vector2(110f, 20f), new Vector2(-12f, -10f), new Vector2(1f, 1f));
             mTimer.fontStyle = FontStyles.Bold;
+            mTimer.color = ThemeColors.LightTextMuted;
 
-            mTimer.color = ThemeColors.Ink;
-
-
-
-            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "RAIN SLICK ROADS", 18f, TextAlignmentOptions.Left, new Vector2(430f, 26f), new Vector2(15f, -46f), new Vector2(0f, 1f));
-
+            TMP_Text mTitle = CreateUIText(mCard.transform, "Title", "RAIN SLICK ROADS", 14.5f, TextAlignmentOptions.Left, new Vector2(268f, 20f), new Vector2(12f, -34f), new Vector2(0f, 1f));
             mTitle.fontStyle = FontStyles.Bold;
+            mTitle.color = ThemeColors.LightTextInk;
 
-            mTitle.color = ThemeColors.Ink;
+            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Control speed through the 90-degree turn and curved road.", 11.5f, TextAlignmentOptions.TopLeft, new Vector2(268f, 38f), new Vector2(12f, -56f), new Vector2(0f, 1f));
+            mObj.color = ThemeColors.LightTextInk;
 
-
-
-            TMP_Text mObj = CreateUIText(mCard.transform, "Objective", "Control speed through the 90-degree turn and curved road.", 14f, TextAlignmentOptions.Left, new Vector2(285f, 44f), new Vector2(15f, -74f), new Vector2(0f, 1f));
-
-            mObj.color = ThemeColors.Ink;
-
-
-
-            TMP_Text mGps = CreateUIText(mCard.transform, "GPSGuidance", "GPS: [^] EAST DEPOT (85m)", 14f, TextAlignmentOptions.Left, new Vector2(430f, 24f), new Vector2(15f, -130f), new Vector2(0f, 1f));
-
+            TMP_Text mGps = CreateUIText(mCard.transform, "GPSGuidance", "GPS: [^] EAST DEPOT (85m)", 11f, TextAlignmentOptions.Left, new Vector2(268f, 18f), new Vector2(12f, -100f), new Vector2(0f, 1f));
             mGps.fontStyle = FontStyles.Bold;
+            mGps.color = ThemeColors.LightTextViolet;
 
-            mGps.color = ThemeColors.Ink;
+            // 2. Compact Telemetry Status (Top-Center: Deep Slate Navy #16213E)
+            GameObject tel = CreateUIPanel(canvasObj.transform, "Telemetry", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(300f, 48f), ThemeColors.LightCardCream, cardSpr, true, -4f);
+            StickerAssetFactory.ApplyCardOutline(tel, ThemeColors.SkyBlue);
 
-
-
-            // 2. Telemetry Status (Top-Center)
-
-            GameObject tel = CreateUIPanel(canvasObj.transform, "Telemetry", new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(460f, 85f), ThemeColors.White, cardSpr, true, -6f);
-
-            
-
-            GameObject wPill = CreateUIPanel(tel.transform, "WPill", new Vector2(0.5f, 1f), new Vector2(-110f, -12f), new Vector2(160f, 28f), ThemeColors.Lilac, pillSpr);
-
-            TMP_Text wStatus = CreateUIText(wPill.transform, "WStatus", "HEAVY RAIN", 14f, TextAlignmentOptions.Center, new Vector2(150f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
+            GameObject wPill = CreateUIPanel(tel.transform, "WPill", new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(124f, 20f), ThemeColors.LightSkyMist, pillSpr);
+            StickerAssetFactory.ApplyPillOutline(wPill, ThemeColors.SkyBlue);
+            TMP_Text wStatus = CreateUIText(wPill.transform, "WStatus", "HEAVY RAIN", 10.5f, TextAlignmentOptions.Center, new Vector2(118f, 18f), Vector2.zero, new Vector2(0.5f, 0.5f));
             wStatus.fontStyle = FontStyles.Bold;
+            wStatus.color = ThemeColors.LightTextInk;
 
-            wStatus.color = ThemeColors.Ink;
-
-
-
-            TMP_Text wWind = CreateUIText(tel.transform, "Wind", "WIND: 14 km/h E", 13f, TextAlignmentOptions.Center, new Vector2(200f, 20f), new Vector2(-110f, -48f), new Vector2(0.5f, 1f));
-
-            wWind.color = ThemeColors.Ink;
-
+            TMP_Text wWind = CreateUIText(tel.transform, "Wind", "WIND: 14 km/h E", 10f, TextAlignmentOptions.Left, new Vector2(132f, 16f), new Vector2(12f, -28f), new Vector2(0f, 1f));
+            wWind.color = ThemeColors.LightTextMuted;
             wWind.fontStyle = FontStyles.Bold;
 
-
-
-            TMP_Text gVal = CreateUIText(tel.transform, "GripVal", "Grip: 45%", 13f, TextAlignmentOptions.Center, new Vector2(180f, 20f), new Vector2(105f, -12f), new Vector2(0.5f, 1f));
-
-            gVal.color = ThemeColors.Ink;
-
+            TMP_Text gVal = CreateUIText(tel.transform, "GripVal", "Grip: 45%", 10.5f, TextAlignmentOptions.Right, new Vector2(138f, 16f), new Vector2(-12f, -7f), new Vector2(1f, 1f));
+            gVal.color = ThemeColors.LightTextInk;
             gVal.fontStyle = FontStyles.Bold;
 
-
-
-            GameObject gBarBg = CreateUIPanel(tel.transform, "GripBg", new Vector2(0.5f, 1f), new Vector2(105f, -40f), new Vector2(170f, 18f), ThemeColors.White, trackSpr);
-
+            GameObject gBarBg = CreateUIPanel(tel.transform, "GripBg", new Vector2(1f, 1f), new Vector2(-12f, -27f), new Vector2(140f, 10f), ThemeColors.LightSkyMist, trackSpr);
             GameObject gFillObj = CreateUIPanel(gBarBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.Amber, fillSpr);
-
             SetFull(gFillObj.GetComponent<RectTransform>());
-
             Image gFill = gFillObj.GetComponent<Image>();
-
             gFill.type = Image.Type.Filled;
-
             gFill.fillMethod = Image.FillMethod.Horizontal;
-
             gFill.fillAmount = 0.45f;
 
+            TMP_Text hNotice = CreateUIText(tel.transform, "HNotice", "", 9.5f, TextAlignmentOptions.Center, new Vector2(10f, 10f), new Vector2(0f, -40f), new Vector2(0.5f, 1f));
+            hNotice.gameObject.SetActive(false);
 
-
-            TMP_Text hNotice = CreateUIText(tel.transform, "HNotice", "", 12f, TextAlignmentOptions.Center, new Vector2(400f, 18f), new Vector2(0f, -64f), new Vector2(0.5f, 1f));
-            hNotice.color = ThemeColors.StopRed;
-            hNotice.fontStyle = FontStyles.Bold;
-
-            // Hazard Lights indicator badge (below Top-Center Telemetry card)
-            GameObject hazardBadge = CreateUIPanel(canvasObj.transform, "HazardLightsBadge", new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(170f, 26f), ThemeColors.Amber, pillSpr, true, -3f);
-            TMP_Text hazardBadgeTxt = CreateUIText(hazardBadge.transform, "Label", "HAZARDS ON [H]", 12f, TextAlignmentOptions.Center, new Vector2(160f, 22f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            // Hazard Lights indicator badge (Bottom-Center cleanly above KeyCapHintsRow at y = 54)
+            GameObject hazardBadge = CreateUIPanel(canvasObj.transform, "HazardLightsBadge", new Vector2(0.5f, 0f), new Vector2(0f, 54f), new Vector2(168f, 28f), ThemeColors.Amber, pillSpr, false);
+            StickerAssetFactory.ApplyPillOutline(hazardBadge, ThemeColors.Amber);
+            TMP_Text hazardBadgeTxt = CreateUIText(hazardBadge.transform, "Label", "HAZARDS ON [H]", 11.5f, TextAlignmentOptions.Center, new Vector2(158f, 22f), Vector2.zero, new Vector2(0.5f, 0.5f));
             hazardBadgeTxt.fontStyle = FontStyles.Bold;
-            hazardBadgeTxt.color = ThemeColors.Ink;
+            hazardBadgeTxt.color = ThemeColors.LightTextInk;
             hazardBadge.SetActive(false);
 
+            // 3. Slim Safety & Score Strip (Top-Right beside Pause button)
+            GameObject sCard = CreateUIPanel(canvasObj.transform, "ScoreFocusCard", new Vector2(1f, 1f), new Vector2(-72f, -16f), new Vector2(268f, 48f), ThemeColors.LightCardCream, cardSpr, true, -4f);
+            StickerAssetFactory.ApplyCardOutline(sCard, ThemeColors.SkyBlue);
 
-
-            // 3. Safety & Score Card (Top-Right: named ScoreFocusCard so HideLegacyHUD never hides it)
-            GameObject sCard = CreateUIPanel(canvasObj.transform, "ScoreFocusCard", new Vector2(1f, 1f), new Vector2(-85f, -25f), new Vector2(220f, 125f), ThemeColors.SunYellow, cardSpr, true, -6f);
-
-            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreVal", "Score: 0", 16f, TextAlignmentOptions.Center, new Vector2(190f, 22f), new Vector2(0f, -12f), new Vector2(0.5f, 1f));
+            TMP_Text sVal = CreateUIText(sCard.transform, "ScoreVal", "Score: 0", 13.5f, TextAlignmentOptions.Left, new Vector2(82f, 36f), new Vector2(10f, -6f), new Vector2(0f, 1f));
             sVal.fontStyle = FontStyles.Bold;
-            sVal.color = ThemeColors.Ink;
+            sVal.color = ThemeColors.LightTextInk;
 
-            TMP_Text sfVal = CreateUIText(sCard.transform, "SafeVal", "Safety: 100%", 12f, TextAlignmentOptions.Left, new Vector2(188f, 16f), new Vector2(16f, -38f), new Vector2(0f, 1f));
-            sfVal.color = ThemeColors.Ink;
+            TMP_Text sfVal = CreateUIText(sCard.transform, "SafeVal", "Safe 100%", 9.5f, TextAlignmentOptions.Left, new Vector2(80f, 12f), new Vector2(96f, -6f), new Vector2(0f, 1f));
+            sfVal.color = ThemeColors.LightTextMuted;
             sfVal.fontStyle = FontStyles.Bold;
 
-            GameObject sfBg = CreateUIPanel(sCard.transform, "SafeBg", new Vector2(0f, 1f), new Vector2(16f, -56f), new Vector2(188f, 12f), ThemeColors.White, trackSpr);
-            GameObject sfFillObj = CreateUIPanel(sfBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.GoGreen, fillSpr);
+            GameObject sfBg = CreateUIPanel(sCard.transform, "SafeBg", new Vector2(0f, 1f), new Vector2(96f, -24f), new Vector2(78f, 10f), ThemeColors.LightSkyMist, trackSpr);
+            GameObject sfFillObj = CreateUIPanel(sfBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.Emerald, fillSpr);
             SetFull(sfFillObj.GetComponent<RectTransform>());
             Image sfFill = sfFillObj.GetComponent<Image>();
             sfFill.type = Image.Type.Filled;
             sfFill.fillMethod = Image.FillMethod.Horizontal;
             sfFill.fillAmount = 1f;
 
-            TMP_Text rsVal = CreateUIText(sCard.transform, "RouteVal", "Route Rating: 100%", 12f, TextAlignmentOptions.Left, new Vector2(188f, 16f), new Vector2(16f, -74f), new Vector2(0f, 1f));
-            rsVal.color = ThemeColors.Ink;
+            TMP_Text rsVal = CreateUIText(sCard.transform, "RouteVal", "Route 100%", 9.5f, TextAlignmentOptions.Left, new Vector2(80f, 12f), new Vector2(180f, -6f), new Vector2(0f, 1f));
+            rsVal.color = ThemeColors.LightTextMuted;
             rsVal.fontStyle = FontStyles.Bold;
 
-            GameObject rsBg = CreateUIPanel(sCard.transform, "RouteBg", new Vector2(0f, 1f), new Vector2(16f, -92f), new Vector2(188f, 12f), ThemeColors.White, trackSpr);
-
-            GameObject rsFillObj = CreateUIPanel(rsBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.Purple, fillSpr);
-
+            GameObject rsBg = CreateUIPanel(sCard.transform, "RouteBg", new Vector2(0f, 1f), new Vector2(180f, -24f), new Vector2(78f, 10f), ThemeColors.LightSkyMist, trackSpr);
+            GameObject rsFillObj = CreateUIPanel(rsBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.LightLavenderBorder, fillSpr);
             SetFull(rsFillObj.GetComponent<RectTransform>());
-
             Image rsFill = rsFillObj.GetComponent<Image>();
-
             rsFill.type = Image.Type.Filled;
-
             rsFill.fillMethod = Image.FillMethod.Horizontal;
-
             rsFill.fillAmount = 1f;
 
-
-
             // 4. Pause IconButton (Top-Right corner)
+            Button pauseBtn = BuildIconButton(canvasObj.transform, "PauseBtn", "||", new Vector2(-16f, -16f));
 
-            Button pauseBtn = BuildIconButton(canvasObj.transform, "PauseBtn", "||", new Vector2(-35f, -25f));
+            // 5. Compact Bottom-Left Speedometer (150x76 px) with SpeedBar + circular Limit Sign beside it
+            GameObject spPanel = CreateUIPanel(canvasObj.transform, "Speedo", new Vector2(0f, 0f), new Vector2(16f, 16f), new Vector2(150f, 76f), ThemeColors.LightCardCream, cardSpr, true, -4f);
+            StickerAssetFactory.ApplyCardOutline(spPanel, ThemeColors.SkyBlue);
 
-
-
-            // 5. Speedometer (Bottom-Right, standardized driving HUD)
-
-            GameObject spPanel = CreateUIPanel(canvasObj.transform, "Speedo", new Vector2(0f, 0f), new Vector2(25f, 25f), new Vector2(240f, 140f), ThemeColors.SunYellow, cardSpr, true, -8f);
-
-            
-
-            TMP_Text cSpeed = CreateUIText(spPanel.transform, "Speed", "0", 44f, TextAlignmentOptions.Center, new Vector2(120f, 54f), new Vector2(15f, 54f), new Vector2(0f, 0f));
-
+            TMP_Text cSpeed = CreateUIText(spPanel.transform, "Speed", "0", 30f, TextAlignmentOptions.MidlineLeft, new Vector2(76f, 34f), new Vector2(12f, 32f), new Vector2(0f, 0f));
             cSpeed.fontStyle = FontStyles.Bold;
+            cSpeed.color = ThemeColors.LightTextInk;
 
-            cSpeed.color = ThemeColors.Ink;
-
-
-
-            TMP_Text spKmh = CreateUIText(spPanel.transform, "KmhUnit", "KM/H", 14f, TextAlignmentOptions.Center, new Vector2(120f, 22f), new Vector2(15f, 28f), new Vector2(0f, 0f));
-
-            spKmh.color = ThemeColors.Ink;
-
+            TMP_Text spKmh = CreateUIText(spPanel.transform, "KmhUnit", "KM/H", 10.5f, TextAlignmentOptions.MidlineLeft, new Vector2(48f, 18f), new Vector2(90f, 38f), new Vector2(0f, 0f));
+            spKmh.color = ThemeColors.LightTextMuted;
             spKmh.fontStyle = FontStyles.Bold;
 
+            GameObject spBarBg = CreateUIPanel(spPanel.transform, "SpeedBar", new Vector2(0f, 0f), new Vector2(12f, 12f), new Vector2(126f, 9f), ThemeColors.LightSkyMist, trackSpr);
+            StickerAssetFactory.ApplyPillOutline(spBarBg, ThemeColors.SkyBlue);
+            GameObject spBarFillObj = CreateUIPanel(spBarBg.transform, "Fill", Vector2.zero, Vector2.zero, Vector2.zero, ThemeColors.Emerald, fillSpr);
+            SetFull(spBarFillObj.GetComponent<RectTransform>());
+            Image spBarFill = spBarFillObj.GetComponent<Image>();
+            spBarFill.type = Image.Type.Filled;
+            spBarFill.fillMethod = Image.FillMethod.Horizontal;
+            spBarFill.fillAmount = 0f;
 
-
-            GameObject spSign = CreateUIPanel(spPanel.transform, "SpeedLimitSign", new Vector2(1f, 0.5f), new Vector2(-20f, 15f), new Vector2(64f, 64f), Color.white, StickerAssetFactory.GetSpeedLimitSign());
-
-            TMP_Text spBadge = CreateUIText(spSign.transform, "Badge", "40", 22f, TextAlignmentOptions.Center, new Vector2(50f, 50f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
+            GameObject spSign = CreateUIPanel(spPanel.transform, "SpeedLimitSign", new Vector2(1f, 0.5f), new Vector2(10f, 0f), new Vector2(46f, 46f), Color.white, StickerAssetFactory.GetSpeedLimitSign());
+            spSign.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+            TMP_Text spBadge = CreateUIText(spSign.transform, "Badge", "40", 19f, TextAlignmentOptions.Center, new Vector2(42f, 42f), Vector2.zero, new Vector2(0.5f, 0.5f));
             spBadge.fontStyle = FontStyles.Bold;
+            spBadge.color = ThemeColors.LightCardCream;
 
-            spBadge.color = ThemeColors.Ink;
-
-
-
-            // Position skid, off-road, and wrong-lane warnings cleanly ABOVE speedometer (140px height), never overlapping KM/H text
-            TMP_Text skWarning = CreateUIText(spPanel.transform, "Skid", "[!] SKIDDING! SLOW DOWN", 13f, TextAlignmentOptions.Center, new Vector2(250f, 24f), new Vector2(0f, 152f), new Vector2(0.5f, 0f));
-            skWarning.fontStyle = FontStyles.Bold;
-            skWarning.color = ThemeColors.StopRed;
+            // Keep disabled legacy warning text placeholders (warnings now route cleanly through unified FeedbackBanner)
+            TMP_Text skWarning = CreateUIText(spPanel.transform, "Skid", "", 11f, TextAlignmentOptions.Center, new Vector2(10f, 10f), Vector2.zero, new Vector2(0.5f, 0f));
             skWarning.gameObject.SetActive(false);
 
-            TMP_Text offRoadWarn = CreateUIText(spPanel.transform, "OffRoad", "[!] OFF-ROAD! RETURN TO ROADWAY", 13f, TextAlignmentOptions.Center, new Vector2(270f, 24f), new Vector2(0f, 178f), new Vector2(0.5f, 0f));
-            offRoadWarn.fontStyle = FontStyles.Bold;
-            offRoadWarn.color = ThemeColors.StopRed;
+            TMP_Text offRoadWarn = CreateUIText(spPanel.transform, "OffRoad", "", 11f, TextAlignmentOptions.Center, new Vector2(10f, 10f), Vector2.zero, new Vector2(0.5f, 0f));
             offRoadWarn.gameObject.SetActive(false);
 
-            TMP_Text wrongLaneWarn = CreateUIText(spPanel.transform, "WrongLane", "[!] WRONG LANE! STAY RIGHT", 13f, TextAlignmentOptions.Center, new Vector2(270f, 24f), new Vector2(0f, 204f), new Vector2(0.5f, 0f));
-            wrongLaneWarn.fontStyle = FontStyles.Bold;
-            wrongLaneWarn.color = new Color(1f, 0.42f, 0.08f, 1f);
+            TMP_Text wrongLaneWarn = CreateUIText(spPanel.transform, "WrongLane", "", 11f, TextAlignmentOptions.Center, new Vector2(10f, 10f), Vector2.zero, new Vector2(0.5f, 0f));
             wrongLaneWarn.gameObject.SetActive(false);
 
-
-
-            // 6. Mini-Map (Bottom-Right)
-
-            GameObject mmPanel = CreateUIPanel(canvasObj.transform, "MiniMapPanel", new Vector2(1f, 0f), new Vector2(-25f, 25f), new Vector2(220f, 160f), new Color(0.08f, 0.12f, 0.08f, 0.90f), null, false);
+            // 6. Compact Mini-Map (Bottom-Right: 150x110 px Deep Slate Navy #16213E)
+            GameObject mmPanel = CreateUIPanel(canvasObj.transform, "MiniMapPanel", new Vector2(1f, 0f), new Vector2(-16f, 16f), new Vector2(150f, 110f), ThemeColors.LightMinimapBg, cardSpr, false);
+            StickerAssetFactory.ApplyCardOutline(mmPanel, ThemeColors.SkyBlue);
             mmPanel.AddComponent<RectMask2D>();
 
             Level6MiniMapController miniMapCtrl = mmPanel.AddComponent<Level6MiniMapController>();
             miniMapCtrl.BindReferences(car, dest, mmPanel.GetComponent<RectTransform>(), null, null);
 
-
-
-            // 7. Driving Control Hint Bar (Bottom-Center)
+            // 7. Driving Control Hint Bar (Unified KeyCapHintsRow at y = 10px)
             EnsureDrivingControlsHint(canvasObj.transform);
 
-
-
-            // 8. Feedback Banner
-
-            GameObject fBanner = CreateUIPanel(canvasObj.transform, "FeedbackBanner", new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(600f, 48f), ThemeColors.Purple, pillSpr, true, -5f);
-
+            // 8. Single Unified Feedback Banner (Top-Center cleanly below Telemetry)
+            GameObject fBanner = CreateUIPanel(canvasObj.transform, "FeedbackBanner", new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(440f, 42f), ThemeColors.LightSkyMist, pillSpr, true, -4f);
+            StickerAssetFactory.ApplyPillOutline(fBanner, ThemeColors.SkyBlue);
             CanvasGroup fGroup = fBanner.AddComponent<CanvasGroup>();
-
-            TMP_Text fMsg = CreateUIText(fBanner.transform, "Msg", "Drive cautiously under rain.", 15f, TextAlignmentOptions.Center, new Vector2(580f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
-            fMsg.color = Color.white;
-
+            TMP_Text fMsg = CreateUIText(fBanner.transform, "Msg", "Drive cautiously under rain.", 14f, TextAlignmentOptions.Center, new Vector2(416f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            fMsg.color = ThemeColors.LightTextInk;
             fMsg.fontStyle = FontStyles.Bold;
 
 
@@ -2314,156 +2301,93 @@ namespace TrafficTown2D.Level6
 
 
         private static GameObject CreateFailModal(Transform canvas, out TMP_Text fReason, out Button fRetry, out Button fMenu)
-
         {
-
-            GameObject backdrop = CreateUIPanel(canvas, "MissionFailModal", new Vector2(0f, 0f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.09f, 0.09f, 0.65f));
-
+            GameObject backdrop = CreateUIPanel(canvas, "MissionFailModal", new Vector2(0f, 0f), Vector2.zero, Vector2.zero, ThemeColors.LightModalBackdrop);
             SetFull(backdrop.GetComponent<RectTransform>());
 
-
-
-            GameObject card = CreateUIPanel(backdrop.transform, "Card", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 480f), ThemeColors.SunYellow, StickerAssetFactory.GetCard(), true, -8f);
+            GameObject card = CreateUIPanel(backdrop.transform, "Card", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 480f), ThemeColors.LightCardCream, StickerAssetFactory.GetCard(), true, -8f);
+            StickerAssetFactory.ApplyCardOutline(card, ThemeColors.Crimson);
 
             TMP_Text title = CreateUIText(card.transform, "Title", "ROAD SAFETY TIP", 24f, TextAlignmentOptions.Center, new Vector2(460f, 36f), new Vector2(0f, -28f), new Vector2(0.5f, 1f));
-            title.color = ThemeColors.Ink;
+            title.color = ThemeColors.LightTextDanger;
             title.fontStyle = FontStyles.Bold;
 
-            GameObject tipCard = CreateUIPanel(card.transform, "TipCard", new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(440f, 170f), ThemeColors.White, StickerAssetFactory.GetCard(), false);
+            GameObject tipCard = CreateUIPanel(card.transform, "TipCard", new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(440f, 170f), ThemeColors.LightCoral, StickerAssetFactory.GetCard(), false);
+            StickerAssetFactory.ApplyCardOutline(tipCard, ThemeColors.Crimson);
 
             fReason = CreateUIText(tipCard.transform, "Reason", "Extreme conditions overwhelmed the journey.", 15.5f, TextAlignmentOptions.Center, new Vector2(400f, 140f), Vector2.zero, new Vector2(0.5f, 0.5f));
-            fReason.color = ThemeColors.Ink;
+            fReason.color = ThemeColors.LightTextDanger;
             fReason.fontStyle = FontStyles.Normal;
             fReason.enableWordWrapping = true;
 
-            fRetry = CreateUIButton(card.transform, "RetryBtn", "RETRY", new Vector2(0f, -285f), new Vector2(420f, 70f), ThemeColors.Purple, true);
-            fMenu = CreateUIButton(card.transform, "MenuBtn", "BACK TO MAIN MENU", new Vector2(0f, -370f), new Vector2(420f, 60f), ThemeColors.White, false);
-
-
+            fRetry = CreateUIButton(card.transform, "RetryBtn", "RETRY", new Vector2(0f, -285f), new Vector2(420f, 70f), ThemeColors.LightPrimaryLavender, true);
+            fMenu = CreateUIButton(card.transform, "MenuBtn", "BACK TO MAIN MENU", new Vector2(0f, -370f), new Vector2(420f, 60f), ThemeColors.LightSkyMist, false);
 
             backdrop.SetActive(false);
-
             return backdrop;
-
         }
-
-
 
         private static GameObject CreateCompletionModal(Transform canvas,
-
             out TMP_Text cTitle, out TMP_Text cSub, out TMP_Text cStars, out TMP_Text cScore,
-
             out TMP_Text cSafety, out TMP_Text cRoute, out TMP_Text cCollisions,
-
             out TMP_Text cHazards, out TMP_Text cUTurns, out Button cReplay, out Button cMenu)
-
         {
-
-            GameObject backdrop = CreateUIPanel(canvas, "CompletionCertificateModal", new Vector2(0f, 0f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.09f, 0.09f, 0.65f));
-
+            GameObject backdrop = CreateUIPanel(canvas, "CompletionCertificateModal", new Vector2(0f, 0f), Vector2.zero, Vector2.zero, ThemeColors.LightModalBackdrop);
             SetFull(backdrop.GetComponent<RectTransform>());
 
-
-
-            GameObject card = CreateUIPanel(backdrop.transform, "Card", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(660f, 560f), ThemeColors.SunYellow, StickerAssetFactory.GetCard(), true, -8f);
-
-
+            GameObject card = CreateUIPanel(backdrop.transform, "Card", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(660f, 560f), ThemeColors.LightCardCream, StickerAssetFactory.GetCard(), true, -8f);
+            StickerAssetFactory.ApplyCardOutline(card, ThemeColors.MenuRoseOutline);
 
             cTitle = CreateUIText(card.transform, "Title", "LEVEL 6 COMPLETED", 30f, TextAlignmentOptions.Center, new Vector2(580f, 38f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
-
-            cTitle.color = ThemeColors.Ink;
-
+            cTitle.color = ThemeColors.LightTextInk;
             cTitle.fontStyle = FontStyles.Bold;
 
-
-
             cSub = CreateUIText(card.transform, "Sub", "EXTREME ROAD CONDITIONS MASTER CERTIFICATE", 14f, TextAlignmentOptions.Center, new Vector2(580f, 25f), new Vector2(0f, -64f), new Vector2(0.5f, 1f));
+            cSub.color = ThemeColors.LightTextMuted;
 
-            cSub.color = ThemeColors.Ink;
-
-
-
-            cStars = CreateUIText(card.transform, "Stars", "⭐ ⭐ ⭐", 36f, TextAlignmentOptions.Center, new Vector2(560f, 44f), new Vector2(0f, -95f), new Vector2(0.5f, 1f));
-
+            cStars = CreateUIText(card.transform, "Stars", "* * *", 36f, TextAlignmentOptions.Center, new Vector2(560f, 44f), new Vector2(0f, -95f), new Vector2(0.5f, 1f));
             cStars.color = ThemeColors.Amber;
 
-
-
             // Stats sub-card
-
-            GameObject statsCard = CreateUIPanel(card.transform, "StatsCard", new Vector2(0.5f, 1f), new Vector2(0f, -145f), new Vector2(580f, 270f), ThemeColors.White, StickerAssetFactory.GetCard(), true, -5f);
-
-
+            GameObject statsCard = CreateUIPanel(card.transform, "StatsCard", new Vector2(0.5f, 1f), new Vector2(0f, -145f), new Vector2(580f, 270f), ThemeColors.LightSkyMist, StickerAssetFactory.GetCard(), true, -5f);
+            StickerAssetFactory.ApplyCardOutline(statsCard, ThemeColors.SkyBlue);
 
             cScore = CreateUIText(statsCard.transform, "FinalScore", "Final Score: 450", 20f, TextAlignmentOptions.Center, new Vector2(540f, 32f), new Vector2(0f, -16f), new Vector2(0.5f, 1f));
-
             cScore.fontStyle = FontStyles.Bold;
-
-            cScore.color = ThemeColors.Ink;
-
-
+            cScore.color = ThemeColors.LightTextViolet;
 
             cSafety = CreateUIText(statsCard.transform, "FinalSafety", "Overall Safety: 95%", 15f, TextAlignmentOptions.Left, new Vector2(250f, 25f), new Vector2(30f, -60f), new Vector2(0f, 1f));
-
-            cSafety.color = ThemeColors.Ink;
+            cSafety.color = ThemeColors.LightTextInk;
 
             cRoute = CreateUIText(statsCard.transform, "FinalRoute", "Route Selection: 100%", 15f, TextAlignmentOptions.Left, new Vector2(250f, 25f), new Vector2(310f, -60f), new Vector2(0f, 1f));
-
-            cRoute.color = ThemeColors.Ink;
-
-
+            cRoute.color = ThemeColors.LightTextInk;
 
             cCollisions = CreateUIText(statsCard.transform, "FinalCollisions", "Collisions: 0", 15f, TextAlignmentOptions.Left, new Vector2(250f, 25f), new Vector2(30f, -100f), new Vector2(0f, 1f));
-
-            cCollisions.color = ThemeColors.Ink;
+            cCollisions.color = ThemeColors.LightTextInk;
 
             cHazards = CreateUIText(statsCard.transform, "FinalHazards", "Hazards Avoided: 5", 15f, TextAlignmentOptions.Left, new Vector2(250f, 25f), new Vector2(310f, -100f), new Vector2(0f, 1f));
-
-            cHazards.color = ThemeColors.Ink;
-
-
+            cHazards.color = ThemeColors.LightTextInk;
 
             cUTurns = CreateUIText(statsCard.transform, "FinalUTurns", "Safe U-Turns: 1", 15f, TextAlignmentOptions.Center, new Vector2(500f, 25f), new Vector2(0f, -140f), new Vector2(0.5f, 1f));
+            cUTurns.color = ThemeColors.LightTextMuted;
 
-            cUTurns.color = ThemeColors.Ink;
-
-
-
-            cReplay = CreateUIButton(card.transform, "ReplayBtn", "REPLAY LEVEL", new Vector2(-150f, -460f), new Vector2(260f, 54f), ThemeColors.Purple, true);
-
-            cMenu = CreateUIButton(card.transform, "MenuBtn", "MAIN MENU", new Vector2(150f, -460f), new Vector2(260f, 54f), ThemeColors.White, false);
-
-
+            cReplay = CreateUIButton(card.transform, "ReplayBtn", "REPLAY LEVEL", new Vector2(-150f, -460f), new Vector2(260f, 54f), ThemeColors.LightPrimaryLavender, true);
+            cMenu = CreateUIButton(card.transform, "MenuBtn", "MAIN MENU", new Vector2(150f, -460f), new Vector2(260f, 54f), ThemeColors.LightSkyMist, false);
 
             backdrop.SetActive(false);
-
             return backdrop;
-
         }
 
-
-
         private static GameObject CreateUIPanel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color col, Sprite spr = null, bool addShadow = false, float shadowOffset = -8f)
-
         {
-
             GameObject panel = new GameObject(name, typeof(RectTransform));
-
             panel.transform.SetParent(parent, false);
-
             RectTransform rt = panel.GetComponent<RectTransform>();
-
             rt.anchorMin = anchor;
-
             rt.anchorMax = anchor;
-
             rt.pivot = anchor;
-
             rt.anchoredPosition = pos;
-
             rt.sizeDelta = size;
-
-
 
             Image img = panel.AddComponent<Image>();
             img.color = col;
@@ -2477,38 +2401,24 @@ namespace TrafficTown2D.Level6
             {
                 // Render drop shadow via UI Shadow effect so child overlay never covers the card face
                 Shadow dropShadow = panel.AddComponent<Shadow>();
-                dropShadow.effectColor = ThemeColors.Ink;
+                dropShadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
                 dropShadow.effectDistance = new Vector2(0f, shadowOffset);
                 dropShadow.useGraphicAlpha = true;
             }
 
             return panel;
-
         }
 
-
-
         private static Button BuildIconButton(Transform parent, string name, string label, Vector2 pos)
-
         {
-
             GameObject btnObj = new GameObject(name, typeof(RectTransform));
-
             btnObj.transform.SetParent(parent, false);
-
             RectTransform rt = btnObj.GetComponent<RectTransform>();
-
             rt.anchorMin = new Vector2(1f, 1f);
-
             rt.anchorMax = new Vector2(1f, 1f);
-
             rt.pivot = new Vector2(1f, 1f);
-
             rt.anchoredPosition = pos;
-
             rt.sizeDelta = new Vector2(56f, 56f);
-
-
 
             GameObject sObj = new GameObject("Shadow", typeof(RectTransform));
             sObj.transform.SetParent(btnObj.transform, false);
@@ -2517,7 +2427,7 @@ namespace TrafficTown2D.Level6
             srt.anchoredPosition = new Vector2(0f, -5f);
             Image sImg = sObj.AddComponent<Image>();
             sImg.sprite = StickerAssetFactory.GetCircleShadow();
-            sImg.color = ThemeColors.Ink;
+            sImg.color = ThemeColors.LightCardShadow;
             sImg.raycastTarget = false;
 
             GameObject faceObj = new GameObject("Face", typeof(RectTransform));
@@ -2526,50 +2436,35 @@ namespace TrafficTown2D.Level6
             SetFull(faceRt);
             Image img = faceObj.AddComponent<Image>();
             img.sprite = StickerAssetFactory.GetCircle();
-            img.color = ThemeColors.White;
+            img.color = ThemeColors.LightSkyMist;
             img.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(faceObj, ThemeColors.SkyBlue);
 
             Button btn = btnObj.AddComponent<Button>();
             btn.targetGraphic = img;
 
             TMP_Text txt = CreateUIText(faceObj.transform, "Icon", label, 20f, TextAlignmentOptions.Center, new Vector2(40f, 40f), Vector2.zero, new Vector2(0.5f, 0.5f));
-            txt.color = ThemeColors.Ink;
+            txt.color = ThemeColors.LightTextInk;
             txt.fontStyle = FontStyles.Bold;
 
             StickerButton sb = btnObj.AddComponent<StickerButton>();
-            sb.Configure(faceRt, sObj, img, txt, 5f, ThemeColors.White, ThemeColors.Ink);
+            sb.Configure(faceRt, sObj, img, txt, 5f, ThemeColors.LightSkyMist, ThemeColors.LightTextInk);
 
             return btn;
-
         }
 
-
-
         private static Button CreateUIButton(Transform parent, string name, string text, Vector2 pos, Vector2 size, Color col, bool isPrimary = true)
-
         {
-
             GameObject btnObj = new GameObject(name, typeof(RectTransform));
-
             btnObj.transform.SetParent(parent, false);
-
             RectTransform rt = btnObj.GetComponent<RectTransform>();
-
             rt.anchorMin = new Vector2(0.5f, 1f);
-
             rt.anchorMax = new Vector2(0.5f, 1f);
-
             rt.pivot = new Vector2(0.5f, 0.5f);
-
             rt.anchoredPosition = pos;
-
             rt.sizeDelta = size;
 
-
-
             float shadowOff = isPrimary ? 8f : 6f;
-
-
 
             GameObject sObj = new GameObject("Shadow", typeof(RectTransform));
             sObj.transform.SetParent(btnObj.transform, false);
@@ -2578,7 +2473,7 @@ namespace TrafficTown2D.Level6
             srt.anchoredPosition = new Vector2(0f, -shadowOff);
             Image simg = sObj.AddComponent<Image>();
             simg.sprite = StickerAssetFactory.GetButtonShadow();
-            simg.color = ThemeColors.Ink;
+            simg.color = ThemeColors.LightCardShadow;
             simg.type = Image.Type.Sliced;
             simg.raycastTarget = false;
 
@@ -2590,11 +2485,12 @@ namespace TrafficTown2D.Level6
             img.sprite = isPrimary ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
             img.color = col;
             img.type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyButtonOutline(faceObj, isPrimary ? ThemeColors.LightLavenderBorder : ThemeColors.SkyBlue, isPrimary);
 
             Button btn = btnObj.AddComponent<Button>();
             btn.targetGraphic = img;
 
-            Color txtCol = isPrimary ? Color.white : ThemeColors.Ink;
+            Color txtCol = (col == ThemeColors.LightPrimaryLavender) ? ThemeColors.LightTextViolet : ThemeColors.LightTextInk;
             TMP_Text txt = CreateUIText(faceObj.transform, "Text", text, isPrimary ? 16f : 14f, TextAlignmentOptions.Center, size, Vector2.zero, new Vector2(0.5f, 0.5f));
             txt.fontStyle = FontStyles.Bold;
             txt.color = txtCol;
@@ -2804,7 +2700,7 @@ namespace TrafficTown2D.Level6
 
                 {
 
-                    int res = 32;
+                    int res = 256;
 
                     Texture2D tex = new Texture2D(res, res);
 
@@ -2905,11 +2801,8 @@ namespace TrafficTown2D.Level6
 
 
         private static Sprite LoadSprite(string path)
-
         {
-
-            return Resources.Load<Sprite>(path);
-
+            return TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite(path);
         }
 
 
@@ -2959,7 +2852,8 @@ namespace TrafficTown2D.Level6
             {
                 float ang = anglesDeg[i] * Mathf.Deg2Rad;
                 Vector3 pos = new Vector3(Mathf.Cos(ang) * radius, Mathf.Sin(ang) * radius, 0f);
-                float rotZ = anglesDeg[i];
+                // Indian LHT: clockwise tangential direction (+180 deg from CCW)
+                float rotZ = anglesDeg[i] + 180f;
                 GameObject arrow = new GameObject($"Roundabout_Arrow_{i}");
                 arrow.transform.SetParent(rbTransform, false);
                 arrow.transform.localPosition = pos;
@@ -2975,31 +2869,100 @@ namespace TrafficTown2D.Level6
             }
         }
 
-        private static void CreateRoundaboutFillets(Transform parent, Vector2 center, float outerRadius, float roadWidth, Color roadCol, Color curbCol)
+        private static void CreateRoundaboutFillets(Transform parent, Vector2 center, float outerRadius, float roadWidth, Color roadCol, Color shoulderCol, Color curbCol)
         {
             GameObject fillets = new GameObject("Roundabout_Fillets");
             fillets.transform.SetParent(parent, false);
             fillets.transform.position = Vector3.zero;
 
             float halfW = roadWidth * 0.5f;
-            // 4 junction connection fillets: South (-15, 13.5), North (-15, 36.5), East (-3.5, 25), West (-26.5, 25)
-            Vector2[] corners = new Vector2[]
-            {
-                new Vector2(center.x - halfW - 0.5f, center.y - outerRadius + 0.6f),
-                new Vector2(center.x + halfW + 0.5f, center.y - outerRadius + 0.6f),
-                new Vector2(center.x - halfW - 0.5f, center.y + outerRadius - 0.6f),
-                new Vector2(center.x + halfW + 0.5f, center.y + outerRadius - 0.6f),
-                new Vector2(center.x + outerRadius - 0.6f, center.y + halfW + 0.5f),
-                new Vector2(center.x + outerRadius - 0.6f, center.y - halfW - 0.5f),
-                new Vector2(center.x - outerRadius + 0.6f, center.y + halfW + 0.5f),
-                new Vector2(center.x - outerRadius + 0.6f, center.y - halfW - 0.5f)
-            };
+            float rf = 2.5f;
+            float axisDist = Mathf.Sqrt((outerRadius + rf) * (outerRadius + rf) - (halfW + rf) * (halfW + rf)); // ~12.60m
+            float perpDist = halfW + rf; // 6.1m
 
-            for (int i = 0; i < corners.Length; i++)
+            Vector2[] dirs = { Vector2.down, Vector2.up, Vector2.right, Vector2.left };
+            int idx = 0;
+            foreach (Vector2 d in dirs)
             {
-                CreateSprite(fillets.transform, $"FilletShoulder_{i}", new Vector3(corners[i].x, corners[i].y, 0f), new Vector3(1.8f, 1.8f, 1f), curbCol, 0, true);
-                CreateSprite(fillets.transform, $"FilletAsphalt_{i}", new Vector3(corners[i].x, corners[i].y, 0f), new Vector3(1.4f, 1.4f, 1f), roadCol, 1, true);
+                Vector2 perpBase = new Vector2(-d.y, d.x);
+                foreach (float sign in new float[] { -1f, 1f })
+                {
+                    Vector2 p = perpBase * sign;
+                    Vector2 filletCenter = center + d * axisDist + p * perpDist;
+                    Vector2 pStraight = center + d * axisDist + p * halfW;
+                    Vector2 pCircle = center + (d * axisDist + p * perpDist).normalized * outerRadius;
+                    Vector2 interiorAnchor = center + d * (outerRadius - 1.2f) + p * (halfW - 0.5f);
+
+                    float a0 = Mathf.Atan2(pStraight.y - filletCenter.y, pStraight.x - filletCenter.x) * Mathf.Rad2Deg;
+                    float a1 = Mathf.Atan2(pCircle.y - filletCenter.y, pCircle.x - filletCenter.x) * Mathf.Rad2Deg;
+                    float delta = Mathf.DeltaAngle(a0, a1);
+                    float startA = a0;
+                    float endA = a0 + delta;
+
+                    CreateConcaveFilletWedge(fillets.transform, $"FilletAsphalt_{idx}", filletCenter, rf, startA, endA, interiorAnchor, roadCol, 1);
+                    CreateCurvedMesh(fillets.transform, $"FilletCurb_{idx}", filletCenter, rf - 0.35f, rf, startA, endA, 14, curbCol, 0);
+                    CreateCurvedMesh(fillets.transform, $"FilletShoulder_{idx}", filletCenter, rf - 1.2f, rf, startA, endA, 14, shoulderCol, -1);
+                    idx++;
+                }
             }
+        }
+
+        private static void CreateConcaveFilletWedge(Transform parent, string name, Vector2 circleCenter, float radius, float startAngleDeg, float endAngleDeg, Vector2 anchor, Color col, int sortingOrder)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            Material mat = GetSpriteLitMaterial();
+            if (mat != null) mr.material = mat;
+            mr.sortingOrder = sortingOrder;
+
+            int steps = 14;
+            Mesh mesh = new Mesh();
+            Vector3[] verts = new Vector3[steps + 2];
+            Vector3[] normals = new Vector3[verts.Length];
+            Vector2[] uvs = new Vector2[verts.Length];
+            Color[] cols = new Color[verts.Length];
+            int[] tris = new int[steps * 3];
+
+            verts[0] = new Vector3(anchor.x, anchor.y, 0f);
+            normals[0] = Vector3.back;
+            uvs[0] = new Vector2(0.5f, 0.5f);
+            cols[0] = col;
+
+            bool ccw = endAngleDeg >= startAngleDeg;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float ang = Mathf.Lerp(startAngleDeg, endAngleDeg, t) * Mathf.Deg2Rad;
+                verts[i + 1] = new Vector3(circleCenter.x + Mathf.Cos(ang) * radius, circleCenter.y + Mathf.Sin(ang) * radius, 0f);
+                normals[i + 1] = Vector3.back;
+                uvs[i + 1] = new Vector2(t, 1f);
+                cols[i + 1] = col;
+                if (i < steps)
+                {
+                    if (ccw)
+                    {
+                        tris[i * 3 + 0] = 0;
+                        tris[i * 3 + 1] = i + 2;
+                        tris[i * 3 + 2] = i + 1;
+                    }
+                    else
+                    {
+                        tris[i * 3 + 0] = 0;
+                        tris[i * 3 + 1] = i + 1;
+                        tris[i * 3 + 2] = i + 2;
+                    }
+                }
+            }
+
+            mesh.vertices = verts;
+            mesh.normals = normals;
+            mesh.uv = uvs;
+            mesh.colors = cols;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
         }
 
         private static void EnsureDrivingControlsHint(Transform canvasTransform)
@@ -3009,30 +2972,15 @@ namespace TrafficTown2D.Level6
             if (indHUD != null) indHUD.gameObject.SetActive(false);
 
             Transform existingBar = canvasTransform.Find("DrivingControlHintBar");
-            if (existingBar != null) UnityEngine.Object.DestroyImmediate(existingBar.gameObject);
+            if (existingBar != null) existingBar.gameObject.SetActive(false);
 
-            GameObject bar = new GameObject("DrivingControlHintBar");
-            bar.transform.SetParent(canvasTransform, false);
-            RectTransform rt = bar.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0f);
-            rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 16f);
-            rt.sizeDelta = new Vector2(560f, 40f);
-
-            Image bg = bar.AddComponent<Image>();
-            bg.color = new Color(0.08f, 0.10f, 0.14f, 0.92f);
-            bg.raycastTarget = false;
-            Sprite pillSpr = StickerAssetFactory.GetPill();
-            if (pillSpr != null)
+            StickerHUDHelper.EnsureKeyCapHints(canvasTransform, new (string, string)[]
             {
-                bg.sprite = pillSpr;
-                bg.type = Image.Type.Sliced;
-            }
-
-            TMP_Text txt = CreateUIText(bar.transform, "HintText", "W / A / S / D : Drive   |   SPACE : Brake   |   H : Hazard Lights", 13.5f, TextAlignmentOptions.Center, new Vector2(540f, 30f), Vector2.zero, new Vector2(0.5f, 0.5f));
-            txt.fontStyle = FontStyles.Bold;
-            txt.color = Color.white;
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("H", "Hazards")
+            });
         }
 
         private static void EnforceRoadLayeringAndColors(Transform roads, Transform env)
@@ -3051,7 +2999,11 @@ namespace TrafficTown2D.Level6
                         sr.sortingOrder = 1;
                         sr.color = darkSlateAsphalt;
                     }
-                    else if (n.Contains("Shoulder") || n.Contains("Curb") || n.Contains("Outer_Curb_Ring") || n.Contains("Outer_Shoulder_Ring"))
+                    else if (n.Contains("Shoulder"))
+                    {
+                        sr.sortingOrder = -1;
+                    }
+                    else if (n.Contains("Curb") || n.Contains("Outer_Curb_Ring"))
                     {
                         sr.sortingOrder = 0;
                     }
@@ -3068,8 +3020,10 @@ namespace TrafficTown2D.Level6
                 foreach (MeshRenderer mr in roads.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     string n = mr.gameObject.name;
-                    if (n.Contains("Asphalt")) mr.sortingOrder = 1;
-                    else if (n.Contains("Shoulder") || n.Contains("Curb")) mr.sortingOrder = 0;
+                    if (n.Contains("Asphalt") || n.Contains("Outer_Road_Circle")) mr.sortingOrder = 1;
+                    else if (n.Contains("Shoulder")) mr.sortingOrder = -1;
+                    else if (n.Contains("Curb")) mr.sortingOrder = 0;
+                    else if (n.Contains("Inner_Curb_Ring") || n.Contains("Inner_Grass_Island")) mr.sortingOrder = 2;
                 }
 
                 // Ensure roundabout direction arrows and fillets
@@ -3082,29 +3036,30 @@ namespace TrafficTown2D.Level6
                     }
                     if (roads.Find("Roundabout_Fillets") == null)
                     {
-                        CreateRoundaboutFillets(roads, new Vector2(-15f, 25f), 11.5f, 7.2f, darkSlateAsphalt, curbCol);
+                        Color shoulderCol = new Color(0.38f, 0.40f, 0.44f, 1f);
+                        CreateRoundaboutFillets(roads, new Vector2(-15f, 25f), 11.5f, 7.2f, darkSlateAsphalt, shoulderCol, curbCol);
                     }
                 }
             }
 
-            // 2. Reposition Hazards inside drivable asphalt lanes
+            // 2. Reposition Hazards inside drivable Indian LHT asphalt lanes
             Transform hazards = env.Find("Hazards");
             if (hazards != null)
             {
                 Transform mud1 = hazards.Find("MudZone_1");
                 if (mud1 != null)
                 {
-                    mud1.position = new Vector3(4.3f, -21.0f, 0f);
+                    mud1.position = new Vector3(4.3f, -21.2f, 0f);
                     BoxCollider2D bc = mud1.GetComponent<BoxCollider2D>();
-                    if (bc != null) bc.size = new Vector2(6.0f, 3.2f);
+                    if (bc != null) bc.size = new Vector2(4.6f, 2.4f);
                 }
 
                 Transform mud2 = hazards.Find("MudZone_2");
                 if (mud2 != null)
                 {
-                    mud2.position = new Vector3(35.0f, 13.5f, 0f);
+                    mud2.position = new Vector3(33.2f, 13.8f, 0f);
                     BoxCollider2D bc = mud2.GetComponent<BoxCollider2D>();
-                    if (bc != null) bc.size = new Vector2(4.8f, 5.5f);
+                    if (bc != null) bc.size = new Vector2(2.4f, 4.4f);
                 }
 
                 Transform tree = hazards.Find("FallenTree_NorthernBlockage");
@@ -3118,7 +3073,13 @@ namespace TrafficTown2D.Level6
                 Transform debris = hazards.Find("Debris_Highway");
                 if (debris != null)
                 {
-                    debris.position = new Vector3(10.0f, 45.0f, 0f);
+                    debris.position = new Vector3(10.0f, 46.8f, 0f);
+                }
+
+                Transform debris2 = hazards.Find("Debris_WestArm");
+                if (debris2 != null)
+                {
+                    debris2.position = new Vector3(-32.0f, 26.8f, 0f);
                 }
             }
 
@@ -3139,7 +3100,7 @@ namespace TrafficTown2D.Level6
                 Transform sStop = signs.Find("Sign_Blockage_Stop");
                 if (sStop != null) sStop.position = new Vector3(38f, 50.8f, 0f);
                 Transform sBranchA = signs.Find("Sign_BranchA_Flood");
-                if (sBranchA != null) sBranchA.position = new Vector3(17.5f, 7.5f, 0f);
+                if (sBranchA != null) sBranchA.position = new Vector3(13.0f, 5.0f, 0f);
                 Transform sBranchB = signs.Find("Sign_BranchB_Detour");
                 if (sBranchB != null) sBranchB.position = new Vector3(40.5f, 15f, 0f);
             }

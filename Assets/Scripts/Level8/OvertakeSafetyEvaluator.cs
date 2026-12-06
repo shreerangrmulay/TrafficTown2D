@@ -23,10 +23,10 @@ namespace TrafficTown2D.Level8
 
     public enum OvertakePhase
     {
-        Following,            // Phase 1: Stay in right lane behind lead vehicle at safe distance
+        Following,            // Phase 1: Stay in left lane behind lead vehicle at safe distance
         CanOvertake,          // Phase 2: Permitted dashed center line, oncoming car clear
-        OvertakingInLeftLane, // Phase 3: Signaled Left [Q], moved to left lane (x < -0.2f), passing vehicle, no shoulder passing
-        ReturningToRightLane  // Phase 4: Signaled Right [E], smoothly merge back into right lane (x > 0.4f) ahead of lead vehicle (+30 pts)
+        OvertakingInLeftLane, // Phase 3: Signaled Right [E], moved to right passing lane (x > 0.2f), passing vehicle, no left shoulder passing
+        ReturningToRightLane  // Phase 4: Signaled Left [Q], smoothly merge back into left lane (x <= 0.2f) ahead of lead vehicle (+30 pts)
     }
 
     /// <summary>
@@ -78,9 +78,9 @@ namespace TrafficTown2D.Level8
         public string StatusReason => statusReason;
         public float DistanceToLead => distanceToLead;
         public float DistanceToOncoming => distanceToOncoming;
-        public bool IsPlayerInPassingLane => playerCar != null && playerCar.transform.position.x < -0.2f;
-        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x >= -0.2f && playerCar.transform.position.x <= 2.8f;
-        public bool IsPlayerOnRightShoulder => playerCar != null && playerCar.transform.position.x > 2.8f;
+        public bool IsPlayerInPassingLane => playerCar != null && playerCar.transform.position.x > 0.2f;
+        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x <= 0.2f && playerCar.transform.position.x >= -2.8f;
+        public bool IsPlayerOnRightShoulder => playerCar != null && playerCar.transform.position.x < -2.8f;
         public bool IsFollowingDistanceSafe => distanceToLead >= minFollowingDistance || !IsPlayerInRightLane;
 
         // Events
@@ -286,11 +286,11 @@ namespace TrafficTown2D.Level8
 
         private void MonitorRightShoulderViolation()
         {
-            // Strictly forbid passing on the right shoulder (x > 2.8f)
+            // Indian LHT: Strictly forbid undertaking on the left shoulder (x < -2.8f)
             if (IsPlayerOnRightShoulder && shoulderViolationCooldown <= 0f)
             {
                 shoulderViolationCooldown = 2.5f;
-                UnsafeActionDetected?.Invoke("ILLEGAL PASS! Never overtake on the right shoulder!");
+                UnsafeActionDetected?.Invoke("ILLEGAL PASS! Never overtake on the left shoulder!");
             }
         }
 
@@ -382,14 +382,14 @@ namespace TrafficTown2D.Level8
                 return;
             }
 
-            // Check indicator usage (Q key)
-            if (indicatorController != null && !indicatorController.LeftSignalActive)
+            // Check indicator usage (E key to pull out right in Indian LHT)
+            if (indicatorController != null && !indicatorController.RightSignalActive)
             {
-                SafeActionCompleted?.Invoke("Overtake initiated. (Tip: Always signal Left with [Q] before pulling out!)");
+                SafeActionCompleted?.Invoke("Overtake initiated. (Tip: Always signal Right with [E] before pulling out!)");
             }
             else
             {
-                SafeActionCompleted?.Invoke("Excellent! Signaled Left with [Q] and moved out into the passing lane.");
+                SafeActionCompleted?.Invoke("Excellent! Signaled Right with [E] and moved out into the passing lane.");
             }
         }
 
@@ -409,19 +409,19 @@ namespace TrafficTown2D.Level8
                 }
                 else
                 {
-                    bool signaledRight = indicatorController != null && indicatorController.RightSignalActive;
+                    bool signaledLeft = indicatorController != null && indicatorController.LeftSignalActive;
                     if (Level8OvertakeManager.Instance != null)
                     {
                         Level8OvertakeManager.Instance.AddScore(30, "Safe Overtake Completed! (+30)");
                     }
 
-                    if (signaledRight)
+                    if (signaledLeft)
                     {
-                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Right with [E], and returned safely. (+30)");
+                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Left with [Q], and returned safely. (+30)");
                     }
                     else
                     {
-                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Right with [E] when returning.) (+30)");
+                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Left with [Q] when returning.) (+30)");
                     }
                 }
             }

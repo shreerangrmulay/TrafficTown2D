@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
@@ -15,7 +18,49 @@ namespace TrafficTown2D.UI
 
         public bool hasDismissed = false;
 
+        public static float LastDismissUnscaledTime { get; private set; } = -10f;
+        public static int LastDismissFrame { get; private set; } = -1;
+
         public bool IsShowing => introPanel != null && introPanel.activeSelf && !hasDismissed;
+
+        public static bool HasActiveShowingIntro()
+        {
+            LevelIntroController intro = UnityEngine.Object.FindAnyObjectByType<LevelIntroController>(FindObjectsInactive.Exclude);
+            return intro != null && intro.IsShowing;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterSceneLoadHeal()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoadedHeal;
+            SceneManager.sceneLoaded += OnSceneLoadedHeal;
+        }
+
+        private static void OnSceneLoadedHeal(Scene scene, LoadSceneMode mode)
+        {
+            HealActiveScene(scene.name);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void OnAfterSceneLoadHeal()
+        {
+            HealActiveScene(SceneManager.GetActiveScene().name);
+        }
+
+        private static void HealActiveScene(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName)) return;
+            if (sceneName == "Quiz" || sceneName == "QuizScene")
+            {
+                Canvas qc = FindSceneCanvas(null);
+                if (qc != null) StickerHUDHelper.ScrubYellowBoxes(qc.transform);
+                return;
+            }
+            if (!sceneName.StartsWith("Level") || sceneName == "LevelSelect") return;
+
+            bool isLevel10 = sceneName == "Level10";
+            HealRuntimeCanvasAndInput(null, ensureIntro: !isLevel10);
+        }
 
         public static LevelIntroController Ensure(Transform canvas)
         {
@@ -39,6 +84,165 @@ namespace TrafficTown2D.UI
             return intro;
         }
 
+        /// <summary>
+        /// Ensures an active InputSystem EventSystem, GraphicRaycaster, non-blocking FeedbackBanner,
+        /// and LevelIntroController on already-baked scenes.
+        /// </summary>
+        public static void HealRuntimeCanvasAndInput(string canvasName, bool ensureIntro = true)
+        {
+            Canvas targetCanvas = FindSceneCanvas(canvasName);
+            GameObject canvasGo = targetCanvas != null ? targetCanvas.gameObject : null;
+            if (canvasGo != null && targetCanvas != null)
+            {
+                if (!canvasGo.activeSelf) canvasGo.SetActive(true);
+                targetCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                if (targetCanvas.sortingOrder < 40) targetCanvas.sortingOrder = 40;
+
+                CanvasGroup canvasCg = canvasGo.GetComponent<CanvasGroup>();
+                if (canvasCg != null)
+                {
+                    canvasCg.alpha = 1f;
+                    canvasCg.interactable = true;
+                    canvasCg.blocksRaycasts = true;
+                }
+
+                GraphicRaycaster gr = GetOrAdd<GraphicRaycaster>(canvasGo);
+                gr.enabled = true;
+                gr.blockingObjects = GraphicRaycaster.BlockingObjects.None;
+
+                DisableToastRaycasts(canvasGo.transform, "FeedbackBanner");
+                DisableToastRaycasts(canvasGo.transform, "FeedbackToast");
+
+                // Migrate LevelIntroController off the Canvas onto its introPanel if mis-attached (e.g. Level 9)
+                LevelIntroController canvasIntro = canvasGo.GetComponent<LevelIntroController>();
+                if (canvasIntro != null)
+                {
+                    GameObject panelTarget = canvasIntro.introPanel;
+                    if (panelTarget == null)
+                    {
+                        Transform found = canvasGo.transform.Find("Level9_IntroPanel") ?? canvasGo.transform.Find("LevelIntroPanel") ?? canvasGo.transform.Find("IntroPanel");
+                        if (found != null) panelTarget = found.gameObject;
+                    }
+                    if (panelTarget != null && panelTarget != canvasGo)
+                    {
+                        LevelIntroController panelIntro = GetOrAdd<LevelIntroController>(panelTarget);
+                        panelIntro.introPanel = panelTarget;
+                        if (panelIntro.gotItButton == null) panelIntro.gotItButton = canvasIntro.gotItButton;
+                        if (panelIntro.titleText == null) panelIntro.titleText = canvasIntro.titleText;
+                        if (panelIntro.messageText == null) panelIntro.messageText = canvasIntro.messageText;
+                        panelIntro.hasDismissed = canvasIntro.hasDismissed;
+                        Object.Destroy(canvasIntro);
+                    }
+                }
+
+                if (ensureIntro)
+                {
+                    Ensure(canvasGo.transform);
+                }
+
+                StickerHUDHelper.ScrubYellowBoxes(canvasGo.transform);
+            }
+
+            EventSystem[] allEs = UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            EventSystem es = null;
+            for (int i = 0; i < allEs.Length; i++)
+            {
+                if (allEs[i] == null) continue;
+                if (es == null)
+                {
+                    es = allEs[i];
+                }
+                else
+                {
+                    Object.Destroy(allEs[i].gameObject);
+                }
+            }
+            if (es == null)
+            {
+                es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+            }
+            if (!es.gameObject.activeInHierarchy) es.gameObject.SetActive(true);
+            es.enabled = true;
+
+            InputSystemUIInputModule inputModule = es.GetComponent<InputSystemUIInputModule>();
+            if (inputModule == null)
+            {
+                inputModule = es.gameObject.AddComponent<InputSystemUIInputModule>();
+            }
+            inputModule.enabled = true;
+            if (inputModule.actionsAsset == null)
+            {
+                inputModule.AssignDefaultActions();
+            }
+            StandaloneInputModule legacy = es.GetComponent<StandaloneInputModule>();
+            if (legacy != null) legacy.enabled = false;
+        }
+
+        private static Canvas FindSceneCanvas(string preferredName)
+        {
+            if (!string.IsNullOrEmpty(preferredName))
+            {
+                GameObject named = GameObject.Find(preferredName);
+                if (named != null)
+                {
+                    Canvas namedCanvas = named.GetComponent<Canvas>();
+                    if (namedCanvas != null && named.GetComponent<MobileTouchControlsManager>() == null)
+                    {
+                        return namedCanvas;
+                    }
+                }
+            }
+
+            Canvas[] canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Canvas fallback = null;
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                Canvas c = canvases[i];
+                if (c == null || c.GetComponent<MobileTouchControlsManager>() != null) continue;
+                if (c.gameObject.scene == SceneManager.GetActiveScene())
+                {
+                    if (c.GetComponentInChildren<LevelIntroController>(true) != null ||
+                        c.transform.Find("LevelIntroPanel") != null ||
+                        c.transform.Find("Level9_IntroPanel") != null ||
+                        c.transform.Find("Level10HowToPlayModal") != null)
+                    {
+                        return c;
+                    }
+                    if (fallback == null) fallback = c;
+                }
+            }
+            return fallback;
+        }
+
+        private static void DisableToastRaycasts(Transform root, string childName)
+        {
+            if (root == null) return;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || all[i].name != childName) continue;
+                Graphic[] graphics = all[i].GetComponentsInChildren<Graphic>(true);
+                for (int g = 0; g < graphics.Length; g++)
+                {
+                    if (graphics[g] != null) graphics[g].raycastTarget = false;
+                }
+                CanvasGroup cg = all[i].GetComponent<CanvasGroup>();
+                if (cg != null)
+                {
+                    cg.blocksRaycasts = false;
+                    cg.interactable = false;
+                }
+            }
+        }
+
+        private static T GetOrAdd<T>(GameObject go) where T : Component
+        {
+            if (go == null) return null;
+            T comp = go.GetComponent<T>();
+            if (comp == null) comp = go.AddComponent<T>();
+            return comp;
+        }
+
         private void Awake()
         {
             EnsureGotItButton();
@@ -47,6 +251,8 @@ namespace TrafficTown2D.UI
         private void Start()
         {
             if (hasDismissed) return;
+
+            EnsureEventSystemAndRaycaster();
 
             if (introPanel == null)
             {
@@ -70,14 +276,52 @@ namespace TrafficTown2D.UI
                 return;
             }
 
-            EnsureGotItButton();
             introPanel.SetActive(true);
+            CanvasGroup cg = GetOrAdd<CanvasGroup>(introPanel);
+            cg.alpha = 1f;
+            cg.interactable = true;
+            cg.blocksRaycasts = true;
             introPanel.transform.SetAsLastSibling();
 
             ResolveReferences();
             SetIntroContent();
             RestyleIntroPanel();
+            EnsureGotItButton();
             PauseForInstructions();
+        }
+
+        private void Update()
+        {
+            if (!IsShowing) return;
+
+            if (introPanel != null && introPanel.transform.parent != null &&
+                introPanel.transform.GetSiblingIndex() != introPanel.transform.parent.childCount - 1)
+            {
+                introPanel.transform.SetAsLastSibling();
+            }
+
+            bool submitPressed = false;
+            Keyboard kb = Keyboard.current;
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            {
+                submitPressed = true;
+            }
+            if (!submitPressed)
+            {
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+                    {
+                        submitPressed = true;
+                    }
+                }
+                catch { }
+            }
+
+            if (submitPressed)
+            {
+                DismissIntro();
+            }
         }
 
         private void ResolveReferences()
@@ -156,10 +400,17 @@ namespace TrafficTown2D.UI
             panel.transform.SetParent(canvas, false);
             StickerHUDHelper.SetFullScreen(panel.GetComponent<RectTransform>());
 
+            CanvasGroup cg = panel.AddComponent<CanvasGroup>();
+            cg.alpha = 1f;
+            cg.interactable = true;
+            cg.blocksRaycasts = true;
+
             Image bg = panel.AddComponent<Image>();
             bg.sprite = null;
-            bg.color = new Color32(0x17, 0x17, 0x17, 153);
+            bg.color = ThemeColors.LightModalBackdrop;
             bg.raycastTarget = true;
+
+            TMP_FontAsset font = StickerHUDHelper.GetFont();
 
             GameObject card = new GameObject("Card", typeof(RectTransform));
             card.transform.SetParent(panel.transform, false);
@@ -167,20 +418,41 @@ namespace TrafficTown2D.UI
             GameObject titleObj = new GameObject("Title", typeof(RectTransform));
             titleObj.transform.SetParent(card.transform, false);
             titleText = titleObj.AddComponent<TextMeshProUGUI>();
+            if (font != null) titleText.font = font;
 
             GameObject bodyObj = new GameObject("Body", typeof(RectTransform));
             bodyObj.transform.SetParent(card.transform, false);
             messageText = bodyObj.AddComponent<TextMeshProUGUI>();
+            if (font != null) messageText.font = font;
 
-            GameObject btnObj = new GameObject("GotItButton", typeof(RectTransform), typeof(Button));
+            GameObject btnObj = new GameObject("GotItButton", typeof(RectTransform), typeof(Image), typeof(Button));
             btnObj.transform.SetParent(card.transform, false);
             gotItButton = btnObj.GetComponent<Button>();
+            gotItButton.targetGraphic = btnObj.GetComponent<Image>();
 
             GameObject btnTextObj = new GameObject("Text", typeof(RectTransform));
             btnTextObj.transform.SetParent(btnObj.transform, false);
-            btnTextObj.AddComponent<TextMeshProUGUI>();
+            TextMeshProUGUI btnTmp = btnTextObj.AddComponent<TextMeshProUGUI>();
+            if (font != null) btnTmp.font = font;
+            btnTmp.raycastTarget = false;
 
             return panel;
+        }
+
+        private void EnsureEventSystemAndRaycaster()
+        {
+            Canvas parentCanvas = GetComponentInParent<Canvas>();
+            if (parentCanvas == null && introPanel != null)
+            {
+                parentCanvas = introPanel.GetComponentInParent<Canvas>();
+            }
+            if (parentCanvas != null)
+            {
+                GraphicRaycaster gr = GetOrAdd<GraphicRaycaster>(parentCanvas.gameObject);
+                gr.enabled = true;
+            }
+
+            HealRuntimeCanvasAndInput(null);
         }
 
         private void EnsureGotItButton()
@@ -192,6 +464,35 @@ namespace TrafficTown2D.UI
 
             if (gotItButton != null)
             {
+                if (!gotItButton.gameObject.activeSelf) gotItButton.gameObject.SetActive(true);
+                gotItButton.enabled = true;
+                gotItButton.interactable = true;
+                gotItButton.transform.localScale = Vector3.one;
+
+                Transform cursor = gotItButton.transform;
+                while (cursor != null)
+                {
+                    CanvasGroup cg = cursor.GetComponent<CanvasGroup>();
+                    if (cg != null)
+                    {
+                        cg.alpha = 1f;
+                        cg.interactable = true;
+                        cg.blocksRaycasts = true;
+                    }
+                    if (cursor.GetComponent<Canvas>() != null) break;
+                    cursor = cursor.parent;
+                }
+
+                Image btnImg = gotItButton.GetComponent<Image>();
+                if (btnImg != null)
+                {
+                    btnImg.raycastTarget = true;
+                    if (gotItButton.targetGraphic == null)
+                    {
+                        gotItButton.targetGraphic = btnImg;
+                    }
+                }
+
                 Navigation nav = gotItButton.navigation;
                 nav.mode = Navigation.Mode.None;
                 gotItButton.navigation = nav;
@@ -202,7 +503,7 @@ namespace TrafficTown2D.UI
                 Graphic[] childGraphics = gotItButton.GetComponentsInChildren<Graphic>(true);
                 for (int i = 0; i < childGraphics.Length; i++)
                 {
-                    if (childGraphics[i].gameObject != gotItButton.gameObject)
+                    if (childGraphics[i] != gotItButton.targetGraphic && childGraphics[i].gameObject != gotItButton.gameObject)
                     {
                         childGraphics[i].raycastTarget = false;
                     }
@@ -247,7 +548,7 @@ namespace TrafficTown2D.UI
                         "<b>CONTROLS:</b> <b>[W/S]</b> Drive • <b>[A/D]</b> Steer • <b>[Space]</b> Handbrake\n" +
                         "• <b>School Zone:</b> Slow down to 20 km/h and stop for children.\n" +
                         "• <b>Traffic Light:</b> Stop on RED; proceed smoothly on GREEN.\n" +
-                        "• <b>Ambulance:</b> Pull over to the right and yield.\n" +
+                        "• <b>Ambulance:</b> Pull over to the left and yield.\n" +
                         "• <b>Distraction:</b> Ignore incoming phone alerts while driving!");
                     break;
                 case 4:
@@ -284,19 +585,19 @@ namespace TrafficTown2D.UI
                     break;
                 case 8:
                     SetTexts("THE OVERTAKE",
-                        "<b>GOAL:</b> Overtake slow vehicles safely on two-lane rural roads.\n" +
+                        "<b>GOAL:</b> Overtake slow vehicles safely on two-lane Indian roads.\n" +
                         "<b>CONTROLS:</b> <b>[W/S]</b> Drive • <b>[A/D]</b> Steer • <b>[Q/E]</b> Turn Signals\n" +
+                        "• <b>Keep Left:</b> Drive in the left lane; oncoming traffic uses the right lane.\n" +
                         "• <b>Dashed lines</b> allow passing; <b>solid lines</b> strictly forbid it.\n" +
-                        "• Signal Left <b>[Q]</b>, check oncoming traffic gap, and accelerate past.\n" +
-                        "• Maintain clearance and signal Right <b>[E]</b> to return safely.");
+                        "• Signal Right <b>[E]</b>, check oncoming traffic gap, overtake on the right, and signal Left <b>[Q]</b> to return.");
                     break;
                 case 9:
                     SetTexts("ROUNDABOUT RULES",
                         "<b>GOAL:</b> Circulate multi-lane roundabouts correctly without crashes.\n" +
                         "<b>CONTROLS:</b> <b>[W/S]</b> Drive • <b>[A/D]</b> Steer • <b>[Q/E]</b> Turn Signals\n" +
-                        "• Slow down below 25 km/h before entering the roundabout.\n" +
+                        "• Keep left approaching the island and slow down below 25 km/h.\n" +
                         "• <b>Give Way</b>: Traffic circulating from the right has priority.\n" +
-                        "• Circulate clockwise and indicate with <b>[E]</b> before taking your exit.");
+                        "• Circulate clockwise and indicate Left <b>[Q]</b> before taking your exit.");
                     break;
                 case 10:
                     SetTexts("FINAL COMMUTE",
@@ -305,6 +606,38 @@ namespace TrafficTown2D.UI
                         "• Obey all traffic lights, speed limits, crosswalks, and signs.\n" +
                         "• Pass all city checkpoints safely on your way to the terminal.\n" +
                         "• Watch out for cross traffic — 3 strikes and the commute is failed!");
+                    break;
+                case 11:
+                    SetTexts("HELMET, PILLION & SPEED CHECKPOINT",
+                        "<b>GOAL:</b> Ride safely by wearing helmets, picking up your pillion passenger, and obeying the 40 km/h checkpoint!\n" +
+                        "<b>CONTROLS:</b> <b>[H]</b> Equip Helmet • <b>[Q/Z]</b> Left • <b>[E/X]</b> Right • <b>[W/S]</b> Ride/Brake\n" +
+                        "• Press <b>[H]</b> to equip your helmet before riding out (Right indicator!).\n" +
+                        "• Stop at the Pillion Bay, board your passenger, then press <b>[H]</b> for their helmet (Sec. 129 MVA).\n" +
+                        "• Stay at or below <b>40 km/h</b> through the Police Checkpoint & signal Left to park.");
+                    break;
+                case 12:
+                    SetTexts("NO LANE-SPLITTING & ZIG-ZAG DISCIPLINE",
+                        "<b>GOAL:</b> Ride smoothly across 3 urban lanes without weaving, tailgating, or crossing solid white lines!\n" +
+                        "<b>CONTROLS:</b> <b>[H]</b> Helmet • <b>[Q/Z]</b> Left • <b>[E/X]</b> Right • <b>[W/S/SPACE]</b> Ride/Brake\n" +
+                        "• Equip Helmet <b>[H]</b> & signal Right before merging from the Start Bay into Lane 1.\n" +
+                        "• Activate matching indicator for <b>0.8s</b> before crossing dashed lines (no zig-zagging!).\n" +
+                        "• Keep a <b>2-second braking gap</b>, overtake the hazard van in Lane 2, and never cross solid lines!");
+                    break;
+                case 13:
+                    SetTexts("ADVANCE STOP-BOX & FREE-LEFT SLIP LANE",
+                        "<b>GOAL:</b> Position inside the Two-Wheeler Stop-Box on Red and navigate the Free-Left Slip Lane safely!\n" +
+                        "<b>CONTROLS:</b> <b>[H]</b> Helmet • <b>[Q/Z]</b> Left • <b>[E/X]</b> Right • <b>[W/S/SPACE]</b> Ride/Brake\n" +
+                        "• Equip Helmet <b>[H]</b> & signal Right to merge, then filter into the green <b>Advance Stop-Box</b> on RED (stay behind zebra!).\n" +
+                        "• On GREEN, proceed to Junction 2, signal <b>LEFT [Q/Z]</b>, and enter the Free-Left Slip Lane.\n" +
+                        "• Come to a full stop for crossing pedestrians, <b>Give Way</b> to cross traffic, then signal Right to park!");
+                    break;
+                case 14:
+                    SetTexts("HEAVY VEHICLE BLIND-SPOT & RIGHT OVERTAKE",
+                        "<b>GOAL:</b> Avoid heavy vehicle \"No-Zones\", sound your horn at the blind curve, and overtake safely on the right!\n" +
+                        "<b>CONTROLS:</b> <b>[H]</b> Helmet • <b>[G/B]</b> Horn • <b>[Q/Z]</b> Left • <b>[E/X]</b> Right • <b>[W/S/SPACE]</b> Ride/Brake\n" +
+                        "• Equip Helmet <b>[H]</b> & signal Right to merge; stay out of red/amber truck & bus <b>No-Zones</b>.\n" +
+                        "• <b>Never overtake on the left</b> along the shoulder!\n" +
+                        "• Hold lane at the solid-line <b>Blind Curve</b>, sound Horn <b>[G/B]</b>, then overtake on the right on the broken straightaway!");
                     break;
                 default:
                     SetTexts("TRAFFIC TOWN",
@@ -325,16 +658,27 @@ namespace TrafficTown2D.UI
         public void DismissIntro()
         {
             hasDismissed = true;
+            LastDismissFrame = Time.frameCount;
+            LastDismissUnscaledTime = Time.unscaledTime;
             if (introPanel != null)
             {
+                CanvasGroup cg = introPanel.GetComponent<CanvasGroup>();
+                if (cg != null)
+                {
+                    cg.alpha = 0f;
+                    cg.interactable = false;
+                    cg.blocksRaycasts = false;
+                }
                 introPanel.SetActive(false);
             }
 
             // Clear EventSystem selection so SPACE key doesn't re-trigger buttons
-            if (UnityEngine.EventSystems.EventSystem.current != null)
+            if (EventSystem.current != null)
             {
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+                EventSystem.current.SetSelectedGameObject(null);
             }
+
+            GameInputHelper.ResetAllVirtualInputs();
 
             // Disable Navigation on all UI buttons in scene
             Button[] allButtons = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -355,6 +699,11 @@ namespace TrafficTown2D.UI
                 GameManager.Instance.SetState(GameState.Playing);
             }
 
+            var playerControllers = UnityEngine.Object.FindObjectsByType<TrafficTown2D.Player.PlayerController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < playerControllers.Length; i++)
+            {
+                playerControllers[i].IsMovementLocked = false;
+            }
             var playerCars = UnityEngine.Object.FindObjectsByType<TrafficTown2D.Level3.Level3PlayerCar>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < playerCars.Length; i++)
             {
@@ -370,8 +719,29 @@ namespace TrafficTown2D.UI
             {
                 l7Cars[i].SetControlEnabled(true);
             }
+            var l10Cars = UnityEngine.Object.FindObjectsByType<TrafficTown2D.Level10.Level10PlayerCar>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < l10Cars.Length; i++)
+            {
+                l10Cars[i].SetControlEnabled(true);
+            }
+            var bikes = UnityEngine.Object.FindObjectsByType<TrafficTown2D.Level11.BikeController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < bikes.Length; i++)
+            {
+                bikes[i].SetControlEnabled(true);
+            }
 
-            gameObject.SetActive(false);
+            if (introPanel != null && gameObject == introPanel)
+            {
+                gameObject.SetActive(false);
+            }
+            else if (GetComponent<Canvas>() == null && transform.childCount == 0)
+            {
+                gameObject.SetActive(false);
+            }
+            else
+            {
+                enabled = false;
+            }
         }
 
         private static void PauseForInstructions()
@@ -379,7 +749,6 @@ namespace TrafficTown2D.UI
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.SetState(GameState.Paused);
-                return;
             }
 
             Time.timeScale = 0f;
@@ -422,7 +791,7 @@ namespace TrafficTown2D.UI
                 if (bg != null)
                 {
                     bg.sprite = null;
-                    bg.color = new Color32(0x17, 0x17, 0x17, 153); // 60% dark ink backdrop
+                    bg.color = ThemeColors.LightModalBackdrop;
                     bg.raycastTarget = true;
                 }
             }
@@ -447,7 +816,7 @@ namespace TrafficTown2D.UI
                 }
             }
 
-            // Top Lilac Pill Badge: "HOW TO PLAY"
+            // Top Badge Pill: "HOW TO PLAY" (Elevated Slate with Warm Gold border & text)
             Transform badgeT = cardT.Find("BadgePill");
             if (badgeT == null)
             {
@@ -462,11 +831,12 @@ namespace TrafficTown2D.UI
             br.anchoredPosition = new Vector2(0f, -16f);
             br.sizeDelta = new Vector2(140f, 26f);
 
-            Image bImg = badgeT.GetComponent<Image>() ?? badgeT.gameObject.AddComponent<Image>();
+            Image bImg = GetOrAdd<Image>(badgeT.gameObject);
             bImg.sprite = StickerAssetFactory.GetPill();
-            bImg.color = ThemeColors.Lilac;
+            bImg.color = ThemeColors.LightLavender;
             bImg.type = Image.Type.Sliced;
             bImg.raycastTarget = false;
+            StickerAssetFactory.ApplyPillOutline(badgeT.gameObject, ThemeColors.LightLavenderBorder);
 
             TMP_Text bTxt = badgeT.GetComponentInChildren<TMP_Text>();
             if (bTxt == null)
@@ -478,7 +848,7 @@ namespace TrafficTown2D.UI
             bTxt.text = "HOW TO PLAY";
             bTxt.fontSize = 12.5f;
             bTxt.fontStyle = FontStyles.Bold;
-            bTxt.color = ThemeColors.Ink;
+            bTxt.color = ThemeColors.LightTextViolet;
             bTxt.alignment = TextAlignmentOptions.Center;
             bTxt.raycastTarget = false;
             StickerHUDHelper.SetFullScreen(bTxt.rectTransform);
@@ -491,7 +861,7 @@ namespace TrafficTown2D.UI
             if (titleText != null)
             {
                 titleText.transform.SetParent(cardT, false);
-                titleText.color = ThemeColors.Ink;
+                titleText.color = ThemeColors.LightTextInk;
                 titleText.fontStyle = FontStyles.Bold;
                 titleText.fontSize = 21f;
                 titleText.alignment = TextAlignmentOptions.Center;
@@ -504,7 +874,7 @@ namespace TrafficTown2D.UI
                 tr.sizeDelta = new Vector2(440f, 28f);
             }
 
-            // White Instruction Container Card
+            // Pastel Sky Mist Instruction Container Card with crisp 2px Sky Blue border
             Transform boxT = cardT.Find("ContentBox");
             if (boxT == null)
             {
@@ -521,13 +891,14 @@ namespace TrafficTown2D.UI
             float boxWidth = 436f;
             boxRt.anchoredPosition = new Vector2(0f, boxTopY);
 
-            Image boxImg = boxT.GetComponent<Image>() ?? boxT.gameObject.AddComponent<Image>();
+            Image boxImg = GetOrAdd<Image>(boxT.gameObject);
             boxImg.sprite = StickerAssetFactory.GetCard();
-            boxImg.color = ThemeColors.White;
+            boxImg.color = ThemeColors.LightSkyMist;
             boxImg.type = Image.Type.Sliced;
             boxImg.raycastTarget = false;
+            StickerAssetFactory.ApplyCardOutline(boxT.gameObject, ThemeColors.SkyBlue);
 
-            // Message Text inside the White Container
+            // Message Text inside ContentBox
             if (messageText == null)
             {
                 messageText = cardT.Find("Message")?.GetComponent<TMP_Text>() ?? 
@@ -536,7 +907,7 @@ namespace TrafficTown2D.UI
             if (messageText != null)
             {
                 messageText.transform.SetParent(boxT, false);
-                messageText.color = ThemeColors.Ink;
+                messageText.color = ThemeColors.LightTextInk;
                 messageText.fontStyle = FontStyles.Normal;
                 messageText.enableWordWrapping = true;
                 messageText.enableAutoSizing = false;
@@ -574,7 +945,7 @@ namespace TrafficTown2D.UI
             float cardHeight = Mathf.Abs(boxTopY) + boxHeight + gapBoxToBtn + btnHeight + bottomMargin;
             float cardWidth = 480f;
 
-            // Style outer Card
+            // Style outer Card: Deep Slate Navy (~0.94 alpha) with 2px Warm Gold outline
             RectTransform cr = cardT.GetComponent<RectTransform>();
             cr.anchorMin = new Vector2(0.5f, 0.5f);
             cr.anchorMax = new Vector2(0.5f, 0.5f);
@@ -582,17 +953,18 @@ namespace TrafficTown2D.UI
             cr.anchoredPosition = Vector2.zero;
             cr.sizeDelta = new Vector2(cardWidth, cardHeight);
 
-            Image cardImg = cardT.GetComponent<Image>() ?? cardT.gameObject.AddComponent<Image>();
+            Image cardImg = GetOrAdd<Image>(cardT.gameObject);
             cardImg.sprite = StickerAssetFactory.GetCard();
-            cardImg.color = ThemeColors.SunYellow;
+            cardImg.color = ThemeColors.LightCardCream;
             cardImg.type = Image.Type.Sliced;
             cardImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCardOutline(cardT.gameObject, ThemeColors.MenuRoseOutline);
 
-            Shadow cShadow = cardT.GetComponent<Shadow>() ?? cardT.gameObject.AddComponent<Shadow>();
-            cShadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
-            cShadow.effectDistance = new Vector2(0f, -8f);
+            Shadow cShadow = GetOrAdd<Shadow>(cardT.gameObject);
+            cShadow.effectColor = ThemeColors.LightCardShadow;
+            cShadow.effectDistance = new Vector2(0f, -6f);
 
-            // Style GOT IT! Button
+            // Style GOT IT! Button (Pastel Lavender with crisp violet border & bold text)
             if (gotItButton == null)
             {
                 gotItButton = cardT.GetComponentInChildren<Button>(true);
@@ -609,15 +981,31 @@ namespace TrafficTown2D.UI
                 gr.sizeDelta = new Vector2(btnWidth, btnHeight);
                 gr.anchoredPosition = new Vector2(0f, bottomMargin + (btnHeight * 0.5f));
 
-                Image gImg = gotItButton.GetComponent<Image>() ?? gotItButton.gameObject.AddComponent<Image>();
+                Image gImg = GetOrAdd<Image>(gotItButton.gameObject);
                 gImg.sprite = StickerAssetFactory.GetButtonPrimary();
-                gImg.color = ThemeColors.Purple;
+                gImg.color = ThemeColors.LightPrimaryLavender;
                 gImg.type = Image.Type.Sliced;
                 gImg.raycastTarget = true;
+                StickerAssetFactory.ApplyButtonOutline(gotItButton.gameObject, ThemeColors.LightLavenderBorder, isPrimary: true);
+                gotItButton.targetGraphic = gImg;
+                gotItButton.interactable = true;
+                gotItButton.transition = Selectable.Transition.ColorTint;
+                ColorBlock cb = gotItButton.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f);
+                cb.pressedColor = new Color(0.90f, 0.90f, 0.94f, 1f);
+                cb.selectedColor = Color.white;
+                gotItButton.colors = cb;
 
-                Shadow gShadow = gotItButton.GetComponent<Shadow>() ?? gotItButton.gameObject.AddComponent<Shadow>();
-                gShadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
-                gShadow.effectDistance = new Vector2(0f, -5f);
+                AnimatedUIButton animBtn = gotItButton.GetComponent<AnimatedUIButton>();
+                if (animBtn != null)
+                {
+                    animBtn.Configure(ThemeColors.LightPrimaryLavender, ThemeColors.LightPrimaryLavenderHover, ThemeColors.LightPrimaryLavenderPressed, 1.04f, 0.96f, gImg);
+                }
+
+                Shadow gShadow = GetOrAdd<Shadow>(gotItButton.gameObject);
+                gShadow.effectColor = ThemeColors.LightCardShadow;
+                gShadow.effectDistance = new Vector2(0f, -4f);
 
                 TMP_Text gTmp = gotItButton.GetComponentInChildren<TMP_Text>();
                 if (gTmp == null)
@@ -626,8 +1014,10 @@ namespace TrafficTown2D.UI
                     txtObj.transform.SetParent(gotItButton.transform, false);
                     gTmp = txtObj.AddComponent<TextMeshProUGUI>();
                 }
-                gTmp.text = "GOT IT!";
-                gTmp.color = Color.white;
+                TMP_FontAsset font = StickerHUDHelper.GetFont();
+                if (font != null) gTmp.font = font;
+                if (string.IsNullOrWhiteSpace(gTmp.text)) gTmp.text = "GOT IT!";
+                gTmp.color = ThemeColors.LightTextViolet;
                 gTmp.fontSize = 20f;
                 gTmp.fontStyle = FontStyles.Bold;
                 gTmp.alignment = TextAlignmentOptions.Center;

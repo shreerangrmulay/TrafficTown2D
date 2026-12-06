@@ -27,6 +27,14 @@ namespace TrafficTown2D.Traffic
         {
             ReportMissingReferences();
             activeVehicles.AddRange(GetComponentsInChildren<VehicleController>(true));
+            float configuredStoppingPoint = carStopPoint != null ? carStopPoint.position.x : stoppingPoint;
+            for (int i = 0; i < activeVehicles.Count; i++)
+            {
+                if (activeVehicles[i] != null)
+                {
+                    activeVehicles[i].SyncInitialLaneSetup(configuredStoppingPoint, travelDirection);
+                }
+            }
             StartCoroutine(SpawnLoop());
         }
 
@@ -71,11 +79,10 @@ namespace TrafficTown2D.Traffic
 
             VehicleController vehicle = Instantiate(selectedPrefab, spawnPoint.position, Quaternion.identity, transform);
 
-            if (travelDirection > 0f)
-            {
-                Vector3 currentScale = vehicle.transform.localScale;
-                vehicle.transform.localScale = new Vector3(-Mathf.Abs(currentScale.x), currentScale.y, currentScale.z);
-            }
+            // Vehicle prefabs face +X by default, so flip X scale only when driving West (-X).
+            Vector3 currentScale = vehicle.transform.localScale;
+            float absX = Mathf.Abs(currentScale.x);
+            vehicle.transform.localScale = new Vector3(travelDirection < 0f ? -absX : absX, currentScale.y, currentScale.z);
 
             float chosenSpeed = Random.Range(minVehicleSpeed, maxVehicleSpeed);
             if (Mathf.Approximately(minVehicleSpeed, maxVehicleSpeed)) chosenSpeed = vehicleSpeed;

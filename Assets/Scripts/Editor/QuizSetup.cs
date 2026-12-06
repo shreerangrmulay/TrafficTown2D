@@ -56,35 +56,36 @@ namespace TrafficTown2D.Editor
             Canvas canvas = FindOrCreateCanvas();
             ClearChildren(canvas.transform);
 
-            Sprite roundedPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RoundedPanelSpritePath);
+            Sprite roundedPanelSprite = StickerAssetFactory.GetCard() ?? AssetDatabase.LoadAssetAtPath<Sprite>(RoundedPanelSpritePath);
 
             // 1. Background
-            GameObject bg = CreateUIPanel(canvas.transform, "Background", ThemeColors.SunYellow);
+            GameObject bg = CreateUIPanel(canvas.transform, "Background", ThemeColors.MenuBlushCream);
             SetFullScreen(bg.GetComponent<RectTransform>());
 
             // 2. Header Panel
-            GameObject headerPanel = CreateUIPanel(canvas.transform, "Header", ThemeColors.White, roundedPanelSprite);
+            GameObject headerPanel = CreateUIPanel(canvas.transform, "Header", ThemeColors.LightSkyMist, roundedPanelSprite);
             SetRect(headerPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(880f, 54f));
+            StickerAssetFactory.ApplyCardOutline(headerPanel, ThemeColors.SkyBlue);
             AddShadow(headerPanel);
 
             TMP_Text titleText = CreateUIText(headerPanel.transform, "QuizTitle", "ROAD SAFETY QUIZ", 18, TextAlignmentOptions.MidlineLeft, new Vector2(260f, 36f), new Vector2(24f, 0f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
-            titleText.color = ThemeColors.Ink;
+            titleText.color = ThemeColors.LightTextInk;
             titleText.fontStyle = FontStyles.Bold;
 
             TMP_Text counterText = CreateUIText(headerPanel.transform, "QuestionCounter", "QUESTION 1 / 10", 18, TextAlignmentOptions.Center, new Vector2(260f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            counterText.color = new Color(1f, 0.82f, 0.28f, 1f);
+            counterText.color = ThemeColors.LightTextViolet;
             counterText.fontStyle = FontStyles.Bold;
 
             TMP_Text scoreText = CreateUIText(headerPanel.transform, "ScoreText", "SCORE: 0", 18, TextAlignmentOptions.MidlineRight, new Vector2(200f, 36f), new Vector2(-24f, 0f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f));
-            scoreText.color = ThemeColors.Ink;
+            scoreText.color = ThemeColors.LightTextInk;
             scoreText.fontStyle = FontStyles.Bold;
 
             // 3. Progress Bar
-            GameObject progressBg = CreateUIPanel(canvas.transform, "ProgressBarBg", ThemeColors.White, roundedPanelSprite);
+            GameObject progressBg = CreateUIPanel(canvas.transform, "ProgressBarBg", ThemeColors.LightCardCream, StickerAssetFactory.GetProgressTrack() ?? roundedPanelSprite);
             SetRect(progressBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(880f, 10f));
             GetOrAdd<RectMask2D>(progressBg);
 
-            GameObject progressFillObj = CreateUIPanel(progressBg.transform, "Fill", ThemeColors.GoGreen, null);
+            GameObject progressFillObj = CreateUIPanel(progressBg.transform, "Fill", ThemeColors.MenuCandyPink, null);
             Image progressFillImage = progressFillObj.GetComponent<Image>();
             progressFillImage.sprite = null;
             progressFillImage.type = Image.Type.Filled;
@@ -93,21 +94,27 @@ namespace TrafficTown2D.Editor
             SetFullScreen(progressFillObj.GetComponent<RectTransform>());
 
             // 4. Question Panel
-            GameObject questionCard = CreateUIPanel(canvas.transform, "QuestionPanel", ThemeColors.White, roundedPanelSprite);
-            SetRect(questionCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(880f, 180f));
+            GameObject questionCard = CreateUIPanel(canvas.transform, "QuestionPanel", ThemeColors.LightCardCream, roundedPanelSprite);
+            SetRect(questionCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(880f, 152f));
+            StickerAssetFactory.ApplyCardOutline(questionCard, ThemeColors.MenuRoseOutline);
             AddShadow(questionCard);
 
             // Category tag badge
-            GameObject categoryBadge = CreateUIPanel(questionCard.transform, "CategoryBadge", ThemeColors.Lilac, roundedPanelSprite);
-            SetRect(categoryBadge.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -14f), new Vector2(220f, 26f));
+            GameObject categoryBadge = CreateUIPanel(questionCard.transform, "CategoryBadge", ThemeColors.LightLavender, StickerAssetFactory.GetPill() ?? roundedPanelSprite);
+            SetRect(categoryBadge.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -14f), new Vector2(310f, 26f));
+            StickerAssetFactory.ApplyPillOutline(categoryBadge, ThemeColors.LightLavenderBorder);
 
-            TMP_Text categoryText = CreateUIText(categoryBadge.transform, "Category", "TRAFFIC SIGNALS", 12, TextAlignmentOptions.Center, new Vector2(210f, 22f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            categoryText.color = ThemeColors.Ink;
+            TMP_Text categoryText = CreateUIText(categoryBadge.transform, "Category", "TRAFFIC SIGNALS", 12, TextAlignmentOptions.Center, new Vector2(292f, 22f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            categoryText.color = ThemeColors.LightTextViolet;
             categoryText.fontStyle = FontStyles.Bold;
+            categoryText.enableAutoSizing = true;
+            categoryText.fontSizeMin = 9f;
+            categoryText.fontSizeMax = 12f;
 
             // Sign container — top-right corner of question card
-            GameObject signContainer = CreateUIPanel(questionCard.transform, "SignContainer", ThemeColors.White, roundedPanelSprite);
+            GameObject signContainer = CreateUIPanel(questionCard.transform, "SignContainer", ThemeColors.LightSkyMist, roundedPanelSprite);
             SetRect(signContainer.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -14f), new Vector2(120f, 120f));
+            StickerAssetFactory.ApplyCardOutline(signContainer, ThemeColors.SkyBlue);
 
             GameObject signImgObj = FindOrCreateChild(signContainer.transform, "SignImage");
             Image signImage = GetOrAdd<Image>(signImgObj);
@@ -116,27 +123,28 @@ namespace TrafficTown2D.Editor
             SetRect(signImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(82f, 82f));
 
             TMP_Text signLabel = CreateUIText(signContainer.transform, "SignLabel", "", 10, TextAlignmentOptions.Center, new Vector2(110f, 18f), new Vector2(0f, 6f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            signLabel.color = ThemeColors.Ink;
+            signLabel.color = ThemeColors.MenuBerryText;
             signLabel.fontStyle = FontStyles.Bold;
 
             // Question text
             TMP_Text questionText = CreateUIText(questionCard.transform, "QuestionText", "What should you do when approaching a red traffic signal?", 20, TextAlignmentOptions.TopLeft, new Vector2(700f, 120f), new Vector2(24f, -48f), new Vector2(0f, 1f), new Vector2(0f, 1f));
-            questionText.color = ThemeColors.Ink;
+            questionText.color = ThemeColors.MenuBerryText;
             questionText.fontStyle = FontStyles.Bold;
 
             // 5. Answer Panel (4 Option Buttons stacked vertically)
             GameObject answerPanel = FindOrCreateChild(canvas.transform, "AnswerPanel");
-            SetRect(answerPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -286f), new Vector2(880f, 240f));
+            SetRect(answerPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(880f, 224f));
 
             QuizAnswerButton[] answerButtons = new QuizAnswerButton[4];
-            float buttonHeight = 52f;
+            float buttonHeight = 48f;
             float buttonSpacing = 8f;
 
             for (int i = 0; i < 4; i++)
             {
                 float yPos = -i * (buttonHeight + buttonSpacing);
-                GameObject btnObj = CreateUIPanel(answerPanel.transform, "AnswerButton" + (i + 1), ThemeColors.White, roundedPanelSprite);
+                GameObject btnObj = CreateUIPanel(answerPanel.transform, "AnswerButton" + (i + 1), ThemeColors.MenuSnowWhite, roundedPanelSprite);
                 SetRect(btnObj.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, yPos), new Vector2(880f, buttonHeight));
+                StickerAssetFactory.ApplyCardOutline(btnObj, ThemeColors.MenuRoseOutline);
 
                 Image btnImg = btnObj.GetComponent<Image>();
                 btnImg.raycastTarget = true;
@@ -147,16 +155,16 @@ namespace TrafficTown2D.Editor
                 AddShadow(btnObj);
 
                 // Letter Badge pill on left
-                GameObject letterBadge = CreateUIPanel(btnObj.transform, "LetterBadge", ThemeColors.Purple, roundedPanelSprite);
+                GameObject letterBadge = CreateUIPanel(btnObj.transform, "LetterBadge", ThemeColors.MenuBabyPink, StickerAssetFactory.GetCircle() ?? roundedPanelSprite);
                 SetRect(letterBadge.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(36f, 36f));
 
                 TMP_Text letterText = CreateUIText(letterBadge.transform, "LetterPrefix", ((char)('A' + i)).ToString(), 18, TextAlignmentOptions.Center, new Vector2(36f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-                letterText.color = Color.white;
+                letterText.color = ThemeColors.MenuBerryText;
                 letterText.fontStyle = FontStyles.Bold;
 
                 // Option text inside the button
                 TMP_Text optText = CreateUIText(btnObj.transform, "OptionText", "Option " + (i + 1), 16, TextAlignmentOptions.MidlineLeft, new Vector2(810f, 44f), new Vector2(58f, 0f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
-                optText.color = ThemeColors.Ink;
+                optText.color = ThemeColors.MenuBerryText;
 
                 QuizAnswerButton answerBtnComponent = GetOrAdd<QuizAnswerButton>(btnObj);
                 SetReference(answerBtnComponent, "buttonImage", btnImg);
@@ -166,19 +174,23 @@ namespace TrafficTown2D.Editor
                 answerButtons[i] = answerBtnComponent;
             }
 
-            // 6. Feedback & Explanation Panel
-            GameObject feedbackPanel = CreateUIPanel(canvas.transform, "FeedbackPanel", ThemeColors.White, roundedPanelSprite);
-            SetRect(feedbackPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-150f, 26f), new Vector2(600f, 76f));
+            // 6. Feedback & Explanation Panel (hidden until answer selected)
+            GameObject feedbackPanel = CreateUIPanel(canvas.transform, "FeedbackPanel", ThemeColors.MenuSnowWhite, roundedPanelSprite);
+            SetRect(feedbackPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-150f, 60f), new Vector2(600f, 68f));
+            StickerAssetFactory.ApplyCardOutline(feedbackPanel, ThemeColors.MenuRoseOutline);
             AddShadow(feedbackPanel);
 
-            TMP_Text feedbackIcon = CreateUIText(feedbackPanel.transform, "FeedbackIcon", "✓ Correct!", 16, TextAlignmentOptions.MidlineLeft, new Vector2(576f, 24f), new Vector2(18f, -10f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+            TMP_Text feedbackIcon = CreateUIText(feedbackPanel.transform, "FeedbackIcon", "OK Correct!", 16, TextAlignmentOptions.MidlineLeft, new Vector2(576f, 24f), new Vector2(18f, -10f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+            feedbackIcon.color = ThemeColors.MenuBerryText;
 
             TMP_Text explanationText = CreateUIText(feedbackPanel.transform, "ExplanationText", "Explanation text goes here.", 13, TextAlignmentOptions.TopLeft, new Vector2(576f, 36f), new Vector2(18f, -36f), new Vector2(0f, 1f), new Vector2(0f, 1f));
-            explanationText.color = ThemeColors.Ink;
+            explanationText.color = ThemeColors.MenuBerryText;
+            feedbackPanel.SetActive(false);
 
             // 7. Next Question Button
-            GameObject nextBtnObj = CreateUIPanel(canvas.transform, "NextButton", ThemeColors.Purple, roundedPanelSprite);
-            SetRect(nextBtnObj.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(310f, 26f), new Vector2(280f, 76f));
+            GameObject nextBtnObj = CreateUIPanel(canvas.transform, "NextButton", ThemeColors.LightPrimaryLavender, StickerAssetFactory.GetButtonPrimary() ?? roundedPanelSprite);
+            SetRect(nextBtnObj.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(310f, 60f), new Vector2(280f, 68f));
+            StickerAssetFactory.ApplyButtonOutline(nextBtnObj, ThemeColors.LightLavenderBorder, true);
             
             Image nextBtnImg = nextBtnObj.GetComponent<Image>();
             nextBtnImg.raycastTarget = true;
@@ -189,68 +201,68 @@ namespace TrafficTown2D.Editor
             AddShadow(nextBtnObj);
 
             TMP_Text nextBtnLabel = CreateUIText(nextBtnObj.transform, "Label", "NEXT QUESTION", 20, TextAlignmentOptions.Center, new Vector2(260f, 44f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            nextBtnLabel.color = Color.white;
+            nextBtnLabel.color = ThemeColors.LightTextViolet;
             nextBtnLabel.fontStyle = FontStyles.Bold;
 
             // 8. Completion Panel Modal Overlay
-            GameObject completionOverlay = CreateUIPanel(canvas.transform, "CompletionPanel", new Color(0.09f, 0.09f, 0.09f, 0.65f));
+            Color32 quizBackdrop = new Color32(0x3B, 0x10, 0x26, 0xBF);
+            GameObject completionOverlay = CreateUIPanel(canvas.transform, "CompletionPanel", quizBackdrop);
             SetFullScreen(completionOverlay.GetComponent<RectTransform>());
 
-            GameObject completionCard = CreateUIPanel(completionOverlay.transform, "CompletionCard", ThemeColors.SunYellow, roundedPanelSprite);
+            GameObject completionCard = CreateUIPanel(completionOverlay.transform, "CompletionCard", ThemeColors.MenuSnowWhite, roundedPanelSprite);
             SetRect(completionCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 510f));
+            StickerAssetFactory.ApplyCardOutline(completionCard, ThemeColors.MenuRoseOutline);
             AddShadow(completionCard);
 
-            TMP_Text completeHeader = CreateUIText(completionCard.transform, "Header", "🎉 QUIZ COMPLETE!", 28, TextAlignmentOptions.Center, new Vector2(480f, 40f), new Vector2(0f, 195f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            completeHeader.color = new Color(0.10f, 0.15f, 0.22f, 1f);
+            TMP_Text completeHeader = CreateUIText(completionCard.transform, "Header", "QUIZ COMPLETE!", 28, TextAlignmentOptions.Center, new Vector2(480f, 40f), new Vector2(0f, 195f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            completeHeader.color = ThemeColors.MenuBerryText;
             completeHeader.fontStyle = FontStyles.Bold;
 
             TMP_Text finalScoreLabel = CreateUIText(completionCard.transform, "ScoreTitle", "YOUR FINAL SCORE", 13, TextAlignmentOptions.Center, new Vector2(260f, 20f), new Vector2(0f, 150f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            finalScoreLabel.color = new Color(0.45f, 0.50f, 0.58f, 1f);
+            finalScoreLabel.color = new Color32(0x7D, 0x4A, 0x62, 0xFF);
 
             TMP_Text finalScoreText = CreateUIText(completionCard.transform, "FinalScore", "80 / 100", 42, TextAlignmentOptions.Center, new Vector2(300f, 50f), new Vector2(0f, 105f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            finalScoreText.color = new Color(0.10f, 0.15f, 0.22f, 1f);
+            finalScoreText.color = ThemeColors.MenuBubblegumPink;
             finalScoreText.fontStyle = FontStyles.Bold;
 
             GameObject statsRow = CreateUIPanel(completionCard.transform, "StatisticsRow", Color.clear);
             SetRect(statsRow.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(430f, 75f));
 
-            TMP_Text correctCountText = CreateStatCard(statsRow.transform, "CorrectCard", "CORRECT ANSWERS", "8", new Vector2(-110f, 0f), new Color(0.18f, 0.67f, 0.32f, 1f), roundedPanelSprite);
-            TMP_Text wrongCountText = CreateStatCard(statsRow.transform, "WrongCard", "WRONG ANSWERS", "2", new Vector2(110f, 0f), new Color(0.92f, 0.45f, 0.18f, 1f), roundedPanelSprite);
+            TMP_Text correctCountText = CreateStatCard(statsRow.transform, "CorrectCard", "CORRECT ANSWERS", "8", new Vector2(-110f, 0f), new Color32(0x04, 0x78, 0x57, 0xFF), ThemeColors.Emerald, roundedPanelSprite);
+            TMP_Text wrongCountText = CreateStatCard(statsRow.transform, "WrongCard", "WRONG ANSWERS", "2", new Vector2(110f, 0f), new Color32(0xB9, 0x1C, 0x1C, 0xFF), ThemeColors.Crimson, roundedPanelSprite);
 
             TMP_Text perfMsgText = CreateUIText(completionCard.transform, "PerformanceMessage", "Great job! Keep practicing your traffic rules.", 15, TextAlignmentOptions.Center, new Vector2(460f, 45f), new Vector2(0f, -45f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            perfMsgText.color = new Color(0.20f, 0.55f, 0.35f, 1f);
+            perfMsgText.color = ThemeColors.MenuBerryText;
             perfMsgText.fontStyle = FontStyles.Bold;
 
             // Prominent "Review Answers / Question List" button
-            Button reviewBtn = GetOrAddChildButton(completionCard.transform, "ReviewButton", "📋 REVIEW ALL ANSWERS", new Vector2(0f, -125f), roundedPanelSprite);
+            Button reviewBtn = GetOrAddChildButton(completionCard.transform, "ReviewButton", "REVIEW ALL ANSWERS", new Vector2(0f, -125f), roundedPanelSprite, ThemeColors.MenuBubblegumPink, ThemeColors.MenuSnowWhite, ThemeColors.MenuSnowWhite, true);
             RectTransform reviewR = reviewBtn.GetComponent<RectTransform>();
             reviewR.sizeDelta = new Vector2(340f, 46f);
-            reviewBtn.GetComponent<Image>().color = new Color(0.14f, 0.52f, 0.70f, 1f);
 
-            Button retryBtn = GetOrAddChildButton(completionCard.transform, "RetryButton", "RETRY QUIZ", new Vector2(-115f, -190f), roundedPanelSprite);
+            Button retryBtn = GetOrAddChildButton(completionCard.transform, "RetryButton", "RETRY QUIZ", new Vector2(-115f, -190f), roundedPanelSprite, ThemeColors.MenuBlushCream, ThemeColors.MenuRoseOutline, ThemeColors.MenuBerryText, false);
             RectTransform retryR = retryBtn.GetComponent<RectTransform>();
             retryR.sizeDelta = new Vector2(200f, 46f);
-            retryBtn.GetComponent<Image>().color = new Color(0.92f, 0.50f, 0.15f, 1f);
 
-            Button menuBtn = GetOrAddChildButton(completionCard.transform, "MainMenuButton", "MAIN MENU", new Vector2(115f, -190f), roundedPanelSprite);
+            Button menuBtn = GetOrAddChildButton(completionCard.transform, "MainMenuButton", "MAIN MENU", new Vector2(115f, -190f), roundedPanelSprite, ThemeColors.MenuSnowWhite, ThemeColors.MenuRoseOutline, ThemeColors.MenuBerryText, false);
             RectTransform menuR = menuBtn.GetComponent<RectTransform>();
             menuR.sizeDelta = new Vector2(200f, 46f);
-            menuBtn.GetComponent<Image>().color = new Color(0.12f, 0.45f, 0.72f, 1f);
 
             // 9. Review Panel Modal Overlay
-            GameObject reviewOverlay = CreateUIPanel(canvas.transform, "ReviewPanel", new Color(0.09f, 0.09f, 0.09f, 0.65f));
+            GameObject reviewOverlay = CreateUIPanel(canvas.transform, "ReviewPanel", quizBackdrop);
             SetFullScreen(reviewOverlay.GetComponent<RectTransform>());
 
-            GameObject reviewCard = CreateUIPanel(reviewOverlay.transform, "ReviewCard", ThemeColors.SunYellow, roundedPanelSprite);
+            GameObject reviewCard = CreateUIPanel(reviewOverlay.transform, "ReviewCard", ThemeColors.MenuBabyPink, roundedPanelSprite);
             SetRect(reviewCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940f, 640f));
+            StickerAssetFactory.ApplyCardOutline(reviewCard, ThemeColors.MenuRoseOutline);
             AddShadow(reviewCard);
 
-            TMP_Text reviewTitle = CreateUIText(reviewCard.transform, "Title", "📋 QUESTION LIST & REVIEW", 22, TextAlignmentOptions.Center, new Vector2(500f, 32f), new Vector2(0f, 285f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            reviewTitle.color = Color.white;
+            TMP_Text reviewTitle = CreateUIText(reviewCard.transform, "Title", "QUESTION LIST & REVIEW", 22, TextAlignmentOptions.Center, new Vector2(500f, 32f), new Vector2(0f, 285f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            reviewTitle.color = ThemeColors.MenuBerryText;
             reviewTitle.fontStyle = FontStyles.Bold;
 
             TMP_Text reviewScoreSummary = CreateUIText(reviewCard.transform, "ScoreSummary", "Score: 0 / 100", 15, TextAlignmentOptions.Center, new Vector2(500f, 24f), new Vector2(0f, 255f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            reviewScoreSummary.color = new Color(1f, 0.85f, 0.30f, 1f);
+            reviewScoreSummary.color = ThemeColors.MenuBerryText;
 
             // Scroll View for question cards
             GameObject scrollView = FindOrCreateChild(reviewCard.transform, "ScrollView");
@@ -289,13 +301,11 @@ namespace TrafficTown2D.Editor
             scrollRect.content = contentRT;
 
             // Bottom action buttons in review
-            Button closeReviewBtn = GetOrAddChildButton(reviewCard.transform, "CloseReviewButton", "← BACK TO RESULTS", new Vector2(-130f, -285f), roundedPanelSprite);
+            Button closeReviewBtn = GetOrAddChildButton(reviewCard.transform, "CloseReviewButton", "← BACK TO RESULTS", new Vector2(-130f, -285f), roundedPanelSprite, ThemeColors.MenuBubblegumPink, ThemeColors.MenuSnowWhite, ThemeColors.MenuSnowWhite, true);
             closeReviewBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 44f);
-            closeReviewBtn.GetComponent<Image>().color = new Color(0.18f, 0.45f, 0.65f, 1f);
 
-            Button revMenuBtn = GetOrAddChildButton(reviewCard.transform, "ReviewMenuButton", "MAIN MENU", new Vector2(130f, -285f), roundedPanelSprite);
+            Button revMenuBtn = GetOrAddChildButton(reviewCard.transform, "ReviewMenuButton", "MAIN MENU", new Vector2(130f, -285f), roundedPanelSprite, ThemeColors.MenuSnowWhite, ThemeColors.MenuRoseOutline, ThemeColors.MenuBerryText, false);
             revMenuBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 44f);
-            revMenuBtn.GetComponent<Image>().color = new Color(0.12f, 0.55f, 0.84f, 1f);
 
             reviewOverlay.SetActive(false);
 
@@ -353,7 +363,7 @@ namespace TrafficTown2D.Editor
             camera.orthographic = true;
             camera.orthographicSize = 6f;
             camera.transform.position = new Vector3(0f, 0f, -10f);
-            camera.backgroundColor = new Color(0.10f, 0.15f, 0.22f, 1f);
+            camera.backgroundColor = ThemeColors.MenuBabyPink;
             camera.tag = "MainCamera";
         }
 
@@ -476,25 +486,27 @@ namespace TrafficTown2D.Editor
             return CreateUIText(parent, name, value, size, alignment, dimensions, position, anchor, anchor);
         }
 
-        private static TMP_Text CreateStatCard(Transform parent, string name, string label, string value, Vector2 position, Color accentColor, Sprite sprite)
+        private static TMP_Text CreateStatCard(Transform parent, string name, string label, string value, Vector2 position, Color accentColor, Color borderColor, Sprite sprite)
         {
-            GameObject card = CreateUIPanel(parent, name, new Color(0.92f, 0.95f, 0.98f, 1f), sprite);
+            GameObject card = CreateUIPanel(parent, name, ThemeColors.MenuBlushCream, sprite);
             SetRect(card.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(190f, 75f));
+            StickerAssetFactory.ApplyCardOutline(card, borderColor);
 
             TMP_Text labelText = CreateUIText(card.transform, "Label", label, 12, TextAlignmentOptions.Center, new Vector2(170f, 20f), new Vector2(0f, 15f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            labelText.color = accentColor;
+            labelText.color = ThemeColors.MenuBerryText;
             labelText.fontStyle = FontStyles.Bold;
 
             TMP_Text valueText = CreateUIText(card.transform, "Value", value, 28, TextAlignmentOptions.Center, new Vector2(120f, 32f), new Vector2(0f, -14f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            valueText.color = new Color(0.10f, 0.15f, 0.22f, 1f);
+            valueText.color = accentColor;
             valueText.fontStyle = FontStyles.Bold;
             return valueText;
         }
 
-        private static Button GetOrAddChildButton(Transform parent, string name, string label, Vector2 position, Sprite sprite)
+        private static Button GetOrAddChildButton(Transform parent, string name, string label, Vector2 position, Sprite sprite, Color fillColor, Color outlineColor, Color textColor, bool isPrimary)
         {
-            GameObject btnObj = CreateUIPanel(parent, name, new Color(0.12f, 0.55f, 0.84f, 1f), sprite);
+            GameObject btnObj = CreateUIPanel(parent, name, fillColor, sprite);
             SetRect(btnObj.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(200f, 48f));
+            StickerAssetFactory.ApplyButtonOutline(btnObj, outlineColor, isPrimary);
             
             Image btnImg = btnObj.GetComponent<Image>();
             btnImg.raycastTarget = true;
@@ -505,7 +517,7 @@ namespace TrafficTown2D.Editor
             AddShadow(btnObj);
 
             TMP_Text labelText = CreateUIText(btnObj.transform, "Text", label, 15, TextAlignmentOptions.Center, new Vector2(180f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            labelText.color = Color.white;
+            labelText.color = textColor;
             labelText.fontStyle = FontStyles.Bold;
             return button;
         }
@@ -539,7 +551,7 @@ namespace TrafficTown2D.Editor
         private static void AddShadow(GameObject objectRoot)
         {
             Shadow shadow = GetOrAdd<Shadow>(objectRoot);
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.20f);
+            shadow.effectColor = new Color(0.78f, 0.29f, 0.50f, 0.35f);
             shadow.effectDistance = new Vector2(0f, -4f);
         }
 

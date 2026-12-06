@@ -179,5 +179,18 @@ namespace TrafficTown2D.Traffic
             direction = configuredDirection;
             currentSpeed = configuredSpeed;
         }
+
+        public void SyncInitialLaneSetup(float configuredStoppingPoint, float configuredDirection)
+        {
+            stoppingPoint = configuredStoppingPoint;
+            direction = configuredDirection;
+            Vector3 s = transform.localScale;
+            float absX = Mathf.Abs(s.x);
+            if (absX > 0.0001f)
+            {
+                s.x = configuredDirection < 0f ? -absX : absX;
+                transform.localScale = s;
+            }
+        }
     }
 }

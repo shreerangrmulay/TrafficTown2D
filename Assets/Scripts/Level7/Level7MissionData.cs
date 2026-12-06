@@ -50,9 +50,9 @@ namespace TrafficTown2D.Level7
                     title = "LEARN TO IGNORE",
                     shortObjective = "Drive to South Avenue Depot. Ignore phone alerts.",
                     detailedInstructions = "Focus on the road! Phone notifications will chime while driving. IGNORE them and navigate straight to the depot safely.",
-                    playerSpawnPosition = new Vector3(-25f, -20f, 0f),
-                    playerSpawnRotationZ = -90f, // Facing East on South Ave
-                    destinationPosition = new Vector3(25f, -20f, 0f), // South Ave East pad
+                    playerSpawnPosition = new Vector3(-25f, -18.2f, 0f),
+                    playerSpawnRotationZ = -90f, // Facing East on South Ave (Indian LHT)
+                    destinationPosition = new Vector3(25f, -18.2f, 0f), // South Ave East pad
                     destinationRadius = 4.5f,
                     destinationName = "South Avenue Depot",
                     allowedDistractionTypes = new List<DistractionType> { DistractionType.Notification },
@@ -60,7 +60,7 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 16f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m1_ignore_trigger",
-                    smartTriggerLocation = new Vector3(-5f, -20f, 0f),
+                    smartTriggerLocation = new Vector3(-5f, -18.2f, 0f),
                     smartDistractionType = DistractionType.Notification
                 },
 
@@ -76,9 +76,9 @@ namespace TrafficTown2D.Level7
                         "Navigate the curved park way to North Vista"
                     },
                     detailedInstructions = "Drive up to the top avenue, spot the road construction blocking the straight eastbound lane, take the curved parkway detour downward, and continue to North Vista.",
-                    playerSpawnPosition = new Vector3(-35f, -8f, 0f),
-                    playerSpawnRotationZ = 0f, // Facing North on West Ave
-                    destinationPosition = new Vector3(25f, 20f, 0f), // North Vista Plaza
+                    playerSpawnPosition = new Vector3(-36.8f, -8f, 0f),
+                    playerSpawnRotationZ = 0f, // Facing North on West Ave (Indian LHT)
+                    destinationPosition = new Vector3(25f, 21.8f, 0f), // North Vista Plaza
                     destinationRadius = 4.5f,
                     destinationName = "North Vista Plaza",
                     allowedDistractionTypes = new List<DistractionType> { DistractionType.PhoneMessage, DistractionType.Notification, DistractionType.MusicChange },
@@ -86,7 +86,7 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 15f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m2_curve_trigger",
-                    smartTriggerLocation = new Vector3(-35f, 0f, 0f),
+                    smartTriggerLocation = new Vector3(-36.8f, 0f, 0f),
                     smartDistractionType = DistractionType.MusicChange
                 },
 
@@ -97,9 +97,9 @@ namespace TrafficTown2D.Level7
                     title = "DISTRACTION + TRAFFIC",
                     shortObjective = "Stay focused around busy traffic & signals.",
                     detailedInstructions = "Heavy traffic ahead! A navigation alert will appear right before the intersection. Observe the signal and pedestrian crossing!",
-                    playerSpawnPosition = new Vector3(0f, -18f, 0f),
-                    playerSpawnRotationZ = 0f, // Facing North on Central Street
-                    destinationPosition = new Vector3(0f, 18f, 0f), // North Central Gate
+                    playerSpawnPosition = new Vector3(-1.8f, -18f, 0f),
+                    playerSpawnRotationZ = 0f, // Facing North on Central Street (Indian LHT)
+                    destinationPosition = new Vector3(-1.8f, 18f, 0f), // North Central Gate
                     destinationRadius = 4.5f,
                     destinationName = "North Central Gate",
                     allowedDistractionTypes = new List<DistractionType> { DistractionType.PhoneMessage, DistractionType.NavigationUpdate, DistractionType.MusicChange },
@@ -107,7 +107,7 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 14f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m3_signal_trigger",
-                    smartTriggerLocation = new Vector3(0f, -14f, 0f),
+                    smartTriggerLocation = new Vector3(-1.8f, -14f, 0f),
                     smartDistractionType = DistractionType.NavigationUpdate
                 },
 
@@ -123,9 +123,9 @@ namespace TrafficTown2D.Level7
                         "Proceed to South Terminal checkpoint"
                     },
                     detailedInstructions = "When the navigation update appears, DO NOT tap it while moving. Pull into the green Safe Stop Bay, stop completely, and interact safely!",
-                    playerSpawnPosition = new Vector3(-25f, -20f, 0f),
-                    playerSpawnRotationZ = -90f, // Facing East on South Ave
-                    destinationPosition = new Vector3(32f, -20f, 0f), // South Terminal
+                    playerSpawnPosition = new Vector3(-25f, -18.2f, 0f),
+                    playerSpawnRotationZ = -90f, // Facing East on South Ave (Indian LHT)
+                    destinationPosition = new Vector3(32f, -18.2f, 0f), // South Terminal
                     destinationRadius = 4.5f,
                     destinationName = "South Terminal",
                     allowedDistractionTypes = new List<DistractionType> { DistractionType.NavigationUpdate, DistractionType.PhoneMessage, DistractionType.PassengerInteraction },
@@ -133,7 +133,7 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 13f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m4_safestop_trigger",
-                    smartTriggerLocation = new Vector3(6f, -20f, 0f),
+                    smartTriggerLocation = new Vector3(6f, -18.2f, 0f),
                     smartDistractionType = DistractionType.NavigationUpdate,
                     requireSafeStopInteraction = true
                 },
@@ -145,8 +145,8 @@ namespace TrafficTown2D.Level7
                     title = "FOCUS UNDER PRESSURE",
                     shortObjective = "Complete the city circuit & yield to the ambulance!",
                     detailedInstructions = "The ultimate test: All distractions are active. When you hear and see the ambulance, yield safely without taking your attention off the road!",
-                    playerSpawnPosition = new Vector3(36.8f, -18f, 0f),
-                    playerSpawnRotationZ = 0f, // Facing North in right lane on East Blvd
+                    playerSpawnPosition = new Vector3(33.2f, -18f, 0f),
+                    playerSpawnRotationZ = 0f, // Facing North in left lane on East Blvd
                     destinationPosition = new Vector3(0f, 0f, 0f), // Central Civic Hub
                     destinationRadius = 4.5f,
                     destinationName = "Central Civic Hub",
@@ -161,17 +161,17 @@ namespace TrafficTown2D.Level7
                     maxSpawnInterval = 12f,
                     hasSmartTrigger = true,
                     smartTriggerId = "m5_ambulance_trigger",
-                    smartTriggerLocation = new Vector3(36.8f, -6f, 0f),
+                    smartTriggerLocation = new Vector3(33.2f, -6f, 0f),
                     smartDistractionType = DistractionType.PassengerInteraction,
                     spawnAmbulance = true,
                     ambulanceRoute = new Vector3[]
                     {
-                        new Vector3(33.2f, 25f, 0f),
-                        new Vector3(33.2f, 10f, 0f),
-                        new Vector3(33.2f, -10f, 0f),
-                        new Vector3(33.2f, -20f, 0f),
-                        new Vector3(15f, -20f, 0f),
-                        new Vector3(-10f, -20f, 0f)
+                        new Vector3(36.8f, 25f, 0f),
+                        new Vector3(36.8f, 10f, 0f),
+                        new Vector3(36.8f, -10f, 0f),
+                        new Vector3(36.8f, -21.8f, 0f),
+                        new Vector3(15f, -21.8f, 0f),
+                        new Vector3(-10f, -21.8f, 0f)
                     }
                 }
             };

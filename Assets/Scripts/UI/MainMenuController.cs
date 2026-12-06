@@ -87,9 +87,18 @@ namespace TrafficTown2D.UI
         public void PlayLevel8() => PlayLevel(8);
         public void PlayLevel9() => PlayLevel(9);
         public void PlayLevel10() => PlayLevel(10);
+        public void PlayLevel11() => PlayLevel(11);
+        public void PlayLevel12() => PlayLevel(12);
+        public void PlayLevel13() => PlayLevel(13);
+        public void PlayLevel14() => PlayLevel(14);
+
+        private int lastLoadFrame = -1;
 
         public void PlayLevel(int levelNumber)
         {
+            if (lastLoadFrame == Time.frameCount) return;
+            lastLoadFrame = Time.frameCount;
+
             Time.timeScale = 1f;
 
             if (sceneLoader != null)

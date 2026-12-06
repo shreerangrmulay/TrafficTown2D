@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TrafficTown2D.Level6
 {
     /// <summary>
-    /// Monitors roundabout navigation: entry speed, rotational flow direction (counter-clockwise),
+    /// Monitors roundabout navigation: entry speed, rotational flow direction (clockwise for Indian LHT),
     /// safe exiting, and yields Route Safety rewards.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
@@ -16,8 +16,8 @@ namespace TrafficTown2D.Level6
         [SerializeField] private int safeCompletionScore = 30;
 
         [Header("Feedback Messages")]
-        [SerializeField] private string entryAdvice = "[ROUNDABOUT] Yield to traffic & circulate counter-clockwise.";
-        [SerializeField] private string wrongWayWarning = "[!] WRONG WAY! Roundabout flow is counter-clockwise!";
+        [SerializeField] private string entryAdvice = "[ROUNDABOUT] Give way to traffic from the right & circulate clockwise.";
+        [SerializeField] private string wrongWayWarning = "[!] WRONG WAY! Roundabout flow is clockwise (keep left)!";
         [SerializeField] private string completedMessage = "[OK] Roundabout navigated safely!";
 
         public event Action<bool> RoundaboutCompleted;
@@ -71,12 +71,12 @@ namespace TrafficTown2D.Level6
             accumulatedRotation += deltaAngle;
             previousPosFromCenter = currentPosFromCenter;
 
-            // In top-down 2D (where +Z points out of screen), counter-clockwise motion produces positive deltaAngle.
+            // In top-down 2D (+Z out of screen), Indian LHT roundabout traffic circulates clockwise (negative deltaAngle, radial x forward < 0).
             // Check tangential heading direction as well so entry/exit flare adjustments never trigger false infractions.
             float radialCrossForward = previousPosFromCenter.x * player.transform.up.y - previousPosFromCenter.y * player.transform.up.x;
-            bool movingClockwise = radialCrossForward < -0.35f && player.ForwardSpeed > 0.8f;
+            bool movingCounterClockwise = radialCrossForward > 0.35f && player.ForwardSpeed > 0.8f;
 
-            if (accumulatedRotation < -95f && movingClockwise && !wrongWayFlagged)
+            if (accumulatedRotation > 95f && movingCounterClockwise && !wrongWayFlagged)
             {
                 wrongWayFlagged = true;
                 FeedbackTriggered?.Invoke(wrongWayWarning);

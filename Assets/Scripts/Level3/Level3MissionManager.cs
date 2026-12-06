@@ -344,24 +344,24 @@ namespace TrafficTown2D.Level3
                 if (ambulanceVehicle != null)
                 {
                     ambulanceVehicle.gameObject.SetActive(true);
-                    // Spawn behind player in left lane
-                    ambulanceVehicle.transform.position = new Vector3(-1.0f, playerY - 14f, 0f);
+                    // Spawn behind player in the right passing lane (Indian LHT)
+                    ambulanceVehicle.transform.position = new Vector3(1.0f, playerY - 14f, 0f);
                     ambulanceVehicle.SetMovement(Vector2.up, 7.5f);
                     emergencyAmbulanceSpawned = true;
                 }
             }
 
-            // Check if player pulled over to the right and stopped/slowed
+            // Check if player pulled over to the left and stopped/slowed (Indian LHT)
             if (emergencyAmbulanceSpawned && !emergencyPulledOverAwarded)
             {
                 float playerX = playerCar.transform.position.x;
 
-                if (playerX > 0.6f && (playerCar.IsStopped || playerSpeed < 8f))
+                if (playerX < -0.6f && (playerCar.IsStopped || playerSpeed < 8f))
                 {
                     emergencyPulledOverAwarded = true;
                     missionStatus[2] = 1;
                     uiController.SetMissionGoalStatus(1);
-                    AwardSafety(30, "PERFECT! Pulled over safely for the ambulance.");
+                    AwardSafety(30, "PERFECT! Pulled over to the left safely for the ambulance.");
                 }
             }
 

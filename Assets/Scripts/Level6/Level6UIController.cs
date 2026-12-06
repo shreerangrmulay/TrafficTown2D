@@ -116,6 +116,13 @@ namespace TrafficTown2D.Level6
             if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
         }
 
+        private Image speedBarFill;
+        private bool wasWrongLane;
+        private bool wasOffRoad;
+        private bool wasSkidding;
+        private bool wasLowVisPrompted;
+        private float lastStateAlertTime = -10f;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -158,6 +165,91 @@ namespace TrafficTown2D.Level6
             if (offRoadWarningText != null) offRoadWarningText.gameObject.SetActive(false);
             if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
             if (hazardLightsBadge != null) hazardLightsBadge.SetActive(false);
+
+            // Runtime HUD normalization so saved scenes also match compact layout & single banner
+            Transform dupSticker = transform.Find("StickerMissionCard");
+            if (dupSticker != null) dupSticker.gameObject.SetActive(false);
+            Transform oldHint = transform.Find("DrivingControlHintBar");
+            if (oldHint != null) oldHint.gameObject.SetActive(false);
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("H", "Hazards")
+            });
+            speedBarFill = transform.Find("Speedo/SpeedBar/Fill")?.GetComponent<Image>();
+            if (hazardLightsBadge != null)
+            {
+                RectTransform hrt = hazardLightsBadge.GetComponent<RectTransform>();
+                if (hrt != null)
+                {
+                    hrt.anchorMin = new Vector2(0.5f, 0f);
+                    hrt.anchorMax = new Vector2(0.5f, 0f);
+                    hrt.pivot = new Vector2(0.5f, 0f);
+                    hrt.anchoredPosition = new Vector2(0f, 54f);
+                    hrt.sizeDelta = new Vector2(168f, 28f);
+                }
+            }
+            Transform telTr = transform.Find("Telemetry");
+            if (telTr is RectTransform telRt)
+            {
+                telRt.anchorMin = new Vector2(0.5f, 1f);
+                telRt.anchorMax = new Vector2(0.5f, 1f);
+                telRt.pivot = new Vector2(0.5f, 1f);
+                telRt.anchoredPosition = new Vector2(0f, -16f);
+                telRt.sizeDelta = new Vector2(300f, 48f);
+                Image telImg = telTr.GetComponent<Image>();
+                if (telImg != null)
+                {
+                    telImg.sprite = StickerAssetFactory.GetCard();
+                    telImg.type = Image.Type.Sliced;
+                    telImg.color = ThemeColors.LightCardCream;
+                }
+                StickerAssetFactory.ApplyCardOutline(telTr.gameObject, ThemeColors.SkyBlue);
+            }
+            if (hazardNoticeText != null) hazardNoticeText.gameObject.SetActive(false);
+
+            Transform mmTr = transform.Find("MiniMapPanel");
+            if (mmTr is RectTransform mmRt)
+            {
+                mmRt.anchorMin = new Vector2(1f, 0f);
+                mmRt.anchorMax = new Vector2(1f, 0f);
+                mmRt.pivot = new Vector2(1f, 0f);
+                mmRt.anchoredPosition = new Vector2(-16f, 16f);
+                mmRt.sizeDelta = new Vector2(150f, 110f);
+                Image mmImg = mmTr.GetComponent<Image>();
+                if (mmImg != null)
+                {
+                    mmImg.sprite = StickerAssetFactory.GetCard();
+                    mmImg.type = Image.Type.Sliced;
+                    mmImg.color = ThemeColors.LightMinimapBg;
+                }
+                StickerAssetFactory.ApplyCardOutline(mmTr.gameObject, ThemeColors.SkyBlue);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(mmRt);
+                mmTr.GetComponent<Level6MiniMapController>()?.BuildRoadsGraphic();
+            }
+
+            Transform missionCardTr = transform.Find("MissionCard");
+            if (missionCardTr != null) StickerHUDHelper.RestyleCardNavy(missionCardTr.gameObject, ThemeColors.SkyBlue);
+            Transform scoreCardTr = transform.Find("ScoreFocusCard");
+            if (scoreCardTr != null) StickerHUDHelper.RestyleCardNavy(scoreCardTr.gameObject, ThemeColors.LightLavenderBorder);
+            Transform speedoTr = transform.Find("Speedo");
+            if (speedoTr != null) StickerHUDHelper.RestyleCardNavy(speedoTr.gameObject, ThemeColors.SkyBlue);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
+
+            if (feedbackBanner != null)
+            {
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null)
+                {
+                    fbrt.anchorMin = new Vector2(0.5f, 1f);
+                    fbrt.anchorMax = new Vector2(0.5f, 1f);
+                    fbrt.pivot = new Vector2(0.5f, 1f);
+                    fbrt.anchoredPosition = new Vector2(0f, -72f);
+                    fbrt.sizeDelta = new Vector2(440f, 42f);
+                }
+            }
 
             if (playerCar == null)
             {
@@ -244,7 +336,7 @@ namespace TrafficTown2D.Level6
                 int mins = Mathf.FloorToInt(t / 60f);
                 int secs = Mathf.FloorToInt(t % 60f);
                 missionTimerText.text = $"TIME: {mins:00}:{secs:00}";
-                missionTimerText.color = (t < 15f) ? ThemeColors.StopRed : ThemeColors.Ink;
+                missionTimerText.color = (t < 15f) ? ThemeColors.Crimson : ThemeColors.LightTextInk;
             }
 
             // Update GPS Navigation Guidance
@@ -252,7 +344,7 @@ namespace TrafficTown2D.Level6
             {
                 gpsNavigationText.text = Level6GPSCompass.Instance.GetFormattedGuidance();
                 float dist = Level6GPSCompass.Instance.DistanceToTarget;
-                gpsNavigationText.color = dist < 20f ? new Color(0.15f, 0.55f, 0.22f, 1f) : ThemeColors.Ink;
+                gpsNavigationText.color = dist < 20f ? ThemeColors.LightTextPositive : ThemeColors.LightTextViolet;
             }
 
             // Update Wind vector telemetry
@@ -270,25 +362,21 @@ namespace TrafficTown2D.Level6
                 }
             }
 
-            // Update Hazard Lights notice / pulse in Fog & Storm
-            if (hazardNoticeText != null)
+            // Route low-visibility Hazard Lights prompt cleanly into unified FeedbackBanner (never raw red text)
+            if (hazardNoticeText != null) hazardNoticeText.gameObject.SetActive(false);
+            bool needsHazards = Level6MissionManager.Instance != null && Level6MissionManager.Instance.NeedsHazardLights;
+            bool hazardsOn = playerCar != null && playerCar.HazardLightsActive;
+            if (needsHazards && !hazardsOn)
             {
-                bool needsHazards = Level6MissionManager.Instance != null && Level6MissionManager.Instance.NeedsHazardLights;
-                bool hazardsOn = playerCar != null && playerCar.HazardLightsActive;
-                if (needsHazards && !hazardsOn)
+                if (!wasLowVisPrompted)
                 {
-                    hazardNoticeText.text = "LOW VISIBILITY: PRESS [H] FOR HAZARD LIGHTS!";
-                    hazardNoticeText.color = ThemeColors.StopRed;
+                    wasLowVisPrompted = true;
+                    ShowFeedback("LOW VISIBILITY: Press [H] for Hazard Lights!");
                 }
-                else if (hazardsOn)
-                {
-                    hazardNoticeText.text = "HAZARD LIGHTS ACTIVE (LOW VISIBILITY)";
-                    hazardNoticeText.color = new Color(0.82f, 0.45f, 0.0f, 1f);
-                }
-                else
-                {
-                    hazardNoticeText.text = string.Empty;
-                }
+            }
+            else
+            {
+                wasLowVisPrompted = false;
             }
 
             if (hazardLightsBadge != null && playerCar != null && playerCar.HazardLightsActive)
@@ -297,7 +385,7 @@ namespace TrafficTown2D.Level6
                 Image img = hazardLightsBadge.GetComponent<Image>();
                 if (img != null)
                 {
-                    img.color = blink ? new Color(1.0f, 0.72f, 0.08f, 1f) : new Color(0.75f, 0.48f, 0.04f, 0.9f);
+                    img.color = blink ? ThemeColors.Amber : new Color32(0xD9, 0x77, 0x06, 0xEB);
                 }
             }
         }
@@ -316,33 +404,40 @@ namespace TrafficTown2D.Level6
 
         private void OnWrongLaneChanged(bool wrongLane)
         {
-            if (wrongLaneWarningText != null)
+            if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
+            if (wrongLane && !wasWrongLane && Time.unscaledTime - lastStateAlertTime > 1.8f)
             {
-                wrongLaneWarningText.gameObject.SetActive(wrongLane);
-                if (wrongLane)
-                {
-                    wrongLaneWarningText.text = "[!] WRONG LANE! STAY IN YOUR LANE!";
-                }
+                lastStateAlertTime = Time.unscaledTime;
+                ShowFeedback("WRONG LANE! Return to the left lane!");
             }
+            wasWrongLane = wrongLane;
         }
 
         private void OnOffRoadChanged(bool isOffRoad)
         {
-            if (offRoadWarningText != null)
+            if (offRoadWarningText != null) offRoadWarningText.gameObject.SetActive(false);
+            if (isOffRoad && !wasOffRoad && Time.unscaledTime - lastStateAlertTime > 1.8f)
             {
-                offRoadWarningText.gameObject.SetActive(isOffRoad);
-                if (isOffRoad)
-                {
-                    offRoadWarningText.text = "[!] OFF-ROAD! RETURN TO ROADWAY";
-                }
+                lastStateAlertTime = Time.unscaledTime;
+                ShowFeedback("OFF-ROAD! Return to paved roadway!");
             }
+            wasOffRoad = isOffRoad;
         }
 
         private void OnSpeedChanged(float speedKmh, float forwardSpeed)
         {
+            int spd = Mathf.RoundToInt(speedKmh);
+            float limit = currentMissionConfig != null ? currentMissionConfig.speedLimitKmh : 40f;
             if (currentSpeedText != null)
             {
-                currentSpeedText.text = $"{Mathf.RoundToInt(speedKmh)}";
+                currentSpeedText.text = $"{spd}";
+                currentSpeedText.color = spd > limit ? ThemeColors.Crimson : ThemeColors.LightTextInk;
+            }
+            if (speedBarFill != null)
+            {
+                float maxRef = Mathf.Max(20f, limit * 1.35f);
+                speedBarFill.fillAmount = Mathf.Clamp01(speedKmh / maxRef);
+                speedBarFill.color = speedKmh > limit ? ThemeColors.Crimson : (speedKmh >= limit * 0.85f ? ThemeColors.Amber : ThemeColors.Emerald);
             }
         }
 
@@ -351,7 +446,7 @@ namespace TrafficTown2D.Level6
             if (gripBarFill != null)
             {
                 gripBarFill.fillAmount = Mathf.Clamp01(grip);
-                gripBarFill.color = grip >= 0.6f ? ThemeColors.GoGreen : (grip >= 0.35f ? ThemeColors.Amber : ThemeColors.StopRed);
+                gripBarFill.color = grip >= 0.6f ? ThemeColors.Emerald : (grip >= 0.35f ? ThemeColors.Amber : ThemeColors.Crimson);
             }
             if (gripValueText != null)
             {
@@ -361,11 +456,13 @@ namespace TrafficTown2D.Level6
 
         private void OnSkidStateChanged(bool isSkidding)
         {
-            if (skidWarningText != null)
+            if (skidWarningText != null) skidWarningText.gameObject.SetActive(false);
+            if (isSkidding && !wasSkidding && Time.unscaledTime - lastStateAlertTime > 1.8f)
             {
-                skidWarningText.text = "SKIDDING! SLOW DOWN";
-                skidWarningText.gameObject.SetActive(isSkidding);
+                lastStateAlertTime = Time.unscaledTime;
+                ShowFeedback("SKIDDING! Ease off throttle and steer smoothly!");
             }
+            wasSkidding = isSkidding;
         }
 
         private void OnScoreChanged(int score)
@@ -385,7 +482,7 @@ namespace TrafficTown2D.Level6
             if (safetyMeterFill != null)
             {
                 safetyMeterFill.fillAmount = safety / 100f;
-                safetyMeterFill.color = safety >= 70f ? ThemeColors.GoGreen : (safety >= 40f ? ThemeColors.Amber : ThemeColors.StopRed);
+                safetyMeterFill.color = safety >= 70f ? ThemeColors.Emerald : (safety >= 40f ? ThemeColors.Amber : ThemeColors.Crimson);
             }
         }
 
@@ -398,7 +495,7 @@ namespace TrafficTown2D.Level6
             if (routeSafetyMeterFill != null)
             {
                 routeSafetyMeterFill.fillAmount = routeSafety / 100f;
-                routeSafetyMeterFill.color = routeSafety >= 70f ? ThemeColors.Purple : (routeSafety >= 40f ? ThemeColors.Amber : ThemeColors.StopRed);
+                routeSafetyMeterFill.color = routeSafety >= 70f ? ThemeColors.LightLavenderBorder : (routeSafety >= 40f ? ThemeColors.Amber : ThemeColors.Crimson);
             }
         }
 
@@ -424,18 +521,11 @@ namespace TrafficTown2D.Level6
         {
             currentMissionConfig = config;
             currentGoalStatus = 0;
-            StickerHUDHelper.EnsureMissionCard(
-                transform,
-                $"MISSION {config.index} / 5",
-                config.title,
-                new string[] { config.objective },
-                new int[] { 0 }
-            );
 
             if (missionBadgeText != null) missionBadgeText.text = $"MISSION {config.index} / 5";
             if (missionTitleText != null) missionTitleText.text = config.title;
             if (missionObjectiveText != null) missionObjectiveText.text = config.objective;
-            if (speedLimitBadgeText != null) speedLimitBadgeText.text = $"MAX {Mathf.RoundToInt(config.speedLimitKmh)}";
+            if (speedLimitBadgeText != null) speedLimitBadgeText.text = $"{Mathf.RoundToInt(config.speedLimitKmh)}";
 
             if (failModal != null) failModal.SetActive(false);
             if (dynamicFailModal != null)
@@ -455,13 +545,7 @@ namespace TrafficTown2D.Level6
             {
                 missionStatus[config.index - 1] = 1;
                 currentGoalStatus = 1;
-                StickerHUDHelper.EnsureMissionCard(
-                    transform,
-                    $"MISSION {config.index} / 5",
-                    config.title,
-                    new string[] { config.objective },
-                    new int[] { 1 }
-                );
+                if (missionObjectiveText != null) missionObjectiveText.text = $"[OK] {config.objective}";
             }
         }
 
@@ -471,13 +555,6 @@ namespace TrafficTown2D.Level6
             {
                 missionStatus[currentMissionConfig.index - 1] = 2;
                 currentGoalStatus = 2;
-                StickerHUDHelper.EnsureMissionCard(
-                    transform,
-                    $"MISSION {currentMissionConfig.index} / 5",
-                    currentMissionConfig.title,
-                    new string[] { currentMissionConfig.objective },
-                    new int[] { 2 }
-                );
             }
 
             bool safetyExhausted = Level6SafetyManager.Instance != null && Level6SafetyManager.Instance.SafetyScore <= 0.5f;
@@ -553,6 +630,17 @@ namespace TrafficTown2D.Level6
             if (feedbackBanner == null || feedbackMessageText == null) return;
 
             feedbackMessageText.text = message;
+            Image fbImg = feedbackBanner.GetComponent<Image>();
+            if (fbImg != null)
+            {
+                string up = message != null ? message.ToUpperInvariant() : "";
+                bool isWarn = up.Contains("WRONG LANE") || up.Contains("OFF-ROAD") || up.Contains("SKIDDING") || up.Contains("SLOW") || up.Contains("PENALTY") || up.Contains("COLLISION") || up.Contains("DANGER") || up.Contains("WAIT") || up.Contains("(-");
+                bool isPos = !isWarn && (up.Contains("SAFE") || up.Contains("CLEAN") || up.Contains("COMPLETE") || up.Contains("[OK]") || up.Contains("✓") || up.Contains("(+"));
+                fbImg.color = isWarn ? ThemeColors.LightCoral : (isPos ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                if (feedbackMessageText != null)
+                    feedbackMessageText.color = isWarn ? ThemeColors.LightTextDanger : (isPos ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarn ? ThemeColors.Crimson : (isPos ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+            }
             if (feedbackRoutine != null)
             {
                 StopCoroutine(feedbackRoutine);

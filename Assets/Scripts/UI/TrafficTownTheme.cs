@@ -24,78 +24,78 @@ namespace TrafficTown2D.UI
         }
 
         [Header("Brand & Primary Colors")]
-        [SerializeField] private Color primaryColor = new Color(0.55f, 0.30f, 1.0f, 1f);         // Sticker Purple (#8B4DFF)
-        [SerializeField] private Color secondaryColor = new Color(0.16f, 0.70f, 0.32f, 1f);      // Emerald Green (#29B352)
-        [SerializeField] private Color accentColor = new Color(0.98f, 0.76f, 0.18f, 1f);         // Gold / Yellow (#FAC22E)
-        [SerializeField] private Color backgroundColor = new Color(0.92f, 0.95f, 0.97f, 1f);     // Light Slate Canvas
+        [SerializeField] private Color primaryColor = new Color32(0x4F, 0x46, 0xE5, 0xFF);      // Electric Indigo (#4F46E5)
+        [SerializeField] private Color secondaryColor = new Color32(0x38, 0xBD, 0xF8, 0xFF);    // Sky Blue (#38BDF8)
+        [SerializeField] private Color accentColor = new Color32(0xFA, 0xCC, 0x15, 0xFF);       // Warm Gold (#FACC15)
+        [SerializeField] private Color backgroundColor = new Color32(0x16, 0x21, 0x3E, 0xFF);   // Deep Slate Navy (#16213E)
 
         [Header("Cards & Panels")]
-        [SerializeField] private Color cardDarkColor = new Color(1.0f, 0.94f, 0.12f, 1f);         // Sun Yellow (#FFF01F)
-        [SerializeField] private Color cardLightColor = new Color(0.98f, 0.99f, 1.0f, 0.98f);    // Clean Light Modal
-        [SerializeField] private Color cardBorderColor = new Color(0.20f, 0.30f, 0.45f, 0.40f);  // Subtle Glass Border
+        [SerializeField] private Color cardDarkColor = new Color32(0x16, 0x21, 0x3E, 0xF0);     // Deep Slate Navy (~0.94 alpha)
+        [SerializeField] private Color cardLightColor = new Color32(0x1E, 0x29, 0x3B, 0xF5);    // Elevated Slate (#1E293B)
+        [SerializeField] private Color cardBorderColor = new Color32(0xFA, 0xCC, 0x15, 0xFF);   // Warm Gold 2px outline
 
         [Header("Typography")]
-        [SerializeField] private Color textPrimaryColor = new Color(1f, 1f, 1f, 1f);             // High Contrast White
-        [SerializeField] private Color textDarkColor = new Color(0.10f, 0.15f, 0.22f, 1f);       // Deep Charcoal Navy
-        [SerializeField] private Color textSecondaryColor = new Color(0.70f, 0.78f, 0.88f, 1f);  // Muted Slate Blue
+        [SerializeField] private Color textPrimaryColor = new Color32(0xF8, 0xFA, 0xFC, 0xFF);  // Pure White (#F8FAFC)
+        [SerializeField] private Color textDarkColor = new Color32(0x0F, 0x17, 0x2A, 0xFF);     // Dark Slate (#0F172A)
+        [SerializeField] private Color textSecondaryColor = new Color32(0xCB, 0xD5, 0xE1, 0xFF);// Soft Cool Grey (#CBD5E1)
 
         [Header("Status & Feedback")]
-        [SerializeField] private Color successColor = new Color(0.16f, 0.72f, 0.36f, 1f);        // Vibrant Green
-        [SerializeField] private Color warningColor = new Color(0.95f, 0.55f, 0.15f, 1f);        // Amber Orange
-        [SerializeField] private Color dangerColor = new Color(0.90f, 0.22f, 0.20f, 1f);         // Coral Red
+        [SerializeField] private Color successColor = new Color32(0x10, 0xB9, 0x81, 0xFF);      // Emerald (#10B981)
+        [SerializeField] private Color warningColor = new Color32(0xF5, 0x9E, 0x0B, 0xFF);      // Amber (#F59E0B)
+        [SerializeField] private Color dangerColor = new Color32(0xEF, 0x44, 0x44, 0xFF);       // Crimson (#EF4444)
 
         [Header("Environment")]
-        [SerializeField] private Color roadColor = new Color(0.14f, 0.15f, 0.18f, 1f);           // Dark Asphalt
-        [SerializeField] private Color roadMarkingColor = new Color(1f, 0.95f, 0.45f, 1f);       // Road Yellow
-        [SerializeField] private Color roadStripeColor = new Color(0.95f, 0.95f, 0.95f, 1f);     // Road White Stripe
-        [SerializeField] private Color sidewalkColor = new Color(0.72f, 0.76f, 0.74f, 1f);       // Sidewalk Gray
-        [SerializeField] private Color sidewalkCurbColor = new Color(0.55f, 0.58f, 0.56f, 1f);   // Curb Edge
-        [SerializeField] private Color grassColor = new Color(0.40f, 0.72f, 0.38f, 1f);          // Park Grass
+        [SerializeField] private Color roadColor = new Color32(0x0F, 0x17, 0x2A, 0xFF);         // Dark Slate Asphalt
+        [SerializeField] private Color roadMarkingColor = new Color32(0xFA, 0xCC, 0x15, 0xFF);  // Warm Gold Marking
+        [SerializeField] private Color roadStripeColor = new Color32(0xF8, 0xFA, 0xFC, 0xFF);   // Pure White Stripe
+        [SerializeField] private Color sidewalkColor = new Color(0.72f, 0.76f, 0.74f, 1f);
+        [SerializeField] private Color sidewalkCurbColor = new Color32(0x0F, 0x17, 0x2A, 0xFF);
+        [SerializeField] private Color grassColor = new Color(0.40f, 0.72f, 0.38f, 1f);
 
         [Header("Buttons")]
-        [SerializeField] private Color buttonPrimaryColor = new Color(0.55f, 0.30f, 1.0f, 1f);    // Purple Button
-        [SerializeField] private Color buttonHoverColor = new Color(0.18f, 0.65f, 0.96f, 1f);     // Light Blue Hover
-        [SerializeField] private Color buttonPressedColor = new Color(0.09f, 0.44f, 0.70f, 1f);   // Deep Blue Pressed
-        [SerializeField] private Color buttonSuccessColor = new Color(0.16f, 0.70f, 0.32f, 1f);   // Green Button
-        [SerializeField] private Color buttonDangerColor = new Color(0.86f, 0.22f, 0.18f, 1f);    // Red Button
+        [SerializeField] private Color buttonPrimaryColor = new Color32(0x4F, 0x46, 0xE5, 0xFF);
+        [SerializeField] private Color buttonHoverColor = new Color32(0x63, 0x66, 0xF1, 0xFF);
+        [SerializeField] private Color buttonPressedColor = new Color32(0x43, 0x38, 0xCA, 0xFF);
+        [SerializeField] private Color buttonSuccessColor = new Color32(0x10, 0xB9, 0x81, 0xFF);
+        [SerializeField] private Color buttonDangerColor = new Color32(0xEF, 0x44, 0x44, 0xFF);
 
         [Header("Metrics")]
-        [SerializeField] private float cardCornerRadius = 24f;
+        [SerializeField] private float cardCornerRadius = 20f;
         [SerializeField] private float buttonCornerRadius = 18f;
         [SerializeField] private int headerFontSize = 24;
         [SerializeField] private int subheaderFontSize = 18;
         [SerializeField] private int bodyFontSize = 14;
 
-        // Static Property Accessors - strictly bound to ThemeColors single source of truth
-        public static Color PrimaryColor => ThemeColors.Purple;
-        public static Color SecondaryColor => ThemeColors.Lilac;
-        public static Color AccentColor => ThemeColors.Ink;
-        public static Color BackgroundColor => ThemeColors.SunYellow;
+        // Static Property Accessors - light pastel UI theme harmonizing with baby pink menu
+        public static Color PrimaryColor => ThemeColors.LightPrimaryLavender;
+        public static Color SecondaryColor => ThemeColors.SkyBlue;
+        public static Color AccentColor => ThemeColors.LightTextViolet;
+        public static Color BackgroundColor => ThemeColors.LightSkyMist;
 
-        public static Color CardDarkColor => ThemeColors.SunYellow;
-        public static Color CardLightColor => ThemeColors.White;
-        public static Color CardBorderColor => ThemeColors.Ink;
+        public static Color CardDarkColor => ThemeColors.LightCardCream;
+        public static Color CardLightColor => ThemeColors.LightSkyMist;
+        public static Color CardBorderColor => ThemeColors.SkyBlue;
 
-        public static Color TextPrimaryColor => ThemeColors.Ink;
-        public static Color TextDarkColor => ThemeColors.Ink;
-        public static Color TextSecondaryColor => ThemeColors.Ink;
+        public static Color TextPrimaryColor => ThemeColors.LightTextInk;
+        public static Color TextDarkColor => ThemeColors.LightTextInk;
+        public static Color TextSecondaryColor => ThemeColors.LightTextMuted;
 
-        public static Color SuccessColor => ThemeColors.GoGreen;
+        public static Color SuccessColor => ThemeColors.Emerald;
         public static Color WarningColor => ThemeColors.Amber;
-        public static Color DangerColor => ThemeColors.StopRed;
+        public static Color DangerColor => ThemeColors.Crimson;
 
-        public static Color RoadColor => ThemeColors.Ink;
-        public static Color RoadMarkingColor => ThemeColors.SunYellow;
-        public static Color RoadStripeColor => ThemeColors.White;
+        public static Color RoadColor => ThemeColors.DarkSlate;
+        public static Color RoadMarkingColor => ThemeColors.WarmGold;
+        public static Color RoadStripeColor => ThemeColors.PureWhite;
         public static Color SidewalkColor => new Color(0.88f, 0.88f, 0.88f, 1f);
-        public static Color SidewalkCurbColor => ThemeColors.Ink;
+        public static Color SidewalkCurbColor => ThemeColors.DarkSlate;
         public static Color GrassColor => new Color(0.40f, 0.72f, 0.38f, 1f);
 
-        public static Color ButtonPrimaryColor => ThemeColors.Purple;
-        public static Color ButtonHoverColor => ThemeColors.Lilac;
-        public static Color ButtonPressedColor => ThemeColors.Purple;
-        public static Color ButtonSuccessColor => ThemeColors.GoGreen;
-        public static Color ButtonDangerColor => ThemeColors.StopRed;
+        public static Color ButtonPrimaryColor => ThemeColors.LightPrimaryLavender;
+        public static Color ButtonHoverColor => ThemeColors.LightPrimaryLavenderHover;
+        public static Color ButtonPressedColor => ThemeColors.LightPrimaryLavenderPressed;
+        public static Color ButtonSuccessColor => ThemeColors.LightMint;
+        public static Color ButtonDangerColor => ThemeColors.LightCoral;
 
         public static float CardCornerRadius => Instance.cardCornerRadius;
         public static float ButtonCornerRadius => Instance.buttonCornerRadius;

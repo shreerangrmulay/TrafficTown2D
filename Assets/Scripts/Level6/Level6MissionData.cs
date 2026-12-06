@@ -33,7 +33,7 @@ namespace TrafficTown2D.Level6
                     subtitle = "REDUCED TIRE GRIP & CORNERING",
                     objective = "Heavy downpour has reduced road grip. Stay in your lane through the 90-degree turn, brake for road mud, and pull into the East Depot bay.",
                     weather = WeatherType.HeavyRain,
-                    playerSpawnPosition = new Vector2(-43.2f, -35f),
+                    playerSpawnPosition = new Vector2(-46.8f, -35f),
                     playerSpawnHeading = 0f, // Facing North (Up) toward 90-degree curve
                     destinationPosition = new Vector2(30.8f, -15f),
                     destinationLabel = "East Service Depot",
@@ -48,7 +48,7 @@ namespace TrafficTown2D.Level6
                     subtitle = "ROUTE SELECTION & WATER HAZARDS",
                     objective = "Flooding has submerged the main route. Drive north to the Fork, take the elevated Right Detour, and enter the Logistics Hub bay.",
                     weather = WeatherType.Rain,
-                    playerSpawnPosition = new Vector2(26.8f, -15f),
+                    playerSpawnPosition = new Vector2(23.2f, -15f),
                     playerSpawnHeading = 0f, // Facing North (Up) toward Decision Fork
                     destinationPosition = new Vector2(-41.0f, 30.6f),
                     destinationLabel = "North-West Logistics Hub",
@@ -61,9 +61,9 @@ namespace TrafficTown2D.Level6
                     index = 3,
                     title = "MISSION 3: ROUNDABOUT IN FOG & WIND",
                     subtitle = "VISIBILITY & LATERAL GUST CONTROL",
-                    objective = "Dense fog impairs vision! Turn ON Hazard Lights [H], circulate the Roundabout counter-clockwise, and take the 3rd exit North.",
+                    objective = "Dense fog impairs vision! Turn ON Hazard Lights [H], circulate the Roundabout clockwise, and take the 1st exit North.",
                     weather = WeatherType.Fog,
-                    playerSpawnPosition = new Vector2(-41.0f, 23.2f),
+                    playerSpawnPosition = new Vector2(-41.0f, 26.8f),
                     playerSpawnHeading = -90f, // Facing East (Right) toward Roundabout entrance
                     destinationPosition = new Vector2(0f, 50.6f),
                     destinationLabel = "Northern Weather Station",
@@ -78,7 +78,7 @@ namespace TrafficTown2D.Level6
                     subtitle = "ROAD BLOCKAGE & HEADING REVERSAL",
                     objective = "Severe storm! Activate Hazard Lights [H]. Use the U-Turn Loop before the fallen tree and reroute to the Relief Shelter bay.",
                     weather = WeatherType.Storm,
-                    playerSpawnPosition = new Vector2(0f, 43.2f),
+                    playerSpawnPosition = new Vector2(0f, 46.8f),
                     playerSpawnHeading = -90f, // Facing East (Right) toward U-Turn Loop
                     destinationPosition = new Vector2(-33.0f, -9.4f),
                     destinationLabel = "Valley Relief Shelter",
@@ -93,7 +93,7 @@ namespace TrafficTown2D.Level6
                     subtitle = "FULL NETWORK RESCUE RUN",
                     objective = "Severe storm across all roads! Activate Hazard Lights [H], keep in your lane with AI traffic, and reach the Command Center bay.",
                     weather = WeatherType.Storm,
-                    playerSpawnPosition = new Vector2(-43.2f, -35f),
+                    playerSpawnPosition = new Vector2(-46.8f, -35f),
                     playerSpawnHeading = 0f, // Facing North (Up) along SW Avenue
                     destinationPosition = new Vector2(46.0f, 39.4f),
                     destinationLabel = "Regional Emergency Command Center",

@@ -86,8 +86,8 @@ namespace TrafficTown2D.UI
                 }
             }
 
-            baseRoadMesh.color = ThemeColors.InkBlack;
-            centerDashesMesh.color = ThemeColors.RoadDashedYellow;
+            baseRoadMesh.color = ThemeColors.MenuRoadPlum;
+            centerDashesMesh.color = ThemeColors.MenuSnowWhite;
             baseRoadMesh.raycastTarget = false;
             centerDashesMesh.raycastTarget = false;
 

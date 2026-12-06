@@ -19,7 +19,28 @@ namespace TrafficTown2D.Quiz
         private int wrongCount;
         private bool hasAnsweredCurrentQuestion;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void OnAfterQuizSceneLoad()
+        {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != SceneLoader.QuizSceneName) return;
+            QuizManager mgr = FindAnyObjectByType<QuizManager>();
+            if (mgr == null)
+            {
+                GameObject go = new GameObject("QuizManager");
+                mgr = go.AddComponent<QuizManager>();
+            }
+            if (mgr.activeQuestions == null || mgr.activeQuestions.Count == 0)
+            {
+                mgr.EnsureInitialized();
+            }
+        }
+
         private void Start()
+        {
+            EnsureInitialized();
+        }
+
+        public void EnsureInitialized()
         {
             if (uiController == null)
             {
@@ -36,7 +57,10 @@ namespace TrafficTown2D.Quiz
                 uiController.BindNextButtonCallback(OnNextButtonClicked);
             }
 
-            StartNewQuiz();
+            if (activeQuestions == null || activeQuestions.Count == 0)
+            {
+                StartNewQuiz();
+            }
         }
 
         public void StartNewQuiz()

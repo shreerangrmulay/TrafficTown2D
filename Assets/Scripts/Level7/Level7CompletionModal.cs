@@ -29,6 +29,9 @@ namespace TrafficTown2D.Level7
         private void Awake()
         {
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+            Transform modalCard = transform.Find("ModalCard");
+            if (modalCard != null) StickerHUDHelper.RestyleCardNavy(modalCard.gameObject, ThemeColors.MenuRoseOutline);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
             WireButtons();
             gameObject.SetActive(false);
         }

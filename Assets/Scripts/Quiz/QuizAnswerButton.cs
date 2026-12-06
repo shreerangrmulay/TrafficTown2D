@@ -21,15 +21,26 @@ namespace TrafficTown2D.Quiz
         private int optionIndex;
         private Action<int> onClickCallback;
         private string cachedLetter = "A";
+        private bool isPressed;
 
-        private static readonly Color NormalBtnColor = ThemeColors.White;
-        private static readonly Color NormalBadgeColor = ThemeColors.Purple;
-        private static readonly Color CorrectBtnColor = new Color32(0xDC, 0xFC, 0xE7, 0xFF);
-        private static readonly Color CorrectBadgeColor = ThemeColors.GoGreen;
-        private static readonly Color WrongBtnColor = new Color32(0xFE, 0xE2, 0xE2, 0xFF);
-        private static readonly Color WrongBadgeColor = ThemeColors.StopRed;
-        private static readonly Color DimBtnColor = new Color(0.93f, 0.93f, 0.93f, 1f);
-        private static readonly Color DimBadgeColor = new Color(0.75f, 0.70f, 0.85f, 1f);
+        private static readonly Color NormalBtnColor = ThemeColors.LightCardCream;
+        private static readonly Color HoverBtnColor = ThemeColors.MenuBlushCream;
+        private static readonly Color NormalBadgeColor = ThemeColors.MenuBabyPink;
+        private static readonly Color NormalTextColor = ThemeColors.LightTextInk;
+
+        private static readonly Color CorrectBtnColor = ThemeColors.LightMint;
+        private static readonly Color CorrectBadgeColor = new Color32(0xA7, 0xF3, 0xD0, 0xFF);
+        private static readonly Color CorrectTextColor = ThemeColors.LightTextPositive;
+
+        private static readonly Color WrongBtnColor = new Color32(0xFE, 0xCA, 0xCA, 0xFF);
+        private static readonly Color WrongBadgeColor = new Color32(0xFC, 0xA5, 0xA5, 0xFF);
+        private static readonly Color WrongTextColor = ThemeColors.LightTextDanger;
+
+        private static readonly Color DimBtnColor = new Color32(0xF1, 0xF5, 0xF9, 0xFF);
+        private static readonly Color DimBadgeColor = new Color32(0xE2, 0xE8, 0xF0, 0xFF);
+        private static readonly Color DimTextColor = ThemeColors.LightTextDisabled;
+
+        private static readonly Color SoftRoseShadow = new Color(0.78f, 0.29f, 0.50f, 0.28f);
 
         private void Awake()
         {
@@ -55,6 +66,7 @@ namespace TrafficTown2D.Quiz
                 buttonImage.raycastTarget = true;
                 buttonImage.color = NormalBtnColor;
             }
+            StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.MenuRoseOutline);
 
             // Clean up any legacy sibling shadows or conflicting objects
             if (transform.parent != null)
@@ -65,7 +77,7 @@ namespace TrafficTown2D.Quiz
 
             // Ensure native drop shadow on button
             Shadow shadow = GetComponent<Shadow>() ?? gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+            shadow.effectColor = SoftRoseShadow;
             shadow.effectDistance = new Vector2(0f, -4f);
 
             if (letterBadgeImage == null)
@@ -88,7 +100,7 @@ namespace TrafficTown2D.Quiz
             if (optionLabelText != null)
             {
                 optionLabelText.raycastTarget = false;
-                optionLabelText.color = ThemeColors.Ink;
+                optionLabelText.color = NormalTextColor;
                 optionLabelText.fontStyle = FontStyles.Bold;
             }
 
@@ -101,7 +113,7 @@ namespace TrafficTown2D.Quiz
             if (optionLetterText != null)
             {
                 optionLetterText.raycastTarget = false;
-                optionLetterText.color = Color.white;
+                optionLetterText.color = NormalTextColor;
                 optionLetterText.fontStyle = FontStyles.Bold;
             }
 
@@ -119,8 +131,13 @@ namespace TrafficTown2D.Quiz
             }
 
             Shadow shadow = GetComponent<Shadow>() ?? gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+            shadow.effectColor = SoftRoseShadow;
             shadow.effectDistance = new Vector2(0f, -4f);
+        }
+
+        public void SetCallback(Action<int> callback)
+        {
+            onClickCallback = callback;
         }
 
         public void Setup(int index, string text, Action<int> callback)
@@ -144,11 +161,18 @@ namespace TrafficTown2D.Quiz
                 button.interactable = true;
             }
 
+            if (isPressed)
+            {
+                transform.localPosition -= new Vector3(0f, -2f, 0f);
+                isPressed = false;
+            }
+
             if (buttonImage != null)
             {
                 buttonImage.color = NormalBtnColor;
                 buttonImage.raycastTarget = true;
             }
+            StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.MenuRoseOutline);
 
             if (letterBadgeImage != null)
             {
@@ -158,12 +182,12 @@ namespace TrafficTown2D.Quiz
             if (optionLetterText != null)
             {
                 optionLetterText.text = cachedLetter;
-                optionLetterText.color = Color.white;
+                optionLetterText.color = NormalTextColor;
             }
 
             if (optionLabelText != null)
             {
-                optionLabelText.color = ThemeColors.Ink;
+                optionLabelText.color = NormalTextColor;
             }
         }
 
@@ -181,47 +205,51 @@ namespace TrafficTown2D.Quiz
                 if (isCorrect)
                 {
                     buttonImage.color = CorrectBtnColor;
+                    StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.Emerald);
                     if (letterBadgeImage != null) letterBadgeImage.color = CorrectBadgeColor;
                     if (optionLetterText != null)
                     {
                         optionLetterText.text = cachedLetter;
-                        optionLetterText.color = Color.white;
+                        optionLetterText.color = CorrectTextColor;
                     }
-                    if (optionLabelText != null) optionLabelText.color = ThemeColors.Ink;
+                    if (optionLabelText != null) optionLabelText.color = CorrectTextColor;
                 }
                 else
                 {
                     buttonImage.color = WrongBtnColor;
+                    StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.Crimson);
                     if (letterBadgeImage != null) letterBadgeImage.color = WrongBadgeColor;
                     if (optionLetterText != null)
                     {
                         optionLetterText.text = cachedLetter;
-                        optionLetterText.color = Color.white;
+                        optionLetterText.color = WrongTextColor;
                     }
-                    if (optionLabelText != null) optionLabelText.color = ThemeColors.Ink;
+                    if (optionLabelText != null) optionLabelText.color = WrongTextColor;
                 }
             }
             else if (revealCorrect && isCorrect)
             {
                 buttonImage.color = CorrectBtnColor;
+                StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.Emerald);
                 if (letterBadgeImage != null) letterBadgeImage.color = CorrectBadgeColor;
                 if (optionLetterText != null)
                 {
                     optionLetterText.text = cachedLetter;
-                    optionLetterText.color = Color.white;
+                    optionLetterText.color = CorrectTextColor;
                 }
-                if (optionLabelText != null) optionLabelText.color = ThemeColors.Ink;
+                if (optionLabelText != null) optionLabelText.color = CorrectTextColor;
             }
             else
             {
                 buttonImage.color = DimBtnColor;
+                StickerAssetFactory.ApplyCardOutline(gameObject, new Color32(0xCB, 0xD5, 0xE1, 0xFF));
                 if (letterBadgeImage != null) letterBadgeImage.color = DimBadgeColor;
                 if (optionLetterText != null)
                 {
                     optionLetterText.text = cachedLetter;
-                    optionLetterText.color = Color.white;
+                    optionLetterText.color = DimTextColor;
                 }
-                if (optionLabelText != null) optionLabelText.color = new Color(0.40f, 0.40f, 0.40f, 1f);
+                if (optionLabelText != null) optionLabelText.color = DimTextColor;
             }
         }
 
@@ -239,7 +267,8 @@ namespace TrafficTown2D.Quiz
         {
             if (button != null && button.interactable && buttonImage != null)
             {
-                buttonImage.color = new Color(0.95f, 0.94f, 1f, 1f);
+                buttonImage.color = HoverBtnColor;
+                StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.MenuBubblegumPink);
             }
         }
 
@@ -248,21 +277,24 @@ namespace TrafficTown2D.Quiz
             if (button != null && button.interactable && buttonImage != null)
             {
                 buttonImage.color = NormalBtnColor;
+                StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.MenuRoseOutline);
             }
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (button != null && button.interactable)
+            if (button != null && button.interactable && !isPressed)
             {
+                isPressed = true;
                 transform.localPosition += new Vector3(0f, -2f, 0f);
             }
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (button != null && button.interactable)
+            if (isPressed)
             {
+                isPressed = false;
                 transform.localPosition -= new Vector3(0f, -2f, 0f);
             }
         }

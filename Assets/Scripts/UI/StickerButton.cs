@@ -29,8 +29,10 @@ namespace TrafficTown2D.UI
         [SerializeField] private float hoverLift = 2f;
 
         [Header("Normal Colors")]
-        [SerializeField] private Color normalFillColor = Color.white;
-        [SerializeField] private Color normalTextColor = new Color32(0x17, 0x17, 0x17, 0xFF);
+        [SerializeField] private Color normalFillColor = new Color32(0xFF, 0xFD, 0xFC, 0xF5);
+        [SerializeField] private Color normalTextColor = new Color32(0x1E, 0x29, 0x3B, 0xFF);
+        [SerializeField] private Color disabledFillColor = new Color32(0xF1, 0xF5, 0xF9, 0xCC);
+        [SerializeField] private Color disabledTextColor = new Color32(0x64, 0x74, 0x8B, 0xFF);
 
         private Vector2 baseFacePosition = Vector2.zero;
         private bool isPointerOver = false;
@@ -72,6 +74,13 @@ namespace TrafficTown2D.UI
             normalFillColor = fill;
             normalTextColor = txtColor;
             if (faceTransform != null) baseFacePosition = Vector2.zero;
+            UpdateVisualState();
+        }
+
+        public void ConfigureDisabledColors(Color disabledFill, Color disabledTxt)
+        {
+            disabledFillColor = disabledFill;
+            disabledTextColor = disabledTxt;
             UpdateVisualState();
         }
 
@@ -182,7 +191,7 @@ namespace TrafficTown2D.UI
 
             if (!interactable)
             {
-                // Disabled: Ink at 10% fill, Ink at 55% text, no shadow
+                // Disabled: Muted Slate fill, Muted Slate text, no shadow
                 if (faceTransform != transform)
                 {
                     faceTransform.anchoredPosition = baseFacePosition;
@@ -190,11 +199,11 @@ namespace TrafficTown2D.UI
                 if (shadowObject != null) shadowObject.SetActive(false);
                 if (faceImage != null)
                 {
-                    faceImage.color = new Color32(0x17, 0x17, 0x17, 26); // 10% Ink fill
+                    faceImage.color = disabledFillColor;
                 }
                 if (labelText != null)
                 {
-                    labelText.color = new Color32(0x17, 0x17, 0x17, 140); // 55% Ink text
+                    labelText.color = disabledTextColor;
                 }
                 return;
             }

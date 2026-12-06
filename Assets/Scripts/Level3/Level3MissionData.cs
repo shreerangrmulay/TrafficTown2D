@@ -54,7 +54,7 @@ namespace TrafficTown2D.Level3
             {
                 new MissionConfig { index = 1, name = "SCHOOL ZONE", subtitle = "CONTROL YOUR SPEED", objective = "Slow down to 20 km/h and stop for crossing pedestrians.", speedLimit = 20f, reward = 30, speedingPenalty = 20, mistakePenalty = 30 },
                 new MissionConfig { index = 2, name = "INTERSECTION", subtitle = "OBEY THE SIGNAL", objective = "Stop at the red light and cross only on green.", speedLimit = 40f, reward = 40, speedingPenalty = 20, mistakePenalty = 25 },
-                new MissionConfig { index = 3, name = "EMERGENCY VEHICLE", subtitle = "GIVE WAY", objective = "Pull over to the right and stop to allow the ambulance to pass.", speedLimit = 40f, reward = 40, speedingPenalty = 20, mistakePenalty = 30 },
+                new MissionConfig { index = 3, name = "EMERGENCY VEHICLE", subtitle = "GIVE WAY", objective = "Pull over to the left and stop to allow the ambulance to pass.", speedLimit = 40f, reward = 40, speedingPenalty = 20, mistakePenalty = 30 },
                 new MissionConfig { index = 4, name = "DISTRACTION", subtitle = "STAY FOCUSED", objective = "Ignore phone alerts and keep your full attention on the road.", speedLimit = 40f, reward = 30, speedingPenalty = 20, mistakePenalty = 25 },
                 new MissionConfig { index = 5, name = "FINAL CITY DRIVE", subtitle = "APPLY EVERYTHING", objective = "Maintain safe speed, watch for hazards, and drive to the finish line!", speedLimit = 30f, reward = 50, speedingPenalty = 20, mistakePenalty = 20 }
             };

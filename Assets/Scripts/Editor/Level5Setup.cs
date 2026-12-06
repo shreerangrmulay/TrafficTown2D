@@ -310,11 +310,11 @@ namespace TrafficTown2D.Editor
                 CreateWorldSprite(world, $"LaneDash_W_T_{x:0.0}", new Vector3(x, 2.4f, 0f), new Vector3(0.7f, 0.08f, 1f), whiteLineCol, -8);
             }
 
-            // Stop Lines (at ±7.6f across incoming lanes, width 4.8f, thickness 0.28f)
-            CreateWorldSprite(world, "StopLine_North", new Vector3(-2.4f, 7.6f, 0f), new Vector3(4.8f, 0.28f, 1f), whiteLineCol, -7);
-            CreateWorldSprite(world, "StopLine_South", new Vector3(2.4f, -7.6f, 0f), new Vector3(4.8f, 0.28f, 1f), whiteLineCol, -7);
-            CreateWorldSprite(world, "StopLine_East", new Vector3(7.6f, 2.4f, 0f), new Vector3(0.28f, 4.8f, 1f), whiteLineCol, -7);
-            CreateWorldSprite(world, "StopLine_West", new Vector3(-7.6f, -2.4f, 0f), new Vector3(0.28f, 4.8f, 1f), whiteLineCol, -7);
+            // Stop Lines (at ±7.6f across Indian LHT incoming left-side lanes, width 4.8f, thickness 0.28f)
+            CreateWorldSprite(world, "StopLine_North", new Vector3(2.4f, 7.6f, 0f), new Vector3(4.8f, 0.28f, 1f), whiteLineCol, -7);
+            CreateWorldSprite(world, "StopLine_South", new Vector3(-2.4f, -7.6f, 0f), new Vector3(4.8f, 0.28f, 1f), whiteLineCol, -7);
+            CreateWorldSprite(world, "StopLine_East", new Vector3(7.6f, -2.4f, 0f), new Vector3(0.28f, 4.8f, 1f), whiteLineCol, -7);
+            CreateWorldSprite(world, "StopLine_West", new Vector3(-7.6f, 2.4f, 0f), new Vector3(0.28f, 4.8f, 1f), whiteLineCol, -7);
 
             // Zebra Crosswalks (at ±6.2f, 11 crisp stripes spanning 9.6-wide road)
             CreateZebraCrossingGroup(world, "Crosswalk_North", new Vector3(0f, 6.2f, 0f), isHorizontalRoad: false);
@@ -328,18 +328,22 @@ namespace TrafficTown2D.Editor
             CreateWorldSprite(world, "Sidewalk_SW", new Vector3(-24.8f, -15.8f, 0f), new Vector3(40f, 22f, 1f), sidewalkCol, -11);
             CreateWorldSprite(world, "Sidewalk_SE", new Vector3(24.8f, -15.8f, 0f), new Vector3(40f, 22f, 1f), sidewalkCol, -11);
 
-            // Curbs (darker borders along sidewalk boundaries at ±4.95f)
+            // Curbs (darker borders along sidewalk boundaries at ±4.95f with corner cap fill)
             CreateWorldSprite(world, "Curb_NW_H", new Vector3(-24.8f, 4.95f, 0f), new Vector3(40f, 0.3f, 1f), curbCol, -10);
             CreateWorldSprite(world, "Curb_NW_V", new Vector3(-4.95f, 15.8f, 0f), new Vector3(0.3f, 22f, 1f), curbCol, -10);
+            CreateWorldSprite(world, "Curb_NW_Corner", new Vector3(-4.95f, 4.95f, 0f), new Vector3(0.3f, 0.3f, 1f), curbCol, -10);
 
             CreateWorldSprite(world, "Curb_NE_H", new Vector3(24.8f, 4.95f, 0f), new Vector3(40f, 0.3f, 1f), curbCol, -10);
             CreateWorldSprite(world, "Curb_NE_V", new Vector3(4.95f, 15.8f, 0f), new Vector3(0.3f, 22f, 1f), curbCol, -10);
+            CreateWorldSprite(world, "Curb_NE_Corner", new Vector3(4.95f, 4.95f, 0f), new Vector3(0.3f, 0.3f, 1f), curbCol, -10);
 
             CreateWorldSprite(world, "Curb_SW_H", new Vector3(-24.8f, -4.95f, 0f), new Vector3(40f, 0.3f, 1f), curbCol, -10);
             CreateWorldSprite(world, "Curb_SW_V", new Vector3(-4.95f, -15.8f, 0f), new Vector3(0.3f, 22f, 1f), curbCol, -10);
+            CreateWorldSprite(world, "Curb_SW_Corner", new Vector3(-4.95f, -4.95f, 0f), new Vector3(0.3f, 0.3f, 1f), curbCol, -10);
 
             CreateWorldSprite(world, "Curb_SE_H", new Vector3(24.8f, -4.95f, 0f), new Vector3(40f, 0.3f, 1f), curbCol, -10);
             CreateWorldSprite(world, "Curb_SE_V", new Vector3(4.95f, -15.8f, 0f), new Vector3(0.3f, 22f, 1f), curbCol, -10);
+            CreateWorldSprite(world, "Curb_SE_Corner", new Vector3(4.95f, -4.95f, 0f), new Vector3(0.3f, 0.3f, 1f), curbCol, -10);
 
             // Central Safety Island Podium (at 0,0 - provides 1.5 - 2 vehicle widths clearance from inner lanes at ±1.6)
             CreateWorldSprite(world, "Podium_Outer", Vector3.zero, new Vector3(2.7f, 2.7f, 1f), curbCol, -8, true);
@@ -440,17 +444,17 @@ namespace TrafficTown2D.Editor
         {
             GameObject signalGroup = FindOrCreateChild(world, "TrafficSignals");
 
-            // Signal for Southbound traffic (facing North, placed at NW corner stop line)
-            southLight = BuildSignalPole(signalGroup.transform, "Signal_Southbound", new Vector3(-5.5f, 7.6f, 0f), 0f);
+            // Indian LHT: traffic signals sit on the driver's left roadside at each approach stop line
+            southLight = BuildSignalPole(signalGroup.transform, "Signal_Southbound", new Vector3(5.5f, 7.6f, 0f), 0f);
 
-            // Signal for Northbound traffic (facing South, placed at SE corner stop line)
-            northLight = BuildSignalPole(signalGroup.transform, "Signal_Northbound", new Vector3(5.5f, -7.6f, 0f), 180f);
+            // Signal for Northbound traffic (facing South, placed at SW corner stop line)
+            northLight = BuildSignalPole(signalGroup.transform, "Signal_Northbound", new Vector3(-5.5f, -7.6f, 0f), 180f);
 
-            // Signal for Westbound traffic (facing East, placed at NE corner stop line)
-            westLight = BuildSignalPole(signalGroup.transform, "Signal_Westbound", new Vector3(7.6f, 5.5f, 0f), -90f);
+            // Signal for Westbound traffic (facing East, placed at SE corner stop line)
+            westLight = BuildSignalPole(signalGroup.transform, "Signal_Westbound", new Vector3(7.6f, -5.5f, 0f), -90f);
 
-            // Signal for Eastbound traffic (facing West, placed at SW corner stop line)
-            eastLight = BuildSignalPole(signalGroup.transform, "Signal_Eastbound", new Vector3(-7.6f, -5.5f, 0f), 90f);
+            // Signal for Eastbound traffic (facing West, placed at NW corner stop line)
+            eastLight = BuildSignalPole(signalGroup.transform, "Signal_Eastbound", new Vector3(-7.6f, 5.5f, 0f), 90f);
         }
 
         private static Level3TrafficLight BuildSignalPole(Transform parent, string name, Vector3 pos, float rotationZ)
@@ -594,7 +598,7 @@ namespace TrafficTown2D.Editor
             GameObject toast = CreateUIPanel(hud.transform, "FeedbackToast", new Color(0.08f, 0.12f, 0.18f, 0.95f), roundedPanelSprite);
             SetRect(toast.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(560f, 48f));
             CanvasGroup toastCg = toast.AddComponent<CanvasGroup>();
-            TMP_Text toastMsg = CreateUIText(toast.transform, "Message", "✓ Safe phase transition completed.", 14, TextAlignmentOptions.Center, new Vector2(540f, 38f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            TMP_Text toastMsg = CreateUIText(toast.transform, "Message", "[OK] Safe phase transition completed.", 14, TextAlignmentOptions.Center, new Vector2(540f, 38f), Vector2.zero, new Vector2(0.5f, 0.5f));
             toastMsg.color = Color.white;
             toastMsg.fontStyle = FontStyles.Bold;
             toast.SetActive(false);
@@ -661,7 +665,7 @@ namespace TrafficTown2D.Editor
             outline.effectColor = new Color(0.98f, 0.80f, 0.22f, 0.8f);
             outline.effectDistance = new Vector2(3f, 3f);
 
-            TMP_Text compTitle = CreateUIText(certCard.transform, "Title", "🏆 TRAFFIC SAFETY MASTER 🏆", 28, TextAlignmentOptions.Center, new Vector2(700f, 44f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
+            TMP_Text compTitle = CreateUIText(certCard.transform, "Title", "TRAFFIC SAFETY MASTER", 28, TextAlignmentOptions.Center, new Vector2(700f, 44f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
             compTitle.color = TrafficTownTheme.AccentColor;
             compTitle.fontStyle = FontStyles.Bold;
 
@@ -678,11 +682,11 @@ namespace TrafficTown2D.Editor
 
             string[] levels = new string[]
             {
-                "✓ Level 1: Pedestrian Basics",
-                "✓ Level 2: Smart Crossing",
-                "✓ Level 3: Safe Driving",
-                "✓ Level 4: Night Driving",
-                "✓ Level 5: Traffic Controller"
+                "[OK] Level 1: Pedestrian Basics",
+                "[OK] Level 2: Smart Crossing",
+                "[OK] Level 3: Safe Driving",
+                "[OK] Level 4: Night Driving",
+                "[OK] Level 5: Traffic Controller"
             };
 
             for (int i = 0; i < levels.Length; i++)

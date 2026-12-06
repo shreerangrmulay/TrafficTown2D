@@ -83,7 +83,7 @@ namespace TrafficTown2D.Level5
             // Minor safety recovery only up to MaxSafetyCap
             safetyScore = Mathf.Min(MaxSafetyCap, safetyScore + 0.5f);
             SafetyScoreChanged?.Invoke(SafetyScore);
-            FeedbackTriggered?.Invoke("✓ Safe phase transition completed.");
+            FeedbackTriggered?.Invoke("[OK] Safe phase transition completed.");
         }
 
         public void OnVehicleCleared(int total)
@@ -99,7 +99,7 @@ namespace TrafficTown2D.Level5
             // Pedestrians award score without erasing collision penalties
             safetyScore = Mathf.Min(MaxSafetyCap, safetyScore + 0.2f);
             SafetyScoreChanged?.Invoke(SafetyScore);
-            FeedbackTriggered?.Invoke("✓ Pedestrians crossed safely.");
+            FeedbackTriggered?.Invoke("[OK] Pedestrians crossed safely.");
         }
 
         public void OnEmergencyResolved(bool fast)
@@ -132,7 +132,7 @@ namespace TrafficTown2D.Level5
             safetyScore = Mathf.Clamp(safetyScore - 25f, 0f, MaxSafetyCap);
 
             SafetyScoreChanged?.Invoke(SafetyScore);
-            FeedbackTriggered?.Invoke("💥 Traffic collision! Tow truck clearing accident (Press [C] for quick clear)!");
+            FeedbackTriggered?.Invoke("[!] Traffic collision! Tow truck clearing accident (Press [C] for quick clear)!");
 
             if (safetyScore <= 0f)
             {
@@ -145,12 +145,12 @@ namespace TrafficTown2D.Level5
 
         public void OnQueueWarning(string msg)
         {
-            FeedbackTriggered?.Invoke($"⚠️ {msg}");
+            FeedbackTriggered?.Invoke($"[!] {msg}");
         }
 
         public void OnPedestrianWarning(string msg)
         {
-            FeedbackTriggered?.Invoke($"⚠️ {msg}");
+            FeedbackTriggered?.Invoke($"[!] {msg}");
             safetyScore = Mathf.Max(0f, safetyScore - 4f);
             SafetyScoreChanged?.Invoke(SafetyScore);
         }

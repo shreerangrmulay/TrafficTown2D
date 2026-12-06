@@ -118,10 +118,13 @@ namespace TrafficTown2D.Level3
             LevelIntroController.Ensure(transform);
             StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
             {
-                ("A / D", "Steer"),
                 ("W / S", "Drive"),
-                ("SPACE", "Brake")
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal")
             });
+            RestyleFeedbackBanner(false);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
         public void TogglePause()
@@ -179,7 +182,7 @@ namespace TrafficTown2D.Level3
             if (currentSpeedText != null)
             {
                 currentSpeedText.text = $"{spd} <size=14>km/h</size>";
-                currentSpeedText.color = currentKmh > (limitKmh + 2f) ? ThemeColors.StopRed : ThemeColors.Ink;
+                currentSpeedText.color = currentKmh > (limitKmh + 2f) ? ThemeColors.Crimson : ThemeColors.LightTextInk;
             }
 
             if (speedLimitText != null)
@@ -189,7 +192,7 @@ namespace TrafficTown2D.Level3
 
             if (speedometerBadge != null)
             {
-                speedometerBadge.color = currentKmh > (limitKmh + 2f) ? ThemeColors.StopRed : ThemeColors.Purple;
+                speedometerBadge.color = currentKmh > (limitKmh + 2f) ? ThemeColors.LightCoral : ThemeColors.LightPrimaryLavender;
             }
         }
 
@@ -253,12 +256,13 @@ namespace TrafficTown2D.Level3
         private IEnumerator ShowFeedbackRoutine(string message, bool isWarning)
         {
             feedbackBanner.SetActive(true);
+            RestyleFeedbackBanner(isWarning);
 
             if (feedbackIconText != null)
             {
                 // Note: using ASCII-safe characters to avoid TMP missing glyph warnings
-                feedbackIconText.text = isWarning ? "!" : "[OK]";
-                feedbackIconText.color = isWarning ? TrafficTownTheme.WarningColor : TrafficTownTheme.SuccessColor;
+                feedbackIconText.text = isWarning ? "!" : "OK";
+                feedbackIconText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
             }
 
             if (feedbackMessageText != null)
@@ -298,6 +302,44 @@ namespace TrafficTown2D.Level3
             feedbackRoutine = null;
         }
 
+        private void RestyleFeedbackBanner(bool isWarning)
+        {
+            if (feedbackBanner == null) return;
+            RectTransform rt = feedbackBanner.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -16f);
+                rt.sizeDelta = new Vector2(460f, 44f);
+            }
+
+            Image img = feedbackBanner.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = StickerAssetFactory.GetPill();
+                img.type = Image.Type.Sliced;
+                img.color = isWarning ? ThemeColors.LightCoral : ThemeColors.LightMint;
+                img.raycastTarget = false;
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarning ? ThemeColors.Crimson : ThemeColors.Emerald);
+            }
+
+            if (feedbackMessageText != null)
+            {
+                feedbackMessageText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
+                feedbackMessageText.fontSize = 14f;
+                feedbackMessageText.fontStyle = FontStyles.Bold;
+                feedbackMessageText.raycastTarget = false;
+            }
+
+            if (feedbackIconText != null)
+            {
+                feedbackIconText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
+                feedbackIconText.raycastTarget = false;
+            }
+        }
+
         public void ShowDistractionPopup(Action<bool> callback)
         {
             distractionCallback = callback;
@@ -330,11 +372,11 @@ namespace TrafficTown2D.Level3
             }
             if (distractionModal == null) return;
 
-            // 1. Full-screen 60% dark ink backdrop
+            // 1. Full-screen light pastel backdrop
             StickerHUDHelper.SetFullScreen(distractionModal.GetComponent<RectTransform>());
             Image bg = distractionModal.GetComponent<Image>() ?? distractionModal.AddComponent<Image>();
             bg.sprite = null;
-            bg.color = new Color32(0x17, 0x17, 0x17, 153);
+            bg.color = ThemeColors.LightModalBackdrop;
             bg.raycastTarget = true;
 
             // 2. Find and activate Card
@@ -363,7 +405,7 @@ namespace TrafficTown2D.Level3
                 }
             }
 
-            // 3. Style Card to Sun Yellow with 4px ink border
+            // 3. Style Card to Deep Slate Navy with Warm Gold border
             RectTransform cr = cardT.GetComponent<RectTransform>();
             cr.anchorMin = new Vector2(0.5f, 0.5f);
             cr.anchorMax = new Vector2(0.5f, 0.5f);
@@ -373,12 +415,13 @@ namespace TrafficTown2D.Level3
 
             Image cardImg = cardT.GetComponent<Image>() ?? cardT.gameObject.AddComponent<Image>();
             cardImg.sprite = StickerAssetFactory.GetCard();
-            cardImg.color = ThemeColors.SunYellow;
+            cardImg.color = ThemeColors.LightCardCream;
             cardImg.type = Image.Type.Sliced;
             cardImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCardOutline(cardT.gameObject, ThemeColors.MenuRoseOutline);
 
             Shadow cShadow = cardT.GetComponent<Shadow>() ?? cardT.gameObject.AddComponent<Shadow>();
-            cShadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+            cShadow.effectColor = ThemeColors.LightCardShadow;
             cShadow.effectDistance = new Vector2(0f, -8f);
 
             // 4. Top Pill Badge: "IN-CAR NOTIFICATION" (Dedicated pill container + child text)
@@ -399,9 +442,10 @@ namespace TrafficTown2D.Level3
             Image bImg = badgePill.GetComponent<Image>();
             if (bImg == null) bImg = badgePill.gameObject.AddComponent<Image>();
             bImg.sprite = StickerAssetFactory.GetPill();
-            bImg.color = ThemeColors.Lilac;
+            bImg.color = ThemeColors.LightLavender;
             bImg.type = Image.Type.Sliced;
             bImg.raycastTarget = false;
+            StickerAssetFactory.ApplyPillOutline(badgePill.gameObject, ThemeColors.LightLavenderBorder);
 
             Transform badgeTextT = cardT.Find("ModalBadge") ?? badgePill.Find("Text");
             if (badgeTextT != null)
@@ -419,7 +463,7 @@ namespace TrafficTown2D.Level3
             bTxt.text = "IN-CAR NOTIFICATION";
             bTxt.fontSize = 13.5f;
             bTxt.fontStyle = FontStyles.Bold;
-            bTxt.color = ThemeColors.Ink;
+            bTxt.color = ThemeColors.LightTextViolet;
             bTxt.alignment = TextAlignmentOptions.Center;
             bTxt.raycastTarget = false;
             StickerHUDHelper.SetFullScreen(bTxt.rectTransform);
@@ -430,7 +474,7 @@ namespace TrafficTown2D.Level3
             if (tTmp != null)
             {
                 tTmp.text = "Incoming Phone Alert!";
-                tTmp.color = ThemeColors.Ink;
+                tTmp.color = ThemeColors.LightTextInk;
                 tTmp.fontStyle = FontStyles.Bold;
                 tTmp.fontSize = 24f;
                 tTmp.alignment = TextAlignmentOptions.Center;
@@ -443,7 +487,7 @@ namespace TrafficTown2D.Level3
                 tr.sizeDelta = new Vector2(480f, 32f);
             }
 
-            // 6. White Tip / Prompt Box
+            // 6. Tip / Prompt Box
             Transform promptBox = cardT.Find("PromptBox");
             if (promptBox == null)
             {
@@ -460,9 +504,10 @@ namespace TrafficTown2D.Level3
 
             Image prImg = promptBox.GetComponent<Image>() ?? promptBox.gameObject.AddComponent<Image>();
             prImg.sprite = StickerAssetFactory.GetCard();
-            prImg.color = ThemeColors.White;
+            prImg.color = ThemeColors.LightSkyMist;
             prImg.type = Image.Type.Sliced;
             prImg.raycastTarget = false;
+            StickerAssetFactory.ApplyCardOutline(promptBox.gameObject, ThemeColors.SkyBlue);
 
             Transform promptT = cardT.Find("ModalPrompt") ?? cardT.Find("Prompt");
             TMP_Text pTmp = promptT != null ? promptT.GetComponent<TMP_Text>() : null;
@@ -470,7 +515,7 @@ namespace TrafficTown2D.Level3
             {
                 pTmp.transform.SetParent(promptBox, false);
                 pTmp.text = "A new text message just arrived on your phone!\nWhat is the safest choice while driving on the road?";
-                pTmp.color = ThemeColors.Ink;
+                pTmp.color = ThemeColors.LightTextInk;
                 pTmp.fontStyle = FontStyles.Bold;
                 pTmp.fontSize = 16f;
                 pTmp.lineSpacing = 1.15f;
@@ -484,7 +529,7 @@ namespace TrafficTown2D.Level3
                 ptr.sizeDelta = new Vector2(-28f, -20f);
             }
 
-            // 7. Ignore Button (Safe choice: Green primary sticker button)
+            // 7. Ignore Button (Safe choice: Pastel Mint button with Emerald outline)
             if (ignoreButton == null)
             {
                 ignoreButton = cardT.Find("BtnIgnore")?.GetComponent<Button>() ?? cardT.Find("IgnoreButton")?.GetComponent<Button>();
@@ -503,19 +548,20 @@ namespace TrafficTown2D.Level3
 
                 Image iImg = ignoreButton.GetComponent<Image>() ?? ignoreButton.gameObject.AddComponent<Image>();
                 iImg.sprite = StickerAssetFactory.GetButtonPrimary();
-                iImg.color = ThemeColors.GoGreen;
+                iImg.color = ThemeColors.LightMint;
                 iImg.type = Image.Type.Sliced;
                 iImg.raycastTarget = true;
+                StickerAssetFactory.ApplyButtonOutline(ignoreButton.gameObject, ThemeColors.Emerald, true);
 
                 Shadow iShadow = ignoreButton.GetComponent<Shadow>() ?? ignoreButton.gameObject.AddComponent<Shadow>();
-                iShadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+                iShadow.effectColor = ThemeColors.LightCardShadow;
                 iShadow.effectDistance = new Vector2(0f, -5f);
 
                 TMP_Text iTmp = ignoreButton.GetComponentInChildren<TMP_Text>();
                 if (iTmp != null)
                 {
-                    iTmp.text = "IGNORE MESSAGE\n<size=12><color=#DCFCE7><b>(+30 Safe Action)</b></color></size>";
-                    iTmp.color = Color.white;
+                    iTmp.text = "IGNORE MESSAGE\n<size=12><color=#047857><b>(+30 Safe Action)</b></color></size>";
+                    iTmp.color = ThemeColors.LightTextPositive;
                     iTmp.fontSize = 15f;
                     iTmp.fontStyle = FontStyles.Bold;
                     iTmp.alignment = TextAlignmentOptions.Center;
@@ -527,7 +573,7 @@ namespace TrafficTown2D.Level3
                 ignoreButton.onClick.AddListener(() => OnDistractionButtonPressed(true));
             }
 
-            // 8. Open Button (Dangerous choice: White secondary button with Red text)
+            // 8. Open Button (Dangerous choice: Pastel Coral button with Crimson outline & dark danger text)
             if (openButton == null)
             {
                 openButton = cardT.Find("BtnOpen")?.GetComponent<Button>() ?? cardT.Find("OpenButton")?.GetComponent<Button>();
@@ -546,19 +592,20 @@ namespace TrafficTown2D.Level3
 
                 Image oImg = openButton.GetComponent<Image>() ?? openButton.gameObject.AddComponent<Image>();
                 oImg.sprite = StickerAssetFactory.GetButtonSecondary();
-                oImg.color = ThemeColors.White;
+                oImg.color = ThemeColors.LightCoral;
                 oImg.type = Image.Type.Sliced;
                 oImg.raycastTarget = true;
+                StickerAssetFactory.ApplyButtonOutline(openButton.gameObject, ThemeColors.Crimson, false);
 
                 Shadow oShadow = openButton.GetComponent<Shadow>() ?? openButton.gameObject.AddComponent<Shadow>();
-                oShadow.effectColor = new Color(0.09f, 0.09f, 0.09f, 0.75f);
+                oShadow.effectColor = ThemeColors.LightCardShadow;
                 oShadow.effectDistance = new Vector2(0f, -5f);
 
                 TMP_Text oTmp = openButton.GetComponentInChildren<TMP_Text>();
                 if (oTmp != null)
                 {
-                    oTmp.text = "OPEN MESSAGE\n<size=12><color=#DC2626><b>(-25 Distraction)</b></color></size>";
-                    oTmp.color = ThemeColors.StopRed;
+                    oTmp.text = "OPEN MESSAGE\n<size=12><color=#991B1B><b>(-25 Distraction)</b></color></size>";
+                    oTmp.color = ThemeColors.LightTextDanger;
                     oTmp.fontSize = 15f;
                     oTmp.fontStyle = FontStyles.Bold;
                     oTmp.alignment = TextAlignmentOptions.Center;

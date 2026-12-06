@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using TrafficTown2D.UI;
 
 namespace TrafficTown2D.Level7
 {
@@ -22,8 +23,8 @@ namespace TrafficTown2D.Level7
 
         [Header("Animation Settings")]
         [SerializeField] private float slideDuration = 0.28f;
-        [SerializeField] private Vector2 hiddenOffset = new Vector2(420f, 25f);
-        [SerializeField] private Vector2 shownOffset = new Vector2(-42f, 25f);
+        [SerializeField] private Vector2 hiddenOffset = new Vector2(300f, 138f);
+        [SerializeField] private Vector2 shownOffset = new Vector2(-16f, 138f);
 
         private DistractionEventData currentData;
         private Coroutine activeAnimRoutine;
@@ -41,9 +42,7 @@ namespace TrafficTown2D.Level7
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
             if (cardRect == null) cardRect = GetComponent<RectTransform>();
 
-            shownOffset = new Vector2(-42f, 25f);
-            hiddenOffset = new Vector2(420f, 25f);
-
+            ApplyCompactTheme();
             WireButtons();
 
             // Start hidden and deactivated
@@ -53,7 +52,166 @@ namespace TrafficTown2D.Level7
 
         private void Start()
         {
+            ApplyCompactTheme();
             WireButtons();
+        }
+
+        private void ApplyCompactTheme()
+        {
+            if (cardRect == null) cardRect = GetComponent<RectTransform>();
+            if (cardRect != null)
+            {
+                cardRect.anchorMin = new Vector2(1f, 0f);
+                cardRect.anchorMax = new Vector2(1f, 0f);
+                cardRect.pivot = new Vector2(1f, 0f);
+                cardRect.sizeDelta = new Vector2(256f, 152f);
+            }
+            shownOffset = new Vector2(-16f, 138f);
+            hiddenOffset = new Vector2(300f, 138f);
+
+            Image bg = GetComponent<Image>();
+            if (bg != null)
+            {
+                bg.sprite = StickerAssetFactory.GetCard();
+                bg.type = Image.Type.Sliced;
+                bg.color = ThemeColors.LightCardCream;
+            }
+            StickerAssetFactory.ApplyCardOutline(gameObject, ThemeColors.SkyBlue);
+
+            Transform content = transform.Find("Content");
+            if (content != null)
+            {
+                RectTransform contentRt = content.GetComponent<RectTransform>();
+                if (contentRt != null)
+                {
+                    contentRt.anchorMin = Vector2.zero;
+                    contentRt.anchorMax = Vector2.one;
+                    contentRt.offsetMin = Vector2.zero;
+                    contentRt.offsetMax = Vector2.zero;
+                }
+
+                VerticalLayoutGroup vlg = content.GetComponent<VerticalLayoutGroup>();
+                if (vlg != null)
+                {
+                    vlg.padding = new RectOffset(12, 12, 10, 10);
+                    vlg.spacing = 6f;
+                    vlg.childAlignment = TextAnchor.UpperLeft;
+                    vlg.childControlWidth = true;
+                    vlg.childControlHeight = true;
+                    vlg.childForceExpandWidth = true;
+                    vlg.childForceExpandHeight = false;
+                }
+
+                Transform timerBar = content.Find("CountdownBar");
+                if (timerBar != null)
+                {
+                    LayoutElement le = timerBar.GetComponent<LayoutElement>() ?? timerBar.gameObject.AddComponent<LayoutElement>();
+                    le.minHeight = 4f;
+                    le.preferredHeight = 4f;
+                    le.flexibleHeight = 0f;
+                }
+
+                Transform pill = content.Find("Pill");
+                if (pill != null)
+                {
+                    LayoutElement le = pill.GetComponent<LayoutElement>() ?? pill.gameObject.AddComponent<LayoutElement>();
+                    le.minHeight = 24f;
+                    le.preferredHeight = 24f;
+                    le.flexibleHeight = 0f;
+                    Image pImg = pill.GetComponent<Image>();
+                    if (pImg != null) pImg.color = ThemeColors.LightLavender;
+                    StickerAssetFactory.ApplyPillOutline(pill.gameObject, ThemeColors.LightLavenderBorder);
+                }
+
+                Transform row = content.Find("ButtonRow");
+                if (row != null)
+                {
+                    LayoutElement le = row.GetComponent<LayoutElement>() ?? row.gameObject.AddComponent<LayoutElement>();
+                    le.minHeight = 32f;
+                    le.preferredHeight = 32f;
+                    le.flexibleHeight = 0f;
+                    HorizontalLayoutGroup hlg = row.GetComponent<HorizontalLayoutGroup>();
+                    if (hlg != null)
+                    {
+                        hlg.padding = new RectOffset(0, 0, 0, 0);
+                        hlg.spacing = 8f;
+                        hlg.childAlignment = TextAnchor.MiddleCenter;
+                        hlg.childControlWidth = true;
+                        hlg.childControlHeight = true;
+                        hlg.childForceExpandWidth = true;
+                        hlg.childForceExpandHeight = true;
+                    }
+                }
+            }
+
+            if (titleText != null)
+            {
+                titleText.color = ThemeColors.LightTextViolet;
+                titleText.fontSizeMin = 8.5f;
+                titleText.fontSizeMax = 11.5f;
+                titleText.alignment = TextAlignmentOptions.Center;
+            }
+            if (messageText != null)
+            {
+                messageText.color = ThemeColors.LightTextInk;
+                messageText.fontSize = 11.5f;
+                messageText.alignment = TextAlignmentOptions.TopLeft;
+                LayoutElement le = messageText.GetComponent<LayoutElement>() ?? messageText.gameObject.AddComponent<LayoutElement>();
+                le.minHeight = 36f;
+                le.preferredHeight = 44f;
+                le.flexibleHeight = 1f;
+            }
+
+            void StyleCardButton(Button btn, TMP_Text explicitTxt, Color fillColor, Color? outlineColor)
+            {
+                if (btn == null) return;
+                RectTransform brt = btn.GetComponent<RectTransform>();
+                if (brt != null) brt.sizeDelta = new Vector2(108f, 32f);
+                LayoutElement ble = btn.GetComponent<LayoutElement>() ?? btn.gameObject.AddComponent<LayoutElement>();
+                ble.minHeight = 32f;
+                ble.preferredHeight = 32f;
+                ble.flexibleHeight = 0f;
+                ble.flexibleWidth = 1f;
+
+                Image bImg = btn.GetComponent<Image>();
+                if (bImg != null)
+                {
+                    bImg.sprite = StickerAssetFactory.GetPill();
+                    bImg.type = Image.Type.Sliced;
+                    bImg.color = fillColor;
+                }
+                if (outlineColor.HasValue)
+                {
+                    StickerAssetFactory.ApplyPillOutline(btn.gameObject, outlineColor.Value);
+                }
+                else
+                {
+                    Transform existingOutline = btn.transform.Find("Outline");
+                    if (existingOutline != null) existingOutline.gameObject.SetActive(false);
+                }
+
+                TMP_Text bTxt = explicitTxt ?? btn.GetComponentInChildren<TMP_Text>(true);
+                if (bTxt != null)
+                {
+                    bTxt.color = fillColor == ThemeColors.LightCoral ? ThemeColors.LightTextDanger : (fillColor == ThemeColors.LightMint ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
+                    bTxt.fontSize = 11f;
+                    bTxt.alignment = TextAlignmentOptions.Center;
+                    bTxt.raycastTarget = false;
+                    RectTransform trt = bTxt.rectTransform;
+                    trt.anchorMin = Vector2.zero;
+                    trt.anchorMax = Vector2.one;
+                    trt.offsetMin = new Vector2(4f, 2f);
+                    trt.offsetMax = new Vector2(-4f, -2f);
+                }
+            }
+
+            StyleCardButton(actionButton, actionButtonText, ThemeColors.LightCoral, ThemeColors.Crimson);
+            StyleCardButton(ignoreButton, ignoreButtonText, ThemeColors.LightMint, ThemeColors.Emerald);
+
+            if (cardRect != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(cardRect);
+            }
         }
 
         public void WireButtons()
@@ -89,6 +247,7 @@ namespace TrafficTown2D.Level7
         public void SetupCard(DistractionEventData data)
         {
             currentData = data;
+            ApplyCompactTheme();
             WireButtons();
             if (data == null) return;
 

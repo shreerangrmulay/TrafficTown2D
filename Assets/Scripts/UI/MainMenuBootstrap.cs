@@ -25,7 +25,11 @@ namespace TrafficTown2D.UI
             "School Zone",
             "The Overtake",
             "Roundabout Rules",
-            "Final Commute"
+            "Final Commute",
+            "Helmet & Speed",
+            "Lane Discipline",
+            "Stop-Box & Slip",
+            "Blind-Spot Pass"
         };
 
         private static readonly Vector2[] AnchorPositions = new Vector2[]
@@ -39,8 +43,32 @@ namespace TrafficTown2D.UI
             new Vector2(2420f, 90f),    // 7. School Zone
             new Vector2(2780f, 190f),   // 8. The Overtake
             new Vector2(3140f, 60f),    // 9. Roundabout Rules
-            new Vector2(3480f, -80f)    // 10. Final Commute
+            new Vector2(3480f, -80f),   // 10. Final Commute
+            new Vector2(3840f, 75f),    // 11. Helmet & Speed
+            new Vector2(4200f, -65f),   // 12. Lane Discipline
+            new Vector2(4560f, 70f),    // 13. Stop-Box & Slip
+            new Vector2(4920f, -60f)    // 14. Blind-Spot Pass
         };
+
+        private static Canvas FindMainMenuCanvas()
+        {
+            Canvas[] canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Canvas fallback = null;
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                Canvas c = canvases[i];
+                if (c == null || c.GetComponent<TrafficTown2D.Core.MobileTouchControlsManager>() != null) continue;
+                if (c.transform.Find("MainMenuContent") != null || c.transform.Find("LevelSelectPanel") != null)
+                {
+                    return c;
+                }
+                if (fallback == null && c.gameObject.scene == SceneManager.GetActiveScene())
+                {
+                    fallback = c;
+                }
+            }
+            return fallback;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnSceneLoaded()
@@ -54,7 +82,7 @@ namespace TrafficTown2D.UI
 
         public static void ConfigureRuntimeMenu()
         {
-            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindMainMenuCanvas();
             if (canvas == null) return;
 
             // 1. Responsive Canvas Scaler (1920x1080, match 0.5)
@@ -77,6 +105,7 @@ namespace TrafficTown2D.UI
                 GameObject esObj = new GameObject("EventSystem");
                 es = esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
             }
+            es.pixelDragThreshold = Mathf.Max(es.pixelDragThreshold, 16);
             var inputModule = es.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
             if (inputModule == null)
             {
@@ -91,25 +120,21 @@ namespace TrafficTown2D.UI
             Transform oldOverlay = canvas.transform.Find("BackgroundOverlay");
             if (oldOverlay != null) oldOverlay.gameObject.SetActive(false);
 
-            // 5. Background (#FFF21A or custom title_scene)
+            // 5. Background (Soft Baby Pink #FFD6E8)
             Transform bgT = canvas.transform.Find("Background");
             if (bgT != null)
             {
                 Image bgImg = bgT.GetComponent<Image>();
                 if (bgImg != null)
                 {
-                    Sprite s = MenuAssetProvider.GetTitleSceneBackground();
-                    if (s != null)
-                    {
-                        bgImg.sprite = s;
-                        bgImg.color = Color.white;
-                    }
-                    else
-                    {
-                        bgImg.sprite = null;
-                        bgImg.color = ThemeColors.PrimaryYellow;
-                    }
+                    bgImg.sprite = null;
+                    bgImg.color = ThemeColors.MenuBabyPink;
                 }
+            }
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                mainCam.backgroundColor = ThemeColors.MenuBabyPink;
             }
 
             // 6. Controller
@@ -129,7 +154,7 @@ namespace TrafficTown2D.UI
                 EnsureWindingRoadMap(panel, controller);
             }
 
-            // 9. Unblock raycast targets
+            // 9. Ensure button raycast targets remain clickable
             UnblockRaycasts(canvas);
         }
 
@@ -138,7 +163,7 @@ namespace TrafficTown2D.UI
             Canvas canvas = content.GetComponentInParent<Canvas>();
             if (canvas != null)
             {
-                // 1. Sun Yellow Background (#FFF01F)
+                // 1. Soft Baby Pink Background (#FFD6E8)
                 Transform bgT = canvas.transform.Find("Background");
                 if (bgT != null)
                 {
@@ -146,7 +171,7 @@ namespace TrafficTown2D.UI
                     if (bgImg != null)
                     {
                         bgImg.sprite = null;
-                        bgImg.color = ThemeColors.SunYellow;
+                        bgImg.color = ThemeColors.MenuBabyPink;
                     }
                 }
             }
@@ -167,12 +192,12 @@ namespace TrafficTown2D.UI
             SetRect(skylineRt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 90f), new Vector2(0f, 300f));
             skylineRt.pivot = new Vector2(0.5f, 0f);
             Image skylineImg = skylineGo.GetComponent<Image>();
-            skylineImg.sprite = StickerAssetFactory.GetCitySkyline();
+            skylineImg.sprite = StickerAssetFactory.GetMenuPinkSkyline();
             skylineImg.color = Color.white;
             skylineImg.raycastTarget = false;
             skylineGo.transform.SetSiblingIndex(0); // Under buttons
 
-            // 3. Black Road Strip at the bottom with yellow dashed centerline
+            // 3. Cute Pastel Road Strip at the bottom with snowy white dashed centerline
             Transform roadT = content.Find("BottomRoadStrip");
             GameObject roadGo;
             if (roadT == null)
@@ -188,12 +213,12 @@ namespace TrafficTown2D.UI
             SetRect(roadRt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 90f));
             roadRt.pivot = new Vector2(0.5f, 0f);
             Image roadImg = roadGo.GetComponent<Image>();
-            roadImg.sprite = StickerAssetFactory.GetRoadStrip();
+            roadImg.sprite = StickerAssetFactory.GetMenuPinkRoadStrip();
             roadImg.color = Color.white;
             roadImg.raycastTarget = false;
             roadGo.transform.SetSiblingIndex(1);
 
-            // 4. Two cute side-view cars on the road strip (purple on left, white on right)
+            // 4. Two cute side-view cars on the road strip (pink on left, white on right)
             Transform carPurpleT = content.Find("CuteCar_Purple");
             GameObject carPurpleGo = carPurpleT != null ? carPurpleT.gameObject : new GameObject("CuteCar_Purple", typeof(RectTransform), typeof(Image));
             carPurpleGo.transform.SetParent(content, false);
@@ -201,7 +226,7 @@ namespace TrafficTown2D.UI
             SetRect(carPurpleRt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(230f, 38f), new Vector2(100f, 50f));
             carPurpleRt.pivot = new Vector2(0.5f, 0.5f);
             Image carPurpleImg = carPurpleGo.GetComponent<Image>();
-            carPurpleImg.sprite = StickerAssetFactory.GetCuteCarPurple();
+            carPurpleImg.sprite = StickerAssetFactory.GetMenuCarPink();
             carPurpleImg.color = Color.white;
             carPurpleImg.raycastTarget = false;
             carPurpleGo.transform.SetSiblingIndex(2);
@@ -238,7 +263,7 @@ namespace TrafficTown2D.UI
             tlImg.color = Color.white;
             tlImg.raycastTarget = false;
 
-            // 6. Sound Button top-right (56px white circle, 4px Ink border, 5px shadow)
+            // 6. Sound Button top-right (56px snowy white circle, pastel rose border, 5px rose shadow)
             Transform sndT = content.Find("SoundButton");
             GameObject sndGo = sndT != null ? sndT.gameObject : new GameObject("SoundButton", typeof(RectTransform), typeof(Button), typeof(StickerButton));
             sndGo.transform.SetParent(content, false);
@@ -253,7 +278,7 @@ namespace TrafficTown2D.UI
             SetRect(sndShadowRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(56f, 56f));
             Image sndShadowImg = sndShadowGo.GetComponent<Image>();
             sndShadowImg.sprite = StickerAssetFactory.GetCircleShadow();
-            sndShadowImg.color = ThemeColors.Ink;
+            sndShadowImg.color = ThemeColors.MenuRoseShadow;
             sndShadowImg.raycastTarget = false;
 
             Transform sndFace = sndGo.transform.Find("Face");
@@ -263,8 +288,9 @@ namespace TrafficTown2D.UI
             SetRect(sndFaceRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
             Image sndFaceImg = sndFaceGo.GetComponent<Image>();
             sndFaceImg.sprite = StickerAssetFactory.GetCircle();
-            sndFaceImg.color = ThemeColors.White;
+            sndFaceImg.color = ThemeColors.MenuSnowWhite;
             sndFaceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(sndFaceGo, ThemeColors.MenuRoseOutline);
 
             Transform sndIcon = sndFaceGo.transform.Find("Icon");
             GameObject sndIconGo = sndIcon != null ? sndIcon.gameObject : new GameObject("Icon", typeof(RectTransform), typeof(Image));
@@ -273,7 +299,7 @@ namespace TrafficTown2D.UI
             SetRect(sndIconRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32f, 32f));
             Image sndIconImg = sndIconGo.GetComponent<Image>();
             sndIconImg.sprite = StickerAssetFactory.GetSoundIcon();
-            sndIconImg.color = ThemeColors.Ink;
+            sndIconImg.color = ThemeColors.MenuBerryText;
             sndIconImg.raycastTarget = false;
 
             Button sndBtn = sndGo.GetComponent<Button>();
@@ -282,9 +308,9 @@ namespace TrafficTown2D.UI
             sndBtn.onClick.AddListener(() => controller?.ToggleSound());
 
             StickerButton sndSticker = sndGo.GetComponent<StickerButton>();
-            sndSticker.Configure(sndFaceRt, sndShadowGo, sndFaceImg, null, 5f, ThemeColors.White, ThemeColors.Ink);
+            sndSticker.Configure(sndFaceRt, sndShadowGo, sndFaceImg, null, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
 
-            // 7. Centered Title treatment: Ink text with 5px lilac offset shadow, rotated -4° 2D tag
+            // 7. Centered Title treatment: Snowy White text with Rose depth shadow, rotated -4° Bubblegum Pink 2D badge
             Transform titleContainer = content.Find("TitleContainer");
             if (titleContainer == null)
             {
@@ -307,7 +333,7 @@ namespace TrafficTown2D.UI
             tsText.fontSize = 96;
             tsText.fontStyle = FontStyles.Bold;
             tsText.alignment = TextAlignmentOptions.Right;
-            tsText.color = ThemeColors.Lilac;
+            tsText.color = ThemeColors.MenuRoseShadow;
             tsText.raycastTarget = false;
 
             // Face label
@@ -321,10 +347,10 @@ namespace TrafficTown2D.UI
             tfText.fontSize = 96;
             tfText.fontStyle = FontStyles.Bold;
             tfText.alignment = TextAlignmentOptions.Right;
-            tfText.color = ThemeColors.Ink;
+            tfText.color = ThemeColors.MenuSnowWhite;
             tfText.raycastTarget = false;
 
-            // "2D" Rotated Tag (-4 degrees)
+            // "2D" Rotated Tag (-4 degrees, Bubblegum Pink pill with Snowy White 2px outline and Snowy White text)
             Transform tag2DT = titleContainer.Find("Tag2D");
             GameObject tag2DGo = tag2DT != null ? tag2DT.gameObject : new GameObject("Tag2D", typeof(RectTransform), typeof(Image));
             tag2DGo.transform.SetParent(titleContainer, false);
@@ -332,10 +358,11 @@ namespace TrafficTown2D.UI
             SetRect(tagRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(365f, 20f), new Vector2(140f, 90f));
             tagRt.localRotation = Quaternion.Euler(0f, 0f, -4f);
             Image tagImg = tag2DGo.GetComponent<Image>();
-            tagImg.sprite = StickerAssetFactory.GetButtonShadow();
+            tagImg.sprite = StickerAssetFactory.GetButtonPrimary();
             tagImg.type = Image.Type.Sliced;
-            tagImg.color = ThemeColors.Ink;
+            tagImg.color = ThemeColors.MenuBubblegumPink;
             tagImg.raycastTarget = false;
+            StickerAssetFactory.ApplyButtonOutline(tag2DGo, ThemeColors.MenuSnowWhite, isPrimary: true);
 
             Transform tagTextT = tag2DGo.transform.Find("Text");
             GameObject tagTextGo = tagTextT != null ? tagTextT.gameObject : new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -346,10 +373,10 @@ namespace TrafficTown2D.UI
             tagText.fontSize = 72;
             tagText.fontStyle = FontStyles.Bold;
             tagText.alignment = TextAlignmentOptions.Center;
-            tagText.color = ThemeColors.SunYellow;
+            tagText.color = ThemeColors.MenuSnowWhite;
             tagText.raycastTarget = false;
 
-            // Subtitle
+            // Subtitle (Berry Plum Text #5B1F3A)
             Transform subT = titleContainer.Find("Subtitle");
             GameObject subGo = subT != null ? subT.gameObject : new GameObject("Subtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
             subGo.transform.SetParent(titleContainer, false);
@@ -360,7 +387,7 @@ namespace TrafficTown2D.UI
             subText.fontSize = 24;
             subText.fontStyle = FontStyles.Bold;
             subText.alignment = TextAlignmentOptions.Center;
-            subText.color = ThemeColors.Ink;
+            subText.color = ThemeColors.MenuBerryText;
             subText.raycastTarget = false;
 
             Transform oldPill = titleContainer.Find("CategoryPill");
@@ -420,7 +447,7 @@ namespace TrafficTown2D.UI
                 new Vector2(420f, 72f),
                 "EXIT",
                 24f,
-                "✕",
+                "X",
                 () => controller?.Exit()
             );
         }
@@ -435,7 +462,7 @@ namespace TrafficTown2D.UI
             RectTransform btnRt = btnGo.GetComponent<RectTransform>();
             SetRect(btnRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
 
-            // Hard drop shadow (Ink, 8px offset)
+            // Hard drop shadow (Dark Slate, 8px offset)
             Transform shadowT = btnGo.transform.Find("Shadow");
             GameObject shadowGo = shadowT != null ? shadowT.gameObject : new GameObject("Shadow", typeof(RectTransform), typeof(Image));
             shadowGo.transform.SetParent(btnGo.transform, false);
@@ -444,10 +471,10 @@ namespace TrafficTown2D.UI
             Image shadowImg = shadowGo.GetComponent<Image>();
             shadowImg.sprite = StickerAssetFactory.GetButtonShadow();
             shadowImg.type = Image.Type.Sliced;
-            shadowImg.color = ThemeColors.Ink;
+            shadowImg.color = ThemeColors.MenuRoseShadow;
             shadowImg.raycastTarget = false;
 
-            // Face (Purple fill, 4px Ink border)
+            // Face (Bubblegum Pink #FF5C9E fill, 2px Snowy White outline)
             Transform faceT = btnGo.transform.Find("Face");
             GameObject faceGo = faceT != null ? faceT.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image));
             faceGo.transform.SetParent(btnGo.transform, false);
@@ -456,8 +483,9 @@ namespace TrafficTown2D.UI
             Image faceImg = faceGo.GetComponent<Image>();
             faceImg.sprite = StickerAssetFactory.GetButtonPrimary();
             faceImg.type = Image.Type.Sliced;
-            faceImg.color = ThemeColors.Purple;
+            faceImg.color = ThemeColors.MenuBubblegumPink;
             faceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyButtonOutline(faceGo, ThemeColors.MenuSnowWhite, isPrimary: true);
 
             // Label
             Transform lblT = faceGo.transform.Find("Label");
@@ -469,7 +497,7 @@ namespace TrafficTown2D.UI
             lbl.fontSize = fontSize;
             lbl.fontStyle = FontStyles.Bold;
             lbl.alignment = TextAlignmentOptions.Center;
-            lbl.color = ThemeColors.White;
+            lbl.color = ThemeColors.MenuSnowWhite;
             lbl.raycastTarget = false;
 
             Button btn = btnGo.GetComponent<Button>();
@@ -485,7 +513,7 @@ namespace TrafficTown2D.UI
             });
 
             StickerButton sticker = btnGo.GetComponent<StickerButton>();
-            sticker.Configure(faceRt, shadowGo, faceImg, lbl, 8f, ThemeColors.Purple, ThemeColors.White);
+            sticker.Configure(faceRt, shadowGo, faceImg, lbl, 8f, ThemeColors.MenuBubblegumPink, ThemeColors.MenuSnowWhite);
         }
 
         private static void CreateStickerSecondaryButton(Transform parent, string name, Vector2 pos, Vector2 size, string label, float fontSize, string iconChar, Action onClick)
@@ -498,7 +526,7 @@ namespace TrafficTown2D.UI
             RectTransform btnRt = btnGo.GetComponent<RectTransform>();
             SetRect(btnRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
 
-            // Hard drop shadow (Ink, 6px offset)
+            // Hard drop shadow (Rose Shadow, 6px offset)
             Transform shadowT = btnGo.transform.Find("Shadow");
             GameObject shadowGo = shadowT != null ? shadowT.gameObject : new GameObject("Shadow", typeof(RectTransform), typeof(Image));
             shadowGo.transform.SetParent(btnGo.transform, false);
@@ -507,10 +535,10 @@ namespace TrafficTown2D.UI
             Image shadowImg = shadowGo.GetComponent<Image>();
             shadowImg.sprite = StickerAssetFactory.GetButtonShadow();
             shadowImg.type = Image.Type.Sliced;
-            shadowImg.color = ThemeColors.Ink;
+            shadowImg.color = ThemeColors.MenuRoseShadow;
             shadowImg.raycastTarget = false;
 
-            // Face (White fill, 4px Ink border)
+            // Face (Snowy White #FFFDFD fill, 2px Pastel Rose outline)
             Transform faceT = btnGo.transform.Find("Face");
             GameObject faceGo = faceT != null ? faceT.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image));
             faceGo.transform.SetParent(btnGo.transform, false);
@@ -519,10 +547,11 @@ namespace TrafficTown2D.UI
             Image faceImg = faceGo.GetComponent<Image>();
             faceImg.sprite = StickerAssetFactory.GetButtonSecondary();
             faceImg.type = Image.Type.Sliced;
-            faceImg.color = ThemeColors.White;
+            faceImg.color = ThemeColors.MenuSnowWhite;
             faceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyButtonOutline(faceGo, ThemeColors.MenuRoseOutline, isPrimary: false);
 
-            // 40px Lilac circle icon on the left (Ink 3px border)
+            // 40px Baby Pink circle icon on the left with Berry Plum symbol
             Transform icoCircleT = faceGo.transform.Find("IconCircle");
             GameObject icoCircleGo = icoCircleT != null ? icoCircleT.gameObject : new GameObject("IconCircle", typeof(RectTransform), typeof(Image));
             icoCircleGo.transform.SetParent(faceGo.transform, false);
@@ -530,7 +559,7 @@ namespace TrafficTown2D.UI
             SetRect(icoCircleRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(40f, 40f));
             Image icoCircleImg = icoCircleGo.GetComponent<Image>();
             icoCircleImg.sprite = StickerAssetFactory.GetCircle();
-            icoCircleImg.color = ThemeColors.Lilac;
+            icoCircleImg.color = ThemeColors.MenuBabyPink;
             icoCircleImg.raycastTarget = false;
 
             Transform icoCharT = icoCircleGo.transform.Find("Char");
@@ -542,10 +571,10 @@ namespace TrafficTown2D.UI
             icoCharText.fontSize = 22;
             icoCharText.fontStyle = FontStyles.Bold;
             icoCharText.alignment = TextAlignmentOptions.Center;
-            icoCharText.color = ThemeColors.Ink;
+            icoCharText.color = ThemeColors.MenuBerryText;
             icoCharText.raycastTarget = false;
 
-            // Label
+            // Label (Berry Plum Text)
             Transform lblT = faceGo.transform.Find("Label");
             GameObject lblGo = lblT != null ? lblT.gameObject : new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             lblGo.transform.SetParent(faceGo.transform, false);
@@ -555,7 +584,7 @@ namespace TrafficTown2D.UI
             lbl.fontSize = fontSize;
             lbl.fontStyle = FontStyles.Bold;
             lbl.alignment = TextAlignmentOptions.Center;
-            lbl.color = ThemeColors.Ink;
+            lbl.color = ThemeColors.MenuBerryText;
             lbl.raycastTarget = false;
 
             Button btn = btnGo.GetComponent<Button>();
@@ -571,7 +600,7 @@ namespace TrafficTown2D.UI
             });
 
             StickerButton sticker = btnGo.GetComponent<StickerButton>();
-            sticker.Configure(faceRt, shadowGo, faceImg, lbl, 6f, ThemeColors.White, ThemeColors.Ink);
+            sticker.Configure(faceRt, shadowGo, faceImg, lbl, 6f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
         }
 
         private static void EnsureWindingRoadMap(Transform panel, MainMenuController controller)
@@ -601,11 +630,15 @@ namespace TrafficTown2D.UI
             scrollRect.inertia = true;
             scrollRect.decelerationRate = 0.135f;
 
-            // Viewport - MUST use RectMask2D
-            GameObject vpObj = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+            // Viewport - MUST use RectMask2D AND keep transparent raycast Image so dragging/wheel works anywhere on the map
+            GameObject vpObj = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             vpObj.transform.SetParent(scrollGo.transform, false);
             SetFullScreen(vpObj.GetComponent<RectTransform>());
             RectTransform vpRect = vpObj.GetComponent<RectTransform>();
+            Image vpImg = vpObj.GetComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0f);
+            vpImg.raycastTarget = true;
+            vpImg.maskable = false;
 
             // Content
             GameObject contentGo = new GameObject("Content", typeof(RectTransform));
@@ -615,7 +648,7 @@ namespace TrafficTown2D.UI
             contentRect.anchorMin = new Vector2(0f, 0.5f);
             contentRect.anchorMax = new Vector2(0f, 0.5f);
             contentRect.anchoredPosition = Vector2.zero;
-            contentRect.sizeDelta = new Vector2(3800f, 1080f);
+            contentRect.sizeDelta = new Vector2(5260f, 1080f);
 
             scrollRect.viewport = vpRect;
             scrollRect.content = contentRect;
@@ -624,7 +657,7 @@ namespace TrafficTown2D.UI
             GameObject anchorsRoot = new GameObject("RoadAnchors", typeof(RectTransform));
             anchorsRoot.transform.SetParent(contentGo.transform, false);
             RectTransform arRoot = anchorsRoot.GetComponent<RectTransform>();
-            SetRect(arRoot, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(3800f, 1080f));
+            SetRect(arRoot, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5260f, 1080f));
             arRoot.pivot = new Vector2(0f, 0.5f);
 
             List<RectTransform> anchorList = new List<RectTransform>();
@@ -642,7 +675,7 @@ namespace TrafficTown2D.UI
             GameObject roadGo = new GameObject("WindingRoad", typeof(RectTransform), typeof(RoadMapCurveRenderer));
             roadGo.transform.SetParent(contentGo.transform, false);
             RectTransform roadRt = roadGo.GetComponent<RectTransform>();
-            SetRect(roadRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(3800f, 1080f));
+            SetRect(roadRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5260f, 1080f));
             roadRt.pivot = new Vector2(0f, 0.5f);
             roadGo.transform.SetAsFirstSibling();
 
@@ -655,11 +688,11 @@ namespace TrafficTown2D.UI
             GameObject nodesRoot = new GameObject("LevelNodes", typeof(RectTransform));
             nodesRoot.transform.SetParent(contentGo.transform, false);
             RectTransform nrRoot = nodesRoot.GetComponent<RectTransform>();
-            SetRect(nrRoot, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(3800f, 1080f));
+            SetRect(nrRoot, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5260f, 1080f));
             nrRoot.pivot = new Vector2(0f, 0.5f);
 
             List<LevelNode> nodeList = new List<LevelNode>();
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < AnchorPositions.Length; i++)
             {
                 int levelNum = i + 1;
                 GameObject nodeObj = new GameObject($"LevelNode_{levelNum}", typeof(RectTransform));
@@ -675,7 +708,7 @@ namespace TrafficTown2D.UI
             GameObject flagGo = new GameObject("CheckeredFinishFlag", typeof(RectTransform), typeof(Image));
             flagGo.transform.SetParent(contentGo.transform, false);
             RectTransform flagRect = flagGo.GetComponent<RectTransform>();
-            SetRect(flagRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[9] + new Vector2(75f, 25f), new Vector2(64f, 64f));
+            SetRect(flagRect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[AnchorPositions.Length - 1] + new Vector2(75f, 25f), new Vector2(64f, 64f));
             Image flagImg = flagGo.GetComponent<Image>();
             flagImg.sprite = MenuAssetProvider.GetFlagSprite();
             flagImg.color = Color.white;
@@ -718,26 +751,36 @@ namespace TrafficTown2D.UI
             {
                 scrollRect.horizontal = true;
                 scrollRect.vertical = false;
+                scrollRect.movementType = ScrollRect.MovementType.Elastic;
+                scrollRect.elasticity = 0.1f;
+                scrollRect.inertia = true;
+                scrollRect.decelerationRate = 0.135f;
+                scrollRect.scrollSensitivity = 35f;
             }
 
-            // Viewport sanitization: remove legacy Mask and 0-alpha Image, replace with RectMask2D
+            // Viewport sanitization: strip legacy Mask, keep RectMask2D AND keep transparent raycast Image so dragging/wheel works anywhere
             Transform vpT = scrollObj.Find("Viewport");
             if (vpT != null)
             {
                 Mask mask = vpT.GetComponent<Mask>();
                 if (mask != null) UnityEngine.Object.Destroy(mask);
 
-                Image img = vpT.GetComponent<Image>();
-                if (img != null) UnityEngine.Object.Destroy(img);
-
                 RectMask2D rmask = vpT.GetComponent<RectMask2D>();
                 if (rmask == null) rmask = vpT.gameObject.AddComponent<RectMask2D>();
                 rmask.enabled = true;
 
-                SetFullScreen(vpT.GetComponent<RectTransform>());
+                Image vpImg = vpT.GetComponent<Image>() ?? vpT.gameObject.AddComponent<Image>();
+                vpImg.sprite = null;
+                vpImg.color = new Color(0f, 0f, 0f, 0f);
+                vpImg.raycastTarget = true;
+                vpImg.maskable = false;
+
+                RectTransform vpRt = vpT.GetComponent<RectTransform>();
+                SetFullScreen(vpRt);
+                if (scrollRect != null) scrollRect.viewport = vpRt;
             }
 
-            // Content sanitization: ensure left-anchored (0, 0.5) and 3800 width
+            // Content sanitization: ensure left-anchored (0, 0.5) and 5260 width for 14 levels
             Transform contentT = vpT != null ? vpT.Find("Content") : scrollObj.Find("Content");
             if (contentT != null)
             {
@@ -746,7 +789,8 @@ namespace TrafficTown2D.UI
                 contentRt.anchorMin = new Vector2(0f, 0.5f);
                 contentRt.anchorMax = new Vector2(0f, 0.5f);
                 contentRt.anchoredPosition = Vector2.zero;
-                contentRt.sizeDelta = new Vector2(3800f, 1080f);
+                contentRt.sizeDelta = new Vector2(5260f, 1080f);
+                if (scrollRect != null) scrollRect.content = contentRt;
 
                 // RoadAnchors
                 Transform anchorsRoot = contentT.Find("RoadAnchors");
@@ -758,18 +802,21 @@ namespace TrafficTown2D.UI
                     arRt.anchorMin = new Vector2(0f, 0.5f);
                     arRt.anchorMax = new Vector2(0f, 0.5f);
                     arRt.anchoredPosition = Vector2.zero;
-                    arRt.sizeDelta = new Vector2(3800f, 1080f);
+                    arRt.sizeDelta = new Vector2(5260f, 1080f);
 
                     for (int i = 0; i < AnchorPositions.Length; i++)
                     {
                         Transform a = anchorsRoot.Find($"Anchor_Level_{i + 1}");
-                        if (a != null)
+                        if (a == null)
                         {
-                            RectTransform art = a.GetComponent<RectTransform>();
-                            SetRect(art, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[i], new Vector2(20f, 20f));
-                            art.pivot = new Vector2(0.5f, 0.5f);
-                            anchorList.Add(art);
+                            GameObject aObj = new GameObject($"Anchor_Level_{i + 1}", typeof(RectTransform));
+                            aObj.transform.SetParent(anchorsRoot, false);
+                            a = aObj.transform;
                         }
+                        RectTransform art = a.GetComponent<RectTransform>();
+                        SetRect(art, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[i], new Vector2(20f, 20f));
+                        art.pivot = new Vector2(0.5f, 0.5f);
+                        anchorList.Add(art);
                     }
                 }
 
@@ -782,7 +829,7 @@ namespace TrafficTown2D.UI
                     roadRt.anchorMin = new Vector2(0f, 0.5f);
                     roadRt.anchorMax = new Vector2(0f, 0.5f);
                     roadRt.anchoredPosition = Vector2.zero;
-                    roadRt.sizeDelta = new Vector2(3800f, 1080f);
+                    roadRt.sizeDelta = new Vector2(5260f, 1080f);
                     roadT.SetAsFirstSibling();
 
                     RoadMapCurveRenderer roadCurve = roadT.GetComponent<RoadMapCurveRenderer>();
@@ -803,19 +850,22 @@ namespace TrafficTown2D.UI
                     nrRt.anchorMin = new Vector2(0f, 0.5f);
                     nrRt.anchorMax = new Vector2(0f, 0.5f);
                     nrRt.anchoredPosition = Vector2.zero;
-                    nrRt.sizeDelta = new Vector2(3800f, 1080f);
+                    nrRt.sizeDelta = new Vector2(5260f, 1080f);
 
-                    for (int i = 0; i < 10; i++)
+                    for (int i = 0; i < AnchorPositions.Length; i++)
                     {
                         int levelNum = i + 1;
                         Transform n = nodesRoot.Find($"LevelNode_{levelNum}");
-                        if (n != null)
+                        if (n == null)
                         {
-                            RectTransform nrt = n.GetComponent<RectTransform>();
-                            SetRect(nrt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[i], new Vector2(86f, 86f));
-                            nrt.pivot = new Vector2(0.5f, 0.5f);
-                            RestyleNode(n, levelNum, LevelTitles[i], controller);
+                            GameObject nObj = new GameObject($"LevelNode_{levelNum}", typeof(RectTransform));
+                            nObj.transform.SetParent(nodesRoot, false);
+                            n = nObj.transform;
                         }
+                        RectTransform nrt = n.GetComponent<RectTransform>();
+                        SetRect(nrt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[i], new Vector2(86f, 86f));
+                        nrt.pivot = new Vector2(0.5f, 0.5f);
+                        RestyleNode(n, levelNum, LevelTitles[i], controller);
                     }
                 }
 
@@ -824,7 +874,7 @@ namespace TrafficTown2D.UI
                 if (flagT != null)
                 {
                     RectTransform flagRt = flagT.GetComponent<RectTransform>();
-                    SetRect(flagRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[9] + new Vector2(75f, 25f), new Vector2(64f, 64f));
+                    SetRect(flagRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[AnchorPositions.Length - 1] + new Vector2(92f, 22f), new Vector2(64f, 64f));
                     flagRt.pivot = new Vector2(0.5f, 0.5f);
                 }
 
@@ -836,6 +886,15 @@ namespace TrafficTown2D.UI
                     SetRect(carRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), AnchorPositions[0] + new Vector2(0f, 15f), new Vector2(48f, 76f));
                     carRt.pivot = new Vector2(0.5f, 0.5f);
                     carT.SetAsLastSibling();
+                }
+
+                LevelMapController mc = panel.GetComponent<LevelMapController>();
+                if (mc != null && anchorList.Count > 0)
+                {
+                    SetField(mc, "levelAnchors", anchorList);
+                    List<LevelNode> rebuiltNodes = new List<LevelNode>(panel.GetComponentsInChildren<LevelNode>(true));
+                    rebuiltNodes.Sort((a, b) => a.LevelNumber.CompareTo(b.LevelNumber));
+                    SetField(mc, "levelNodes", rebuiltNodes);
                 }
             }
 
@@ -857,15 +916,15 @@ namespace TrafficTown2D.UI
         {
             if (panel == null) return;
 
-            // 1. Panel Background: Solid Sun Yellow
+            // 1. Panel Background: Blush Cream (#FFEBF3)
             Image panelBg = panel.GetComponent<Image>();
             if (panelBg != null)
             {
                 panelBg.sprite = null;
-                panelBg.color = ThemeColors.SunYellow;
+                panelBg.color = ThemeColors.MenuBlushCream;
             }
 
-            // 2. Title Treatment: "Level select" (64px bold Ink with 5px Lilac shadow)
+            // 2. Title Treatment: "Level select" (64px bold Snowy White with Rose shadow)
             Transform headerT = panel.Find("Header");
             GameObject headerGo = headerT != null ? headerT.gameObject : new GameObject("Header", typeof(RectTransform));
             headerGo.transform.SetParent(panel, false);
@@ -881,7 +940,7 @@ namespace TrafficTown2D.UI
             shadowTmp.fontSize = 64;
             shadowTmp.fontStyle = FontStyles.Bold;
             shadowTmp.alignment = TextAlignmentOptions.Center;
-            shadowTmp.color = ThemeColors.Lilac;
+            shadowTmp.color = ThemeColors.MenuRoseShadow;
             shadowTmp.raycastTarget = false;
 
             // Face
@@ -893,7 +952,7 @@ namespace TrafficTown2D.UI
             faceTmp.fontSize = 64;
             faceTmp.fontStyle = FontStyles.Bold;
             faceTmp.alignment = TextAlignmentOptions.Center;
-            faceTmp.color = ThemeColors.Ink;
+            faceTmp.color = ThemeColors.MenuSnowWhite;
             faceTmp.raycastTarget = false;
 
             Transform oldT = headerGo.transform.Find("Title");
@@ -901,7 +960,7 @@ namespace TrafficTown2D.UI
             Transform oldSub = headerGo.transform.Find("Subtitle");
             if (oldSub != null) oldSub.gameObject.SetActive(false);
 
-            // 3. Top-Left Back Button: white pill, 56px tall, 4px border, 5px shadow
+            // 3. Top-Left Back Button: Snowy White pill, 56px tall, 2px Pastel Rose border, Berry Plum text
             Transform backT = panel.Find("BackToMenuButton");
             GameObject backGo = backT != null ? backT.gameObject : new GameObject("BackToMenuButton", typeof(RectTransform));
             backGo.transform.SetParent(panel, false);
@@ -916,7 +975,7 @@ namespace TrafficTown2D.UI
             SetRect(bsr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(170f, 56f));
             Image bsImg = backShadowGo.GetComponent<Image>();
             bsImg.sprite = StickerAssetFactory.GetPill();
-            bsImg.color = ThemeColors.Ink;
+            bsImg.color = ThemeColors.MenuRoseShadow;
             bsImg.raycastTarget = false;
 
             // Face child
@@ -927,8 +986,9 @@ namespace TrafficTown2D.UI
             SetRect(bfr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 56f));
             Image bfImg = backFaceGo.GetComponent<Image>();
             bfImg.sprite = StickerAssetFactory.GetPill();
-            bfImg.color = ThemeColors.White;
+            bfImg.color = ThemeColors.MenuSnowWhite;
             bfImg.raycastTarget = true;
+            StickerAssetFactory.ApplyPillOutline(backFaceGo, ThemeColors.MenuRoseOutline);
 
             Transform backLblT = backFaceGo.transform.Find("Label");
             TMP_Text backLbl = backLblT != null ? backLblT.GetComponent<TMP_Text>() : new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
@@ -938,7 +998,7 @@ namespace TrafficTown2D.UI
             backLbl.fontSize = 22;
             backLbl.fontStyle = FontStyles.Bold;
             backLbl.alignment = TextAlignmentOptions.Center;
-            backLbl.color = ThemeColors.Ink;
+            backLbl.color = ThemeColors.MenuBerryText;
             backLbl.raycastTarget = false;
 
             Button backBtn = backFaceGo.GetComponent<Button>();
@@ -947,7 +1007,7 @@ namespace TrafficTown2D.UI
             backBtn.onClick.AddListener(() => controller?.CloseLevelSelect());
 
             StickerButton backSticker = backFaceGo.GetComponent<StickerButton>() ?? backFaceGo.AddComponent<StickerButton>();
-            backSticker.Configure(bsr, bfr, 5f);
+            backSticker.Configure(bfr, backShadowGo, bfImg, backLbl, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
 
             // Hide old non-sticker graphic on parent if present
             Image oldBackImg = backGo.GetComponent<Image>();
@@ -955,7 +1015,7 @@ namespace TrafficTown2D.UI
             Button oldBackBtn = backGo.GetComponent<Button>();
             if (oldBackBtn != null) oldBackBtn.enabled = false;
 
-            // 4. Top-Right Star Counter Chip: white pill, 56px tall, 4px border, 5px shadow
+            // 4. Top-Right Star Counter Chip: Snowy White pill, 56px tall, 2px Pastel Rose border, Berry Plum text
             Transform chipT = panel.Find("StarCounterChip");
             GameObject chipGo = chipT != null ? chipT.gameObject : new GameObject("StarCounterChip", typeof(RectTransform));
             chipGo.transform.SetParent(panel, false);
@@ -969,7 +1029,7 @@ namespace TrafficTown2D.UI
             SetRect(chipShadowGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(180f, 56f));
             Image csImg = chipShadowGo.GetComponent<Image>();
             csImg.sprite = StickerAssetFactory.GetPill();
-            csImg.color = ThemeColors.Ink;
+            csImg.color = ThemeColors.MenuRoseShadow;
             csImg.raycastTarget = false;
 
             // Face
@@ -979,8 +1039,9 @@ namespace TrafficTown2D.UI
             SetRect(chipFaceGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 56f));
             Image cfImg = chipFaceGo.GetComponent<Image>();
             cfImg.sprite = StickerAssetFactory.GetPill();
-            cfImg.color = ThemeColors.White;
+            cfImg.color = ThemeColors.MenuSnowWhite;
             cfImg.raycastTarget = false;
+            StickerAssetFactory.ApplyPillOutline(chipFaceGo, ThemeColors.MenuRoseOutline);
 
             // Star icon inside chip face
             Transform starIconT = chipFaceGo.transform.Find("StarIcon");
@@ -989,7 +1050,7 @@ namespace TrafficTown2D.UI
             SetRect(starIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-46f, 0f), new Vector2(28f, 28f));
             Image starIconImg = starIconGo.GetComponent<Image>();
             starIconImg.sprite = MenuAssetProvider.GetStarFilled();
-            starIconImg.color = ThemeColors.Amber;
+            starIconImg.color = ThemeColors.WarmGold;
             starIconImg.raycastTarget = false;
 
             // Star counter text
@@ -1001,7 +1062,7 @@ namespace TrafficTown2D.UI
             chipTmp.fontSize = 22;
             chipTmp.fontStyle = FontStyles.Bold;
             chipTmp.alignment = TextAlignmentOptions.Left;
-            chipTmp.color = ThemeColors.Ink;
+            chipTmp.color = ThemeColors.MenuBerryText;
             chipTmp.raycastTarget = false;
 
             if (mapController != null)
@@ -1029,10 +1090,10 @@ namespace TrafficTown2D.UI
             SetRect(sr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(86f, 86f));
             Image sImg = shadowGo.GetComponent<Image>();
             sImg.sprite = StickerAssetFactory.GetCircleShadow();
-            sImg.color = ThemeColors.Ink;
+            sImg.color = ThemeColors.MenuRoseShadow;
             sImg.raycastTarget = false;
 
-            // 2. Face (the 86px circular button)
+            // 2. Face (the 86px circular Candy Pink button with 2px Snowy White outline)
             Transform faceT = nodeT.Find("Face");
             GameObject faceGo = faceT != null ? faceT.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image));
             faceGo.transform.SetParent(nodeT, false);
@@ -1040,8 +1101,14 @@ namespace TrafficTown2D.UI
             SetRect(fr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
             Image fImg = faceGo.GetComponent<Image>();
             fImg.sprite = StickerAssetFactory.GetCircle();
-            fImg.color = ThemeColors.Purple;
+            fImg.color = ThemeColors.MenuCandyPink;
             fImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(faceGo, ThemeColors.MenuSnowWhite);
+
+            // Disable legacy MenuButtonBounce if present so it does not fight StickerButton / LevelNode pulse
+            MenuButtonBounce oldBounce = nodeT.GetComponent<MenuButtonBounce>();
+            if (oldBounce != null) oldBounce.enabled = false;
+            nodeT.localScale = Vector3.one;
 
             // If nodeT previously had Image, disable it to prevent double-draw
             Image oldNodeImg = nodeT.GetComponent<Image>();
@@ -1051,12 +1118,13 @@ namespace TrafficTown2D.UI
             if (btn == null) btn = nodeT.gameObject.AddComponent<Button>();
             btn.targetGraphic = fImg;
             btn.transition = Selectable.Transition.None;
+            btn.interactable = true;
             btn.onClick.RemoveAllListeners();
             int capturedNum = levelNum;
             btn.onClick.AddListener(() => controller?.PlayLevel(capturedNum));
 
             StickerButton sticker = nodeT.GetComponent<StickerButton>() ?? nodeT.gameObject.AddComponent<StickerButton>();
-            sticker.Configure(sr, fr, 5f);
+            sticker.Configure(sr, fr, 5f, ThemeColors.MenuCandyPink, ThemeColors.MenuSnowWhite);
 
             // 3. Number Text (inside face)
             Transform numT = faceGo.transform.Find("NumberText") ?? nodeT.Find("NumberText");
@@ -1067,7 +1135,7 @@ namespace TrafficTown2D.UI
             numTmp.alignment = TextAlignmentOptions.Center;
             numTmp.fontSize = 38;
             numTmp.fontStyle = FontStyles.Bold;
-            numTmp.color = ThemeColors.White;
+            numTmp.color = ThemeColors.MenuSnowWhite;
             numTmp.raycastTarget = false;
 
             // 4. Lock Overlay (inside face)
@@ -1077,7 +1145,7 @@ namespace TrafficTown2D.UI
             SetRect(lockGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(38f, 38f));
             Image lockImg = lockGo.GetComponent<Image>();
             lockImg.sprite = MenuAssetProvider.GetLockSprite();
-            lockImg.color = ThemeColors.Ink;
+            lockImg.color = ThemeColors.MenuMutedRose;
             lockImg.raycastTarget = false;
             lockGo.SetActive(false);
 
@@ -1092,15 +1160,17 @@ namespace TrafficTown2D.UI
             dRingImg.raycastTarget = false;
             dRingGo.SetActive(false);
 
-            // 6. Next Tag ("NEXT" tag badge for Current level)
+            // 6. Next Tag ("NEXT" Snowy White tag badge with Bubblegum Pink border and Berry Plum text)
             Transform nextT = nodeT.Find("NextTag");
             GameObject nextGo = nextT != null ? nextT.gameObject : new GameObject("NextTag", typeof(RectTransform), typeof(Image));
             nextGo.transform.SetParent(nodeT, false);
             SetRect(nextGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 56f), new Vector2(64f, 26f));
             Image nextImg = nextGo.GetComponent<Image>();
             nextImg.sprite = StickerAssetFactory.GetChip();
-            nextImg.color = ThemeColors.Ink;
+            nextImg.type = Image.Type.Sliced;
+            nextImg.color = ThemeColors.MenuSnowWhite;
             nextImg.raycastTarget = false;
+            StickerAssetFactory.ApplyChipOutline(nextGo, ThemeColors.MenuBubblegumPink);
             Transform nextTxtT = nextGo.transform.Find("Text");
             TMP_Text nextTxt = nextTxtT != null ? nextTxtT.GetComponent<TMP_Text>() : new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
             nextTxt.transform.SetParent(nextGo.transform, false);
@@ -1109,21 +1179,23 @@ namespace TrafficTown2D.UI
             nextTxt.fontSize = 13;
             nextTxt.fontStyle = FontStyles.Bold;
             nextTxt.alignment = TextAlignmentOptions.Center;
-            nextTxt.color = ThemeColors.SunYellow;
+            nextTxt.color = ThemeColors.MenuBerryText;
             nextTxt.raycastTarget = false;
             nextGo.SetActive(false);
 
-            // 7. White Chip underneath the node (holding Level Name and 3 Stars)
+            // 7. Info Chip underneath node (Snowy White with 2px Pastel Rose border, Berry Plum title, Warm Gold stars)
             Transform chipT = nodeT.Find("WhiteChip");
             GameObject chipGo = chipT != null ? chipT.gameObject : new GameObject("WhiteChip", typeof(RectTransform), typeof(Image));
             chipGo.transform.SetParent(nodeT, false);
             SetRect(chipGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -68f), new Vector2(164f, 48f));
             Image chipImg = chipGo.GetComponent<Image>();
             chipImg.sprite = StickerAssetFactory.GetChip();
-            chipImg.color = ThemeColors.White;
+            chipImg.type = Image.Type.Sliced;
+            chipImg.color = ThemeColors.MenuSnowWhite;
             chipImg.raycastTarget = false;
+            StickerAssetFactory.ApplyChipOutline(chipGo, ThemeColors.MenuRoseOutline);
 
-            // Title inside white chip
+            // Title inside chip
             Transform nameT = chipGo.transform.Find("NameLabel");
             TMP_Text nameTmp = nameT != null ? nameT.GetComponent<TMP_Text>() : new GameObject("NameLabel", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
             nameTmp.transform.SetParent(chipGo.transform, false);
@@ -1132,7 +1204,7 @@ namespace TrafficTown2D.UI
             nameTmp.alignment = TextAlignmentOptions.Center;
             nameTmp.fontSize = 15;
             nameTmp.fontStyle = FontStyles.Bold;
-            nameTmp.color = ThemeColors.Ink;
+            nameTmp.color = ThemeColors.MenuBerryText;
             nameTmp.raycastTarget = false;
 
             // StarsRow inside white chip
@@ -1153,7 +1225,7 @@ namespace TrafficTown2D.UI
                 SetRect(sGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sx[s], 0f), new Vector2(16f, 16f));
                 Image starImg = sGo.GetComponent<Image>();
                 starImg.sprite = starF;
-                starImg.color = ThemeColors.Amber;
+                starImg.color = ThemeColors.WarmGold;
                 starImg.raycastTarget = false;
                 starImgs[s] = starImg;
             }
@@ -1189,6 +1261,7 @@ namespace TrafficTown2D.UI
             Transform leftT = panel.Find("LeftNavButton");
             GameObject leftGo = leftT != null ? leftT.gameObject : new GameObject("LeftNavButton", typeof(RectTransform));
             leftGo.transform.SetParent(panel, false);
+            DisableLegacyRootNavButton(leftGo);
 
             RectTransform leftRt = leftGo.GetComponent<RectTransform>();
             SetRect(leftRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(56f, 0f), new Vector2(56f, 56f));
@@ -1199,25 +1272,29 @@ namespace TrafficTown2D.UI
             Transform lsT = leftGo.transform.Find("Shadow");
             GameObject lsGo = lsT != null ? lsT.gameObject : new GameObject("Shadow", typeof(RectTransform), typeof(Image));
             lsGo.transform.SetParent(leftGo.transform, false);
+            lsGo.transform.SetAsFirstSibling();
             RectTransform lsr = lsGo.GetComponent<RectTransform>();
             SetRect(lsr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(56f, 56f));
             Image lsImg = lsGo.GetComponent<Image>();
             lsImg.sprite = StickerAssetFactory.GetCircleShadow();
-            lsImg.color = ThemeColors.Ink;
+            lsImg.color = ThemeColors.MenuRoseShadow;
             lsImg.raycastTarget = false;
 
             // Face
             Transform lfT = leftGo.transform.Find("Face");
             GameObject lfGo = lfT != null ? lfT.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image), typeof(Button));
             lfGo.transform.SetParent(leftGo.transform, false);
+            lfGo.transform.SetAsLastSibling();
             RectTransform lfr = lfGo.GetComponent<RectTransform>();
             SetRect(lfr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
-            Image lfImg = lfGo.GetComponent<Image>();
+            Image lfImg = lfGo.GetComponent<Image>() ?? lfGo.AddComponent<Image>();
             lfImg.sprite = StickerAssetFactory.GetCircle();
-            lfImg.color = ThemeColors.White;
+            lfImg.color = ThemeColors.MenuSnowWhite;
             lfImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(lfGo, ThemeColors.MenuRoseOutline);
 
-            Transform liT = lfGo.transform.Find("Icon");
+            Transform staleLeftIcon = leftGo.transform.Find("Icon");
+            Transform liT = lfGo.transform.Find("Icon") ?? staleLeftIcon;
             TMP_Text leftTxt = liT != null ? liT.GetComponent<TMP_Text>() : new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
             leftTxt.transform.SetParent(lfGo.transform, false);
             SetFullScreen(leftTxt.rectTransform);
@@ -1225,21 +1302,25 @@ namespace TrafficTown2D.UI
             leftTxt.fontSize = 28;
             leftTxt.fontStyle = FontStyles.Bold;
             leftTxt.alignment = TextAlignmentOptions.Center;
-            leftTxt.color = ThemeColors.Ink;
+            leftTxt.color = ThemeColors.MenuBerryText;
             leftTxt.raycastTarget = false;
 
-            Button leftBtn = lfGo.GetComponent<Button>();
+            Button leftBtn = lfGo.GetComponent<Button>() ?? lfGo.AddComponent<Button>();
+            leftBtn.targetGraphic = lfImg;
             leftBtn.transition = Selectable.Transition.None;
+            leftBtn.navigation = new Navigation { mode = Navigation.Mode.None };
             leftBtn.onClick.RemoveAllListeners();
             leftBtn.onClick.AddListener(() => mapController?.OnLeftArrowClicked());
 
             StickerButton leftSticker = lfGo.GetComponent<StickerButton>() ?? lfGo.AddComponent<StickerButton>();
-            leftSticker.Configure(lsr, lfr, 5f);
+            leftSticker.Configure(lfr, lsGo, lfImg, leftTxt, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
+            leftSticker.ConfigureDisabledColors(new Color32(0xFF, 0xF5, 0xF9, 175), ThemeColors.MenuMutedRose);
 
             // 2. Right Navigation Button
             Transform rightT = panel.Find("RightNavButton");
             GameObject rightGo = rightT != null ? rightT.gameObject : new GameObject("RightNavButton", typeof(RectTransform));
             rightGo.transform.SetParent(panel, false);
+            DisableLegacyRootNavButton(rightGo);
 
             RectTransform rightRt = rightGo.GetComponent<RectTransform>();
             SetRect(rightRt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-56f, 0f), new Vector2(56f, 56f));
@@ -1250,25 +1331,29 @@ namespace TrafficTown2D.UI
             Transform rsT = rightGo.transform.Find("Shadow");
             GameObject rsGo = rsT != null ? rsT.gameObject : new GameObject("Shadow", typeof(RectTransform), typeof(Image));
             rsGo.transform.SetParent(rightGo.transform, false);
+            rsGo.transform.SetAsFirstSibling();
             RectTransform rsr = rsGo.GetComponent<RectTransform>();
             SetRect(rsr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(56f, 56f));
             Image rsImg = rsGo.GetComponent<Image>();
             rsImg.sprite = StickerAssetFactory.GetCircleShadow();
-            rsImg.color = ThemeColors.Ink;
+            rsImg.color = ThemeColors.MenuRoseShadow;
             rsImg.raycastTarget = false;
 
             // Face
             Transform rfT = rightGo.transform.Find("Face");
             GameObject rfGo = rfT != null ? rfT.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image), typeof(Button));
             rfGo.transform.SetParent(rightGo.transform, false);
+            rfGo.transform.SetAsLastSibling();
             RectTransform rfr = rfGo.GetComponent<RectTransform>();
             SetRect(rfr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
-            Image rfImg = rfGo.GetComponent<Image>();
+            Image rfImg = rfGo.GetComponent<Image>() ?? rfGo.AddComponent<Image>();
             rfImg.sprite = StickerAssetFactory.GetCircle();
-            rfImg.color = ThemeColors.White;
+            rfImg.color = ThemeColors.MenuSnowWhite;
             rfImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCircleOutline(rfGo, ThemeColors.MenuRoseOutline);
 
-            Transform riT = rfGo.transform.Find("Icon");
+            Transform staleRightIcon = rightGo.transform.Find("Icon");
+            Transform riT = rfGo.transform.Find("Icon") ?? staleRightIcon;
             TMP_Text rightTxt = riT != null ? riT.GetComponent<TMP_Text>() : new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
             rightTxt.transform.SetParent(rfGo.transform, false);
             SetFullScreen(rightTxt.rectTransform);
@@ -1276,16 +1361,19 @@ namespace TrafficTown2D.UI
             rightTxt.fontSize = 28;
             rightTxt.fontStyle = FontStyles.Bold;
             rightTxt.alignment = TextAlignmentOptions.Center;
-            rightTxt.color = ThemeColors.Ink;
+            rightTxt.color = ThemeColors.MenuBerryText;
             rightTxt.raycastTarget = false;
 
-            Button rightBtn = rfGo.GetComponent<Button>();
+            Button rightBtn = rfGo.GetComponent<Button>() ?? rfGo.AddComponent<Button>();
+            rightBtn.targetGraphic = rfImg;
             rightBtn.transition = Selectable.Transition.None;
+            rightBtn.navigation = new Navigation { mode = Navigation.Mode.None };
             rightBtn.onClick.RemoveAllListeners();
             rightBtn.onClick.AddListener(() => mapController?.OnRightArrowClicked());
 
             StickerButton rightSticker = rfGo.GetComponent<StickerButton>() ?? rfGo.AddComponent<StickerButton>();
-            rightSticker.Configure(rsr, rfr, 5f);
+            rightSticker.Configure(rfr, rsGo, rfImg, rightTxt, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
+            rightSticker.ConfigureDisabledColors(new Color32(0xFF, 0xF5, 0xF9, 175), ThemeColors.MenuMutedRose);
 
             if (mapController != null)
             {
@@ -1298,19 +1386,44 @@ namespace TrafficTown2D.UI
                 mapController.UpdateNavigationButtons();
             }
         }
+
+        private static void DisableLegacyRootNavButton(GameObject navRoot)
+        {
+            if (navRoot == null) return;
+            MenuButtonBounce bounce = navRoot.GetComponent<MenuButtonBounce>();
+            if (bounce != null) bounce.enabled = false;
+            navRoot.transform.localScale = Vector3.one;
+
+            Button rootBtn = navRoot.GetComponent<Button>();
+            if (rootBtn != null)
+            {
+                rootBtn.onClick.RemoveAllListeners();
+                rootBtn.interactable = false;
+                rootBtn.enabled = false;
+            }
+
+            Image rootImg = navRoot.GetComponent<Image>();
+            if (rootImg != null)
+            {
+                rootImg.raycastTarget = false;
+                rootImg.enabled = false;
+            }
+        }
         private static void UnblockRaycasts(Canvas canvas)
         {
             Button[] allButtons = canvas.GetComponentsInChildren<Button>(true);
             for (int i = 0; i < allButtons.Length; i++)
             {
                 Button btn = allButtons[i];
+                if (!btn.enabled) continue;
+
                 if (btn.targetGraphic != null)
                 {
                     btn.targetGraphic.raycastTarget = true;
                 }
 
                 Graphic rootGraphic = btn.GetComponent<Graphic>();
-                if (rootGraphic != null)
+                if (rootGraphic != null && rootGraphic.enabled)
                 {
                     rootGraphic.raycastTarget = true;
                 }

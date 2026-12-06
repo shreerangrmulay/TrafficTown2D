@@ -114,7 +114,7 @@ namespace TrafficTown2D.Gameplay
             if (perfect)
             {
                 scoreManager?.RewardSafeAction(50);
-                feedback?.Show("🏆 MASTER DRIVER! Perfect commute with zero violations!");
+                feedback?.Show("[WIN] MASTER DRIVER! Perfect commute with zero violations!");
             }
             else if (ruleViolations == 0)
             {

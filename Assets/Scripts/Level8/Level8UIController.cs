@@ -52,10 +52,10 @@ namespace TrafficTown2D.Level8
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button menuButton;
 
-        // Styling Colors
-        private static readonly Color StatusGreen = ThemeColors.GoGreen;
-        private static readonly Color StatusAmber = ThemeColors.Amber;
-        private static readonly Color StatusRed = ThemeColors.StopRed;
+        // Styling Colors (Light Pastel)
+        private static readonly Color StatusGreen = ThemeColors.LightMint;
+        private static readonly Color StatusAmber = ThemeColors.LightButter;
+        private static readonly Color StatusRed = ThemeColors.LightCoral;
 
         private Coroutine feedbackRoutine;
         private GameObject pauseModalInstance;
@@ -70,6 +70,15 @@ namespace TrafficTown2D.Level8
             if (completionModal != null) completionModal.SetActive(false);
             if (feedbackGroup != null) feedbackGroup.alpha = 0f;
             EnsureButtonListeners();
+        }
+
+        private void Start()
+        {
+            if (scoreText != null && scoreText.transform.parent != null)
+            {
+                StickerHUDHelper.RestyleCardNavy(scoreText.transform.parent.gameObject, ThemeColors.LightLavenderBorder);
+            }
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
         public void TogglePause()
@@ -163,6 +172,29 @@ namespace TrafficTown2D.Level8
 
         private void RefreshStickerMissionCard()
         {
+            Transform legM = transform.Find("MissionCard");
+            if (legM != null) legM.gameObject.SetActive(false);
+            Transform legMS = transform.Find("MissionCard_Shadow");
+            if (legMS != null) legMS.gameObject.SetActive(false);
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal")
+            });
+            if (feedbackBanner != null)
+            {
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null)
+                {
+                    fbrt.anchorMin = new Vector2(0.5f, 1f);
+                    fbrt.anchorMax = new Vector2(0.5f, 1f);
+                    fbrt.pivot = new Vector2(0.5f, 1f);
+                    fbrt.anchoredPosition = new Vector2(0f, -68f);
+                    fbrt.sizeDelta = new Vector2(440f, 42f);
+                }
+            }
             if (currentMissionNumber == 4)
             {
                 int clearedPeds = Level8Pedestrian.GetClearedPedestrianCount();
@@ -213,23 +245,30 @@ namespace TrafficTown2D.Level8
         {
             if (statusPillBg == null) return;
 
-            Color textCol = Color.white;
+            Color textCol = ThemeColors.LightTextPositive;
+            Color outlineCol = ThemeColors.Emerald;
             switch (state)
             {
                 case OvertakeSafetyState.SafeToOvertake:
                     statusPillBg.color = StatusGreen;
+                    outlineCol = ThemeColors.Emerald;
+                    textCol = ThemeColors.LightTextPositive;
                     if (statusTitleText != null) statusTitleText.text = "[SAFE TO OVERTAKE]";
                     break;
                 case OvertakeSafetyState.Wait:
                     statusPillBg.color = StatusAmber;
-                    textCol = ThemeColors.Ink;
+                    outlineCol = ThemeColors.Amber;
+                    textCol = ThemeColors.LightTextWarning;
                     if (statusTitleText != null) statusTitleText.text = "[WAIT FOR SAFE GAP]";
                     break;
                 case OvertakeSafetyState.Prohibited:
                     statusPillBg.color = StatusRed;
+                    outlineCol = ThemeColors.Crimson;
+                    textCol = ThemeColors.LightTextDanger;
                     if (statusTitleText != null) statusTitleText.text = "[NO OVERTAKING]";
                     break;
             }
+            StickerAssetFactory.ApplyPillOutline(statusPillBg.gameObject, outlineCol);
 
             if (statusTitleText != null) statusTitleText.color = textCol;
             if (statusReasonText != null)
@@ -247,11 +286,21 @@ namespace TrafficTown2D.Level8
 
         private IEnumerator FeedbackBannerRoutine(string message, bool isWarning)
         {
-            if (feedbackBanner != null) feedbackBanner.SetActive(true);
+            if (feedbackBanner != null)
+            {
+                feedbackBanner.SetActive(true);
+                Image fbImg = feedbackBanner.GetComponent<Image>();
+                if (fbImg != null)
+                {
+                    fbImg.color = isWarning ? ThemeColors.LightCoral : ThemeColors.LightMint;
+                    fbImg.raycastTarget = false;
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarning ? ThemeColors.Crimson : ThemeColors.Emerald);
+                }
+            }
             if (feedbackText != null)
             {
                 feedbackText.text = message;
-                feedbackText.color = isWarning ? new Color(1f, 0.45f, 0.40f, 1f) : Color.white;
+                feedbackText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
             }
 
             // Fade In

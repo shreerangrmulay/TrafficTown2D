@@ -57,47 +57,56 @@ namespace TrafficTown2D.Level5
             }
         }
 
+        // Indian Left-Hand Traffic (LHT):
+        // Roads are 9.6f wide ([-4.8, +4.8]), with dashed lane dividers at ±2.4f.
+        // Outer left/through lane sits cleanly at ±3.5f; inner right-turn lane sits cleanly at ±1.5f
+        // so vehicles never straddle the ±2.4f dashed divider or clip the 1.35f central podium.
+        public const float OuterLaneOffset = 3.5f;
+        public const float InnerLaneOffset = 1.5f;
+
         private static TrafficRoute GetNorthRoute(TurnType turn)
         {
+            // Heading South (-Y): left of driver is +X (East side of North leg).
             switch (turn)
             {
                 case TurnType.Straight:
                     return new TrafficRoute(ApproachDirection.North, TurnType.Straight, new Vector3[]
                     {
-                        new Vector3(-2.4f, 24f, 0f),
-                        new Vector3(-2.4f, 7.6f, 0f),
-                        new Vector3(-2.4f, 4.0f, 0f),
-                        new Vector3(-2.4f, 0f, 0f),
-                        new Vector3(-2.4f, -4.0f, 0f),
-                        new Vector3(-2.4f, -7.6f, 0f),
-                        new Vector3(-2.4f, -26f, 0f)
-                    }, 7.6f);
-
-                case TurnType.RightTurn:
-                    return new TrafficRoute(ApproachDirection.North, TurnType.RightTurn, new Vector3[]
-                    {
-                        new Vector3(-2.4f, 24f, 0f),
-                        new Vector3(-2.4f, 7.6f, 0f),
-                        new Vector3(-2.4f, 4.5f, 0f),
-                        new Vector3(-2.8f, 3.4f, 0f),
-                        new Vector3(-3.4f, 2.8f, 0f),
-                        new Vector3(-4.5f, 2.4f, 0f),
-                        new Vector3(-7.6f, 2.4f, 0f),
-                        new Vector3(-40f, 2.4f, 0f)
+                        new Vector3(OuterLaneOffset, 24f, 0f),
+                        new Vector3(OuterLaneOffset, 7.6f, 0f),
+                        new Vector3(OuterLaneOffset, 4.0f, 0f),
+                        new Vector3(OuterLaneOffset, 0f, 0f),
+                        new Vector3(OuterLaneOffset, -4.0f, 0f),
+                        new Vector3(OuterLaneOffset, -7.6f, 0f),
+                        new Vector3(OuterLaneOffset, -26f, 0f)
                     }, 7.6f);
 
                 case TurnType.LeftTurn:
+                    // Tight left onto Eastbound lane (+Y on East leg)
                     return new TrafficRoute(ApproachDirection.North, TurnType.LeftTurn, new Vector3[]
                     {
-                        new Vector3(-2.4f, 24f, 0f),
-                        new Vector3(-2.4f, 7.6f, 0f),
-                        new Vector3(-2.4f, 2.0f, 0f),
-                        new Vector3(-1.8f, -0.6f, 0f),
-                        new Vector3(-0.6f, -1.8f, 0f),
-                        new Vector3(1.2f, -2.4f, 0f),
-                        new Vector3(4.0f, -2.4f, 0f),
-                        new Vector3(7.6f, -2.4f, 0f),
-                        new Vector3(40f, -2.4f, 0f)
+                        new Vector3(OuterLaneOffset, 24f, 0f),
+                        new Vector3(OuterLaneOffset, 7.6f, 0f),
+                        new Vector3(OuterLaneOffset, 5.2f, 0f),
+                        new Vector3(3.9f, 4.1f, 0f),
+                        new Vector3(4.1f, 3.9f, 0f),
+                        new Vector3(5.2f, OuterLaneOffset, 0f),
+                        new Vector3(7.6f, OuterLaneOffset, 0f),
+                        new Vector3(40f, OuterLaneOffset, 0f)
+                    }, 7.6f);
+
+                case TurnType.RightTurn:
+                    // Wide right around central island onto Westbound lane (-Y on West leg)
+                    return new TrafficRoute(ApproachDirection.North, TurnType.RightTurn, new Vector3[]
+                    {
+                        new Vector3(InnerLaneOffset, 24f, 0f),
+                        new Vector3(InnerLaneOffset, 7.6f, 0f),
+                        new Vector3(1.6f, 2.5f, 0f),
+                        new Vector3(0.8f, -2.0f, 0f),
+                        new Vector3(-2.0f, -2.2f, 0f),
+                        new Vector3(-4.8f, -InnerLaneOffset, 0f),
+                        new Vector3(-7.6f, -InnerLaneOffset, 0f),
+                        new Vector3(-40f, -InnerLaneOffset, 0f)
                     }, 7.6f);
             }
             return null;
@@ -105,45 +114,47 @@ namespace TrafficTown2D.Level5
 
         private static TrafficRoute GetSouthRoute(TurnType turn)
         {
+            // Heading North (+Y): left of driver is -X (West side of South leg).
             switch (turn)
             {
                 case TurnType.Straight:
                     return new TrafficRoute(ApproachDirection.South, TurnType.Straight, new Vector3[]
                     {
-                        new Vector3(2.4f, -24f, 0f),
-                        new Vector3(2.4f, -7.6f, 0f),
-                        new Vector3(2.4f, -4.0f, 0f),
-                        new Vector3(2.4f, 0f, 0f),
-                        new Vector3(2.4f, 4.0f, 0f),
-                        new Vector3(2.4f, 7.6f, 0f),
-                        new Vector3(2.4f, 26f, 0f)
-                    }, -7.6f);
-
-                case TurnType.RightTurn:
-                    return new TrafficRoute(ApproachDirection.South, TurnType.RightTurn, new Vector3[]
-                    {
-                        new Vector3(2.4f, -24f, 0f),
-                        new Vector3(2.4f, -7.6f, 0f),
-                        new Vector3(2.4f, -4.5f, 0f),
-                        new Vector3(2.8f, -3.4f, 0f),
-                        new Vector3(3.4f, -2.8f, 0f),
-                        new Vector3(4.5f, -2.4f, 0f),
-                        new Vector3(7.6f, -2.4f, 0f),
-                        new Vector3(40f, -2.4f, 0f)
+                        new Vector3(-OuterLaneOffset, -24f, 0f),
+                        new Vector3(-OuterLaneOffset, -7.6f, 0f),
+                        new Vector3(-OuterLaneOffset, -4.0f, 0f),
+                        new Vector3(-OuterLaneOffset, 0f, 0f),
+                        new Vector3(-OuterLaneOffset, 4.0f, 0f),
+                        new Vector3(-OuterLaneOffset, 7.6f, 0f),
+                        new Vector3(-OuterLaneOffset, 26f, 0f)
                     }, -7.6f);
 
                 case TurnType.LeftTurn:
+                    // Tight left onto Westbound lane (-Y on West leg)
                     return new TrafficRoute(ApproachDirection.South, TurnType.LeftTurn, new Vector3[]
                     {
-                        new Vector3(2.4f, -24f, 0f),
-                        new Vector3(2.4f, -7.6f, 0f),
-                        new Vector3(2.4f, -2.0f, 0f),
-                        new Vector3(1.8f, 0.6f, 0f),
-                        new Vector3(0.6f, 1.8f, 0f),
-                        new Vector3(-1.2f, 2.4f, 0f),
-                        new Vector3(-4.0f, 2.4f, 0f),
-                        new Vector3(-7.6f, 2.4f, 0f),
-                        new Vector3(-40f, 2.4f, 0f)
+                        new Vector3(-OuterLaneOffset, -24f, 0f),
+                        new Vector3(-OuterLaneOffset, -7.6f, 0f),
+                        new Vector3(-OuterLaneOffset, -5.2f, 0f),
+                        new Vector3(-3.9f, -4.1f, 0f),
+                        new Vector3(-4.1f, -3.9f, 0f),
+                        new Vector3(-5.2f, -OuterLaneOffset, 0f),
+                        new Vector3(-7.6f, -OuterLaneOffset, 0f),
+                        new Vector3(-40f, -OuterLaneOffset, 0f)
+                    }, -7.6f);
+
+                case TurnType.RightTurn:
+                    // Wide right around central island onto Eastbound lane (+Y on East leg)
+                    return new TrafficRoute(ApproachDirection.South, TurnType.RightTurn, new Vector3[]
+                    {
+                        new Vector3(-InnerLaneOffset, -24f, 0f),
+                        new Vector3(-InnerLaneOffset, -7.6f, 0f),
+                        new Vector3(-1.6f, -2.5f, 0f),
+                        new Vector3(-0.8f, 2.0f, 0f),
+                        new Vector3(2.0f, 2.2f, 0f),
+                        new Vector3(4.8f, InnerLaneOffset, 0f),
+                        new Vector3(7.6f, InnerLaneOffset, 0f),
+                        new Vector3(40f, InnerLaneOffset, 0f)
                     }, -7.6f);
             }
             return null;
@@ -151,45 +162,47 @@ namespace TrafficTown2D.Level5
 
         private static TrafficRoute GetEastRoute(TurnType turn)
         {
+            // Heading West (-X): left of driver is -Y (South side of East leg).
             switch (turn)
             {
                 case TurnType.Straight:
                     return new TrafficRoute(ApproachDirection.East, TurnType.Straight, new Vector3[]
                     {
-                        new Vector3(38f, 2.4f, 0f),
-                        new Vector3(7.6f, 2.4f, 0f),
-                        new Vector3(4.0f, 2.4f, 0f),
-                        new Vector3(0f, 2.4f, 0f),
-                        new Vector3(-4.0f, 2.4f, 0f),
-                        new Vector3(-7.6f, 2.4f, 0f),
-                        new Vector3(-40f, 2.4f, 0f)
-                    }, 7.6f);
-
-                case TurnType.RightTurn:
-                    return new TrafficRoute(ApproachDirection.East, TurnType.RightTurn, new Vector3[]
-                    {
-                        new Vector3(38f, 2.4f, 0f),
-                        new Vector3(7.6f, 2.4f, 0f),
-                        new Vector3(4.5f, 2.4f, 0f),
-                        new Vector3(3.4f, 2.8f, 0f),
-                        new Vector3(2.8f, 3.4f, 0f),
-                        new Vector3(2.4f, 4.5f, 0f),
-                        new Vector3(2.4f, 7.6f, 0f),
-                        new Vector3(2.4f, 26f, 0f)
+                        new Vector3(38f, -OuterLaneOffset, 0f),
+                        new Vector3(7.6f, -OuterLaneOffset, 0f),
+                        new Vector3(4.0f, -OuterLaneOffset, 0f),
+                        new Vector3(0f, -OuterLaneOffset, 0f),
+                        new Vector3(-4.0f, -OuterLaneOffset, 0f),
+                        new Vector3(-7.6f, -OuterLaneOffset, 0f),
+                        new Vector3(-40f, -OuterLaneOffset, 0f)
                     }, 7.6f);
 
                 case TurnType.LeftTurn:
+                    // Tight left onto Southbound lane (+X on South leg)
                     return new TrafficRoute(ApproachDirection.East, TurnType.LeftTurn, new Vector3[]
                     {
-                        new Vector3(38f, 2.4f, 0f),
-                        new Vector3(7.6f, 2.4f, 0f),
-                        new Vector3(2.0f, 2.4f, 0f),
-                        new Vector3(-0.6f, 1.8f, 0f),
-                        new Vector3(-1.8f, 0.6f, 0f),
-                        new Vector3(-2.4f, -1.2f, 0f),
-                        new Vector3(-2.4f, -4.0f, 0f),
-                        new Vector3(-2.4f, -7.6f, 0f),
-                        new Vector3(-2.4f, -26f, 0f)
+                        new Vector3(38f, -OuterLaneOffset, 0f),
+                        new Vector3(7.6f, -OuterLaneOffset, 0f),
+                        new Vector3(5.2f, -OuterLaneOffset, 0f),
+                        new Vector3(4.1f, -3.9f, 0f),
+                        new Vector3(3.9f, -4.1f, 0f),
+                        new Vector3(OuterLaneOffset, -5.2f, 0f),
+                        new Vector3(OuterLaneOffset, -7.6f, 0f),
+                        new Vector3(OuterLaneOffset, -26f, 0f)
+                    }, 7.6f);
+
+                case TurnType.RightTurn:
+                    // Wide right around central island onto Northbound lane (-X on North leg)
+                    return new TrafficRoute(ApproachDirection.East, TurnType.RightTurn, new Vector3[]
+                    {
+                        new Vector3(38f, -InnerLaneOffset, 0f),
+                        new Vector3(7.6f, -InnerLaneOffset, 0f),
+                        new Vector3(2.5f, -1.6f, 0f),
+                        new Vector3(-2.0f, -0.8f, 0f),
+                        new Vector3(-2.2f, 2.0f, 0f),
+                        new Vector3(-InnerLaneOffset, 4.8f, 0f),
+                        new Vector3(-InnerLaneOffset, 7.6f, 0f),
+                        new Vector3(-InnerLaneOffset, 26f, 0f)
                     }, 7.6f);
             }
             return null;
@@ -197,45 +210,47 @@ namespace TrafficTown2D.Level5
 
         private static TrafficRoute GetWestRoute(TurnType turn)
         {
+            // Heading East (+X): left of driver is +Y (North side of West leg).
             switch (turn)
             {
                 case TurnType.Straight:
                     return new TrafficRoute(ApproachDirection.West, TurnType.Straight, new Vector3[]
                     {
-                        new Vector3(-38f, -2.4f, 0f),
-                        new Vector3(-7.6f, -2.4f, 0f),
-                        new Vector3(-4.0f, -2.4f, 0f),
-                        new Vector3(0f, -2.4f, 0f),
-                        new Vector3(4.0f, -2.4f, 0f),
-                        new Vector3(7.6f, -2.4f, 0f),
-                        new Vector3(40f, -2.4f, 0f)
-                    }, -7.6f);
-
-                case TurnType.RightTurn:
-                    return new TrafficRoute(ApproachDirection.West, TurnType.RightTurn, new Vector3[]
-                    {
-                        new Vector3(-38f, -2.4f, 0f),
-                        new Vector3(-7.6f, -2.4f, 0f),
-                        new Vector3(-4.5f, -2.4f, 0f),
-                        new Vector3(-3.4f, -2.8f, 0f),
-                        new Vector3(-2.8f, -3.4f, 0f),
-                        new Vector3(-2.4f, -4.5f, 0f),
-                        new Vector3(-2.4f, -7.6f, 0f),
-                        new Vector3(-2.4f, -26f, 0f)
+                        new Vector3(-38f, OuterLaneOffset, 0f),
+                        new Vector3(-7.6f, OuterLaneOffset, 0f),
+                        new Vector3(-4.0f, OuterLaneOffset, 0f),
+                        new Vector3(0f, OuterLaneOffset, 0f),
+                        new Vector3(4.0f, OuterLaneOffset, 0f),
+                        new Vector3(7.6f, OuterLaneOffset, 0f),
+                        new Vector3(40f, OuterLaneOffset, 0f)
                     }, -7.6f);
 
                 case TurnType.LeftTurn:
+                    // Tight left onto Northbound lane (-X on North leg)
                     return new TrafficRoute(ApproachDirection.West, TurnType.LeftTurn, new Vector3[]
                     {
-                        new Vector3(-38f, -2.4f, 0f),
-                        new Vector3(-7.6f, -2.4f, 0f),
-                        new Vector3(-2.0f, -2.4f, 0f),
-                        new Vector3(0.6f, -1.8f, 0f),
-                        new Vector3(1.8f, -0.6f, 0f),
-                        new Vector3(2.4f, 1.2f, 0f),
-                        new Vector3(2.4f, 4.0f, 0f),
-                        new Vector3(2.4f, 7.6f, 0f),
-                        new Vector3(2.4f, 26f, 0f)
+                        new Vector3(-38f, OuterLaneOffset, 0f),
+                        new Vector3(-7.6f, OuterLaneOffset, 0f),
+                        new Vector3(-5.2f, OuterLaneOffset, 0f),
+                        new Vector3(-4.1f, 3.9f, 0f),
+                        new Vector3(-3.9f, 4.1f, 0f),
+                        new Vector3(-OuterLaneOffset, 5.2f, 0f),
+                        new Vector3(-OuterLaneOffset, 7.6f, 0f),
+                        new Vector3(-OuterLaneOffset, 26f, 0f)
+                    }, -7.6f);
+
+                case TurnType.RightTurn:
+                    // Wide right around central island onto Southbound lane (+X on South leg)
+                    return new TrafficRoute(ApproachDirection.West, TurnType.RightTurn, new Vector3[]
+                    {
+                        new Vector3(-38f, InnerLaneOffset, 0f),
+                        new Vector3(-7.6f, InnerLaneOffset, 0f),
+                        new Vector3(-2.5f, 1.6f, 0f),
+                        new Vector3(2.0f, 0.8f, 0f),
+                        new Vector3(2.2f, -2.0f, 0f),
+                        new Vector3(InnerLaneOffset, -4.8f, 0f),
+                        new Vector3(InnerLaneOffset, -7.6f, 0f),
+                        new Vector3(InnerLaneOffset, -26f, 0f)
                     }, -7.6f);
             }
             return null;

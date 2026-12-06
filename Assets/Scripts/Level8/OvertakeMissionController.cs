@@ -206,7 +206,7 @@ namespace TrafficTown2D.Level8
             // Only reposition and halt the car on initial start or explicit retry/restart — never interrupt driving between missions
             if (resetPlayerPose && playerCar != null)
             {
-                playerCar.transform.position = new Vector3(1.5f, mission.startY, 0f);
+                playerCar.transform.position = new Vector3(-1.5f, mission.startY, 0f);
                 playerCar.transform.rotation = Quaternion.identity;
                 playerCar.StopCar();
             }
@@ -327,11 +327,11 @@ namespace TrafficTown2D.Level8
                     StepProgressUpdated?.Invoke("[1/5] Safe following distance confirmed.");
                 }
 
-                // Step 2: Signal Left (Q)
-                if (m4SafeDistanceConfirmed && !m4SignaledLeft && ind != null && ind.LeftSignalActive)
+                // Step 2: Signal Right (E) to overtake on right in Indian LHT
+                if (m4SafeDistanceConfirmed && !m4SignaledLeft && ind != null && ind.RightSignalActive)
                 {
                     m4SignaledLeft = true;
-                    StepProgressUpdated?.Invoke("[2/5] Left signal engaged with [Q]!");
+                    StepProgressUpdated?.Invoke("[2/5] Right signal engaged with [E]!");
                 }
 
                 // Step 3: Move to passing lane
@@ -341,17 +341,17 @@ namespace TrafficTown2D.Level8
                     StepProgressUpdated?.Invoke("[3/5] Moved into passing lane safely.");
                 }
 
-                // Step 4: Pass vehicle & Signal Right (E)
+                // Step 4: Pass vehicle & Signal Left (Q) to merge back left
                 if (m4MovedIntoPassingLane && !m4PassedVehicle && scenarioController.CurrentLeadVehicle != null)
                 {
                     if (playerCar.transform.position.y > scenarioController.CurrentLeadVehicle.position.y + 0.5f)
                     {
                         m4PassedVehicle = true;
-                        StepProgressUpdated?.Invoke("[4/5] Vehicle passed! Check clearance & signal [E] to return.");
+                        StepProgressUpdated?.Invoke("[4/5] Vehicle passed! Check clearance & signal [Q] to return left.");
                     }
                 }
 
-                if (m4PassedVehicle && !m4SignaledRight && ind != null && ind.RightSignalActive)
+                if (m4PassedVehicle && !m4SignaledRight && ind != null && ind.LeftSignalActive)
                 {
                     m4SignaledRight = true;
                 }
@@ -390,9 +390,9 @@ namespace TrafficTown2D.Level8
 
             return $"1. Stop at Line: {(m4StoppedAtStopLine ? "[OK]" : "..")}  " +
                    $"2. Pedestrians: {clearedPeds}/{totalPeds} {(pedsDone ? "[CLEAR]" : "[WAIT]")}\n" +
-                   $"3. Signal [Q]: {(m4SignaledLeft ? "[OK]" : "..")}  " +
+                   $"3. Signal [E]: {(m4SignaledLeft ? "[OK]" : "..")}  " +
                    $"4. Pass: {(m4PassedVehicle ? "[OK]" : "..")}  " +
-                   $"5. Return [E]: {(m4ReturnedSafely ? "[OK]" : "..")}";
+                   $"5. Return [Q]: {(m4ReturnedSafely ? "[OK]" : "..")}";
         }
 
         private void CompleteCurrentMission()

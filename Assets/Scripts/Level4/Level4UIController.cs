@@ -133,11 +133,15 @@ namespace TrafficTown2D.Level4
             StickerHUDHelper.EnsureNightStatusCard(transform, currentLightsOn, currentVis01);
             StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
             {
-                ("Q", "Left"),
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
                 ("H", "Lights"),
-                ("E", "Right")
+                ("Q / E", "Signal")
             });
             StickerHUDHelper.EnsureSpeedometerCard(transform, 0, currentSpeedLimit);
+            RestyleFeedbackBanner(true);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
         public void TogglePause()
@@ -258,7 +262,7 @@ namespace TrafficTown2D.Level4
             if (safetyMeterFill != null)
             {
                 safetyMeterFill.fillAmount = Mathf.Clamp01(safety / 100f);
-                safetyMeterFill.color = safety >= 70 ? ThemeColors.GoGreen : safety >= 40 ? ThemeColors.Amber : ThemeColors.StopRed;
+                safetyMeterFill.color = safety >= 70 ? ThemeColors.Emerald : safety >= 40 ? ThemeColors.Amber : ThemeColors.Crimson;
             }
         }
 
@@ -273,7 +277,7 @@ namespace TrafficTown2D.Level4
             if (speedometerBadge != null)
             {
                 bool isSpeeding = speedKmh > limitKmh + 2f;
-                speedometerBadge.color = isSpeeding ? ThemeColors.StopRed : ThemeColors.Purple;
+                speedometerBadge.color = isSpeeding ? ThemeColors.LightCoral : ThemeColors.LightPrimaryLavender;
             }
         }
 
@@ -287,15 +291,18 @@ namespace TrafficTown2D.Level4
             {
                 case HeadlightMode.Off:
                     headlightBadgeText.text = "LIGHTS OFF [H]";
-                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.StopRed;
+                    headlightBadgeText.color = ThemeColors.LightTextDanger;
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightCoral;
                     break;
                 case HeadlightMode.LowBeam:
                     headlightBadgeText.text = "LOW BEAM [H]";
-                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.GoGreen;
+                    headlightBadgeText.color = ThemeColors.LightTextPositive;
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightMint;
                     break;
                 case HeadlightMode.HighBeam:
                     headlightBadgeText.text = "HIGH BEAM [H]";
-                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.Purple;
+                    headlightBadgeText.color = ThemeColors.LightTextViolet;
+                    if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightLavender;
                     break;
             }
         }
@@ -332,10 +339,11 @@ namespace TrafficTown2D.Level4
             if (feedbackBanner == null) yield break;
 
             feedbackBanner.SetActive(true);
+            RestyleFeedbackBanner(isPositive);
             if (feedbackIconText != null)
             {
-                feedbackIconText.text = isPositive ? "✓" : "⚠️";
-                feedbackIconText.color = isPositive ? new Color(0.2f, 0.9f, 0.4f) : new Color(1f, 0.75f, 0.1f);
+                feedbackIconText.text = isPositive ? "OK" : "!";
+                feedbackIconText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
             }
             if (feedbackMessageText != null)
             {
@@ -371,6 +379,44 @@ namespace TrafficTown2D.Level4
 
             feedbackBanner.SetActive(false);
             feedbackRoutine = null;
+        }
+
+        private void RestyleFeedbackBanner(bool isPositive)
+        {
+            if (feedbackBanner == null) return;
+            RectTransform rt = feedbackBanner.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -16f);
+                rt.sizeDelta = new Vector2(460f, 44f);
+            }
+
+            Image img = feedbackBanner.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = StickerAssetFactory.GetPill();
+                img.type = Image.Type.Sliced;
+                img.color = isPositive ? ThemeColors.LightMint : ThemeColors.LightCoral;
+                img.raycastTarget = false;
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isPositive ? ThemeColors.Emerald : ThemeColors.Crimson);
+            }
+
+            if (feedbackMessageText != null)
+            {
+                feedbackMessageText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+                feedbackMessageText.fontSize = 14f;
+                feedbackMessageText.fontStyle = FontStyles.Bold;
+                feedbackMessageText.raycastTarget = false;
+            }
+
+            if (feedbackIconText != null)
+            {
+                feedbackIconText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+                feedbackIconText.raycastTarget = false;
+            }
         }
 
         public void ShowCompletionPanel(int totalScore, int safetyScore, int safeActions, int violations, int completedMissions = 5, int totalMissions = 5)

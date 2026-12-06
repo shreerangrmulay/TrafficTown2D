@@ -22,6 +22,8 @@ namespace TrafficTown2D.Core
         private static int rDownFrame = -1;
         private static int fDownFrame = -1;
         private static int pDownFrame = -1;
+        private static int gDownFrame = -1;
+        private static int cDownFrame = -1;
 
         public static void TriggerSpaceDown() => spaceDownFrame = Time.frameCount;
         public static void TriggerQDown() => qDownFrame = Time.frameCount;
@@ -30,6 +32,8 @@ namespace TrafficTown2D.Core
         public static void TriggerRDown() => rDownFrame = Time.frameCount;
         public static void TriggerFDown() => fDownFrame = Time.frameCount;
         public static void TriggerPDown() => pDownFrame = Time.frameCount;
+        public static void TriggerGDown() => gDownFrame = Time.frameCount;
+        public static void TriggerCDown() => cDownFrame = Time.frameCount;
 
         public static float GetVirtualHorizontal()
         {
@@ -55,6 +59,8 @@ namespace TrafficTown2D.Core
         public static bool WasVirtualRDown() => rDownFrame == Time.frameCount;
         public static bool WasVirtualFDown() => fDownFrame == Time.frameCount;
         public static bool WasVirtualPDown() => pDownFrame == Time.frameCount;
+        public static bool WasVirtualGDown() => gDownFrame == Time.frameCount;
+        public static bool WasVirtualCDown() => cDownFrame == Time.frameCount;
 
         public static void ResetAllVirtualInputs()
         {

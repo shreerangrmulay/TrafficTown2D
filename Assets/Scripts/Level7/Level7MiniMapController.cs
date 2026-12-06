@@ -202,7 +202,7 @@ namespace TrafficTown2D.Level7
                 arrowRt.anchoredPosition = new Vector2(0f, 5f);
                 Image arrowImg = arrowObj.AddComponent<Image>();
                 arrowImg.sprite = circleSpr;
-                arrowImg.color = Color.white;
+                arrowImg.color = ThemeColors.LightTextInk;
                 arrowImg.raycastTarget = false;
             }
         }
@@ -226,7 +226,7 @@ namespace TrafficTown2D.Level7
             roadsRt.pivot = Vector2.zero;
 
             // Exact Level 6 color palette
-            Color roadCol = new Color(0.40f, 0.48f, 0.58f, 0.95f);      // Crisp bluish-slate road line on dark minimap
+            Color roadCol = new Color(0.45f, 0.54f, 0.66f, 0.95f);      // Crisp slate road line on light pastel minimap
             Color safeStopCol = new Color(0.18f, 0.75f, 0.35f, 0.90f);  // Vivid green for safe stop bays
 
             // 1. South Avenue (Horizontal: X=-35 to X=+35 at Y=-20)
@@ -249,23 +249,25 @@ namespace TrafficTown2D.Level7
             // 6. Side Road (Horizontal: X=-35 to X=0 at Y=0)
             DrawMapLine(roadsObj.transform, new Vector2(-35f, 0f), new Vector2(0f, 0f), roadCol, 4.5f);
 
-            // 7. Curved Park Way (from (-35, 5) curving gently to (-10, 20))
-            Vector2 p0 = new Vector2(-35f, 5f);
-            Vector2 p1 = new Vector2(-31f, 16f);
-            Vector2 p2 = new Vector2(-10f, 20f);
+            // 7. Curved Park Way (smooth G1 cubic Bezier from SideRoad (-26, 0) [North] to NorthAve (-10, 20) [East])
+            Vector2 p0 = new Vector2(-26f, 0f);
+            Vector2 p1 = new Vector2(-26f, 12f);
+            Vector2 p2 = new Vector2(-18f, 18f);
+            Vector2 p3 = new Vector2(-10f, 20f);
             Vector2 prev = p0;
             for (int i = 1; i <= 16; i++)
             {
                 float t = i / 16f;
-                Vector2 curr = Mathf.Pow(1 - t, 2) * p0 + 2 * (1 - t) * t * p1 + Mathf.Pow(t, 2) * p2;
+                float u = 1f - t;
+                Vector2 curr = u * u * u * p0 + 3f * u * u * t * p1 + 3f * u * t * t * p2 + t * t * t * p3;
                 DrawMapLine(roadsObj.transform, prev, curr, roadCol, 4.5f);
                 prev = curr;
             }
 
-            // 8. Safe Stop Zone 1 Bay (South Ave East at (15, -24.5))
-            DrawMapLine(roadsObj.transform, new Vector2(10f, -24.5f), new Vector2(20f, -24.5f), safeStopCol, 4.0f);
-            DrawMapLine(roadsObj.transform, new Vector2(10f, -20f), new Vector2(10f, -24.5f), safeStopCol, 3.0f);
-            DrawMapLine(roadsObj.transform, new Vector2(20f, -20f), new Vector2(20f, -24.5f), safeStopCol, 3.0f);
+            // 8. Safe Stop Zone 1 Bay (Indian LHT: Left/North verge of Eastbound South Ave at (15, -14.2))
+            DrawMapLine(roadsObj.transform, new Vector2(10f, -14.2f), new Vector2(20f, -14.2f), safeStopCol, 4.0f);
+            DrawMapLine(roadsObj.transform, new Vector2(10f, -20f), new Vector2(10f, -14.2f), safeStopCol, 3.0f);
+            DrawMapLine(roadsObj.transform, new Vector2(20f, -20f), new Vector2(20f, -14.2f), safeStopCol, 3.0f);
 
             // 9. Safe Stop Zone 2 Bay (West Ave at (-39.5, -10))
             DrawMapLine(roadsObj.transform, new Vector2(-39.5f, -15f), new Vector2(-39.5f, -5f), safeStopCol, 4.0f);
@@ -315,11 +317,11 @@ namespace TrafficTown2D.Level7
             Transform container = contentContainer != null ? contentContainer : (mapRect != null ? mapRect : transform);
             RectTransform crt = container.GetComponent<RectTransform>();
 
-            float w = crt != null && crt.rect.width > 0f ? crt.rect.width : 220f;
-            float h = crt != null && crt.rect.height > 0f ? crt.rect.height : 160f;
+            float w = crt != null && crt.rect.width > 0f ? crt.rect.width : 150f;
+            float h = crt != null && crt.rect.height > 0f ? crt.rect.height : 110f;
 
-            float padX = 14f;
-            float padY = 12f;
+            float padX = 10f;
+            float padY = 8f;
 
             float x = Mathf.Lerp(padX, w - padX, norm.x);
             float y = Mathf.Lerp(padY, h - padY, norm.y);

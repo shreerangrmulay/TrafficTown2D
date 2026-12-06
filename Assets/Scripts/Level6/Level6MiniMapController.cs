@@ -192,7 +192,7 @@ namespace TrafficTown2D.Level6
                 arrowRt.anchoredPosition = new Vector2(0f, 5f);
                 Image arrowImg = arrowObj.AddComponent<Image>();
                 arrowImg.sprite = circleSpr;
-                arrowImg.color = Color.white;
+                arrowImg.color = ThemeColors.LightTextInk;
                 arrowImg.raycastTarget = false;
             }
 
@@ -207,7 +207,7 @@ namespace TrafficTown2D.Level6
             }
         }
 
-        private void BuildRoadsGraphic()
+        public void BuildRoadsGraphic()
         {
             if (contentContainer == null) return;
 
@@ -225,7 +225,7 @@ namespace TrafficTown2D.Level6
             roadsRt.offsetMax = Vector2.zero;
             roadsRt.pivot = Vector2.zero;
 
-            Color roadCol = new Color(0.40f, 0.48f, 0.58f, 0.95f); // Crisp road line on dark minimap
+            Color roadCol = new Color(0.45f, 0.54f, 0.66f, 0.95f); // Crisp slate road line on light pastel minimap
             Color floodCol = new Color(0.20f, 0.55f, 0.90f, 0.95f); // Flooded branch
             Color blockedCol = new Color(0.92f, 0.25f, 0.20f, 0.95f); // Blocked highway
 
@@ -234,42 +234,56 @@ namespace TrafficTown2D.Level6
             DrawMapArc(roadsObj.transform, new Vector2(-37.8f, -22.2f), 7.2f, 180f, 90f, roadCol, 4.5f);
             // 2. South Connector
             DrawMapLine(roadsObj.transform, new Vector2(-37.8f, -15f), new Vector2(-15f, -15f), roadCol, 4.5f);
-            // 3. T-Junction North to Roundabout
-            DrawMapLine(roadsObj.transform, new Vector2(-15f, -15f), new Vector2(-15f, 13.5f), roadCol, 4.5f);
+            // 3. T-Junction North to Roundabout (meets roundabout ring r=8.5 cleanly at Y=16.5)
+            DrawMapLine(roadsObj.transform, new Vector2(-15f, -15f), new Vector2(-15f, 16.5f), roadCol, 4.5f);
 
-            // 4. Curved Road (valley arc)
+            // 4. Curved Road (smooth horizontal-tangent cosine valley dip)
             Vector2 p0 = new Vector2(-11.4f, -15f);
-            Vector2 p1 = new Vector2(4.3f, -23f);
             Vector2 p2 = new Vector2(20f, -15f);
             Vector2 prev = p0;
-            for (int i = 1; i <= 14; i++)
+            for (int i = 1; i <= 18; i++)
             {
-                float t = i / 14f;
-                Vector2 curr = Mathf.Pow(1 - t, 2) * p0 + 2 * (1 - t) * t * p1 + Mathf.Pow(t, 2) * p2;
+                float t = i / 18f;
+                float dipY = -15f - 8f * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * t));
+                Vector2 curr = new Vector2(Mathf.Lerp(p0.x, p2.x, t), dipY);
                 DrawMapLine(roadsObj.transform, prev, curr, roadCol, 4.5f);
                 prev = curr;
             }
             DrawMapLine(roadsObj.transform, new Vector2(20f, -15f), new Vector2(25f, -15f), roadCol, 4.5f);
 
             // 5. East Depot approach & Decision Fork
-            DrawMapLine(roadsObj.transform, new Vector2(25f, -15f), new Vector2(25f, 0f), roadCol, 4.5f);
+            DrawMapLine(roadsObj.transform, new Vector2(25f, -15f), new Vector2(25f, -2f), roadCol, 4.5f);
 
             // 6. Branch A (Flooded route from Fork to Roundabout entry)
+            DrawMapLine(roadsObj.transform, new Vector2(25f, -2f), new Vector2(25f, 0f), floodCol, 4.5f);
             DrawMapLine(roadsObj.transform, new Vector2(25f, 0f), new Vector2(0f, 25f), floodCol, 4.5f);
 
-            // 7. Branch B (Elevated safe detour route from Fork around hazard) with smooth curved corner
-            DrawMapArc(roadsObj.transform, new Vector2(25f, 10f), 10f, 270f, 360f, roadCol, 4.5f);
+            // 7. Branch B (Elevated safe detour route from Fork around hazard) with smooth G1 cubic Bezier
+            Vector2 d0 = new Vector2(25f, -2f);
+            Vector2 d1 = new Vector2(25f, 4f);
+            Vector2 d2 = new Vector2(35f, 4f);
+            Vector2 d3 = new Vector2(35f, 10f);
+            Vector2 prevD = d0;
+            for (int i = 1; i <= 12; i++)
+            {
+                float t = i / 12f;
+                float u = 1f - t;
+                Vector2 currD = u * u * u * d0 + 3f * u * u * t * d1 + 3f * u * t * t * d2 + t * t * t * d3;
+                DrawMapLine(roadsObj.transform, prevD, currD, roadCol, 4.5f);
+                prevD = currD;
+            }
             DrawMapLine(roadsObj.transform, new Vector2(35f, 10f), new Vector2(35f, 17.8f), roadCol, 4.5f);
             DrawMapArc(roadsObj.transform, new Vector2(27.8f, 17.8f), 7.2f, 0f, 90f, roadCol, 4.5f);
-            DrawMapLine(roadsObj.transform, new Vector2(27.8f, 25f), new Vector2(0f, 25f), roadCol, 4.5f);
+            DrawMapLine(roadsObj.transform, new Vector2(27.8f, 25f), new Vector2(-6.5f, 25f), roadCol, 4.5f);
 
             // 8. 2-Lane Roundabout Circle at (-15, 25)
             DrawMapCircle(roadsObj.transform, new Vector2(-15f, 25f), 8.5f, roadCol, 3.5f);
 
             // West Arm to Logistics Hub bay
-            DrawMapLine(roadsObj.transform, new Vector2(-26.5f, 25f), new Vector2(-48f, 25f), roadCol, 4.5f);
+            DrawMapLine(roadsObj.transform, new Vector2(-23.5f, 25f), new Vector2(-48f, 25f), roadCol, 4.5f);
 
             // North Arm curved into Northern Expressway
+            DrawMapLine(roadsObj.transform, new Vector2(-15f, 33.5f), new Vector2(-15f, 37.8f), roadCol, 4.5f);
             DrawMapArc(roadsObj.transform, new Vector2(-7.8f, 37.8f), 7.2f, 180f, 90f, roadCol, 4.5f);
 
             // 9. Northern Expressway (extended cleanly past blockade to Command Center bay)
@@ -294,11 +308,11 @@ namespace TrafficTown2D.Level6
             if (contentContainer == null && mapRect != null) EnsureHierarchyAndBlips();
             if (contentContainer == null) return Vector2.zero;
 
-            float w = contentContainer.rect.width > 0f ? contentContainer.rect.width : (mapRect != null ? mapRect.rect.width : 220f);
-            float h = contentContainer.rect.height > 0f ? contentContainer.rect.height : (mapRect != null ? mapRect.rect.height : 160f);
+            float w = contentContainer.rect.width > 0f ? contentContainer.rect.width : (mapRect != null ? mapRect.rect.width : 150f);
+            float h = contentContainer.rect.height > 0f ? contentContainer.rect.height : (mapRect != null ? mapRect.rect.height : 110f);
 
-            float padX = 16f;
-            float padY = 14f;
+            float padX = 10f;
+            float padY = 8f;
 
             float x = Mathf.Lerp(padX, w - padX, norm.x);
             float y = Mathf.Lerp(padY, h - padY, norm.y);

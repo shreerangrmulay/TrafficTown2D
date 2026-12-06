@@ -137,6 +137,7 @@ namespace TrafficTown2D.Level9
                 existingRoad.Find("ConnRoad1_Curved/Shoulder_0") != null ||
                 existingRoad.Find("Trigger_R2_Approach") == null ||
                 existingRoad.Find("Trigger_FinishLine_v3") == null ||
+                existingRoad.Find("Level9_Layout_v4_LHT") == null ||
                 existingRoad.Find("Scenery/TownBuilding_1") == null;
 
             if (isRoadOutdated)
@@ -231,10 +232,24 @@ namespace TrafficTown2D.Level9
 
             GetOrAdd<Level9Bootstrap>(bsObj);
 
-
+            Canvas sceneCanvas = FindSceneCanvas();
+            LevelIntroController.HealRuntimeCanvasAndInput(sceneCanvas != null ? sceneCanvas.name : null);
 
             Debug.Log("[Level9Bootstrap] Level 9 — ROUNDABOUT RULES initialized successfully.");
 
+        }
+
+        private static Canvas FindSceneCanvas()
+        {
+            Canvas[] all = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].GetComponent<MobileTouchControlsManager>() == null)
+                {
+                    return all[i];
+                }
+            }
+            return null;
         }
 
 
@@ -481,185 +496,109 @@ namespace TrafficTown2D.Level9
 
             // ==========================================
 
+            // ==========================================
+            // 1. ROUNDABOUT 1 (Center: 0, 0)
+            // ==========================================
             BuildRoundaboutGeometry(network.transform, "Roundabout_1", new Vector2(0f, 0f), 8.5f, 3.8f, roadCol, shoulderCol, curbCol, islandCol, lineCol, circle, square);
 
+            // South Approach Road (Player Spawn Corridor: Y = -24 to -8.66, asphalt extends inside ring to -7.6)
+            BuildRoadCorridor(network.transform, "R1_SouthApproach", new Vector2(0f, -16.33f), new Vector2(7.2f, 15.34f), roadCol, shoulderCol, curbCol, lineCol, square, true);
+            CreateSprite(network.transform, "R1_South_AsphaltCap", new Vector3(0f, -8.2f, 0f), new Vector3(7.2f, 1.6f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R1_SouthFillets", new Vector2(0f, 0f), Vector2.down, 8.5f, 7.2f, 1.6f, roadCol, shoulderCol, curbCol);
 
-
-            // South Approach Road (Player Spawn Corridor: Y = -24 to -8.5, X = 0)
-
-            BuildRoadCorridor(network.transform, "R1_SouthApproach", new Vector2(0f, -16.25f), new Vector2(7.2f, 15.5f), roadCol, shoulderCol, curbCol, lineCol, square, true);
-
-
-
-            // Give-Way Line at South Entry (Y = -8.5)
-
-            CreateGiveWayLine(network.transform, "R1_GiveWayLine", new Vector2(0f, -8.5f), 7.0f, giveWayCol, square);
-
-
+            // Give-Way Line across South Left entry lane (Indian LHT: X = -1.8, Y = -8.5)
+            CreateGiveWayLine(network.transform, "R1_GiveWayLine", new Vector2(-1.8f, -8.5f), 3.4f, giveWayCol, square);
 
             // Triggers for Roundabout 1
-
             CreateZoneTrigger(network.transform, "R1_ApproachZone", new Vector2(0f, -13f), new Vector2(7.2f, 8f), RoundaboutID.Roundabout1_Basics, RoundaboutZoneType.Approach, 1, 25f);
-
             CreateZoneTrigger(network.transform, "R1_GiveWayZone", new Vector2(0f, -8.5f), new Vector2(7.2f, 2.5f), RoundaboutID.Roundabout1_Basics, RoundaboutZoneType.GiveWayLine, 1, 25f);
-
             CreateCirculationTrigger(network.transform, "R1_CirculationZone", new Vector2(0f, 0f), 8.5f, RoundaboutID.Roundabout1_Basics);
-
             CreateZoneTrigger(network.transform, "R1_ExitEastZone", new Vector2(9.5f, 0f), new Vector2(3f, 7.2f), RoundaboutID.Roundabout1_Basics, RoundaboutZoneType.ExitArm, 1, 35f);
-
             CreateCheckpointTrigger(network.transform, "Trigger_R1_ExitEast", new Vector2(10.5f, 0f), new Vector2(4.5f, 10.0f), "R1_ExitEast");
 
-
-
-            // Road signs around R1
-
-            CreateSignPost(network.transform, "Sign_R1_Ahead", new Vector3(4.5f, -18f, 0f), "ROUNDABOUT\nAHEAD", new Color(0.9f, 0.45f, 0.1f, 1f));
-
-            CreateSignPost(network.transform, "Sign_R1_GiveWay", new Vector3(4.5f, -9f, 0f), "GIVE WAY\nTO RIGHT", new Color(0.85f, 0.15f, 0.15f, 1f));
-
-
+            // Road signs around R1 (Left grass verge for Indian LHT)
+            CreateSignPost(network.transform, "Sign_R1_Ahead", new Vector3(-4.5f, -18f, 0f), "ROUNDABOUT\nAHEAD", new Color(0.9f, 0.45f, 0.1f, 1f));
+            CreateSignPost(network.transform, "Sign_R1_GiveWay", new Vector3(-4.5f, -9f, 0f), "GIVE WAY\nTO RIGHT", new Color(0.85f, 0.15f, 0.15f, 1f));
 
             // ==========================================
-
             // 2. CONNECTING ROAD 1 (R1 East Exit to R2 South Approach)
-
-            // Starts at (8.5, 0), runs East to (32, 0), then curves North to (42, 10)
-
+            // Starts at (8.66, 0), runs East to (32, 0), then curves North to (42, 10)
             // ==========================================
-
-            BuildRoadCorridor(network.transform, "ConnRoad1_Straight", new Vector2(20.25f, 0f), new Vector2(23.5f, 7.2f), roadCol, shoulderCol, curbCol, lineCol, square, false);
-
-
+            BuildRoadCorridor(network.transform, "ConnRoad1_Straight", new Vector2(20.33f, 0f), new Vector2(23.34f, 7.2f), roadCol, shoulderCol, curbCol, lineCol, square, false);
+            CreateSprite(network.transform, "R1_East_AsphaltCap", new Vector3(8.2f, 0f, 0f), new Vector3(1.6f, 7.2f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R1_EastFillets", new Vector2(0f, 0f), Vector2.right, 8.5f, 7.2f, 1.6f, roadCol, shoulderCol, curbCol);
 
             // Smooth curved 90-degree bend from (32, 0) curving North to (42, 10)
-
             BuildCurvedRoadCorridor(network.transform, "ConnRoad1_Curved", new Vector2(32f, 10f), 10f, 7.2f, 270f, 360f, roadCol, shoulderCol, curbCol, lineCol, square);
-
-            BuildRoadCorridor(network.transform, "ConnRoad1_ToR2", new Vector2(42f, 11.25f), new Vector2(7.2f, 2.5f), roadCol, shoulderCol, curbCol, lineCol, square, true);
-
+            BuildRoadCorridor(network.transform, "ConnRoad1_ToR2", new Vector2(42f, 11.035f), new Vector2(7.2f, 2.07f), roadCol, shoulderCol, curbCol, lineCol, square, true);
+            CreateSprite(network.transform, "R2_South_AsphaltCap", new Vector3(42f, 12.6f, 0f), new Vector3(7.2f, 1.6f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R2_SouthFillets", new Vector2(42f, 22f), Vector2.down, 9.5f, 7.2f, 1.8f, roadCol, shoulderCol, curbCol);
             CreateCheckpointTrigger(network.transform, "Trigger_R2_Approach", new Vector2(42f, 9.5f), new Vector2(10.0f, 4.5f), "R2_Approach");
 
-
-
             // ==========================================
-
             // 3. ROUNDABOUT 2 — BUSY TRAFFIC (Center: 42, 22)
-
             // ==========================================
-
             BuildRoundaboutGeometry(network.transform, "Roundabout_2", new Vector2(42f, 22f), 9.5f, 4.4f, roadCol, shoulderCol, curbCol, islandCol, lineCol, circle, square);
 
-
-
-            // Give-Way Line at R2 South Entry (Y = 12.5)
-
-            CreateGiveWayLine(network.transform, "R2_GiveWayLine", new Vector2(42f, 12.5f), 7.0f, giveWayCol, square);
-
-
+            // Give-Way Line at R2 South Left entry lane (Indian LHT: X = 40.2, Y = 12.5)
+            CreateGiveWayLine(network.transform, "R2_GiveWayLine", new Vector2(40.2f, 12.5f), 3.4f, giveWayCol, square);
 
             // R2 Triggers
-
             CreateZoneTrigger(network.transform, "R2_ApproachZone", new Vector2(42f, 10f), new Vector2(7.2f, 4.5f), RoundaboutID.Roundabout2_BusyTraffic, RoundaboutZoneType.Approach, 1, 25f);
-
             CreateZoneTrigger(network.transform, "R2_GiveWayZone", new Vector2(42f, 12.5f), new Vector2(7.2f, 2.5f), RoundaboutID.Roundabout2_BusyTraffic, RoundaboutZoneType.GiveWayLine, 1, 25f);
-
             CreateCirculationTrigger(network.transform, "R2_CirculationZone", new Vector2(42f, 22f), 9.5f, RoundaboutID.Roundabout2_BusyTraffic);
-
             CreateCheckpointTrigger(network.transform, "Trigger_R2_Entered", new Vector2(42f, 15f), new Vector2(7.2f, 2f), "R2_Entered");
 
-
-
-            // R2 North Exit Road (Y = 31.5 to 45, X = 42)
-
-            BuildRoadCorridor(network.transform, "R2_NorthExit", new Vector2(42f, 38.25f), new Vector2(7.2f, 13.5f), roadCol, shoulderCol, curbCol, lineCol, square, true);
-
-
+            // R2 North Exit Road (Y = 31.93 to 45, X = 42, asphalt extends inside ring to 30.8)
+            BuildRoadCorridor(network.transform, "R2_NorthExit", new Vector2(42f, 38.465f), new Vector2(7.2f, 13.07f), roadCol, shoulderCol, curbCol, lineCol, square, true);
+            CreateSprite(network.transform, "R2_North_AsphaltCap", new Vector3(42f, 31.4f, 0f), new Vector3(7.2f, 1.6f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R2_NorthFillets", new Vector2(42f, 22f), Vector2.up, 9.5f, 7.2f, 1.8f, roadCol, shoulderCol, curbCol);
 
             // Zebra Crossing on R2 North Exit (Y = 36.5)
-
             CreateZebraCrossing(network.transform, "R2_ZebraCrossing", new Vector2(42f, 36.5f), new Vector2(7.2f, 2.6f), zebra);
-
             CreateZoneTrigger(network.transform, "R2_ZebraZone", new Vector2(42f, 36.5f), new Vector2(7.2f, 4.0f), RoundaboutID.Roundabout2_BusyTraffic, RoundaboutZoneType.ZebraCrossing, 1, 15f);
-
             CreateZoneTrigger(network.transform, "R2_ExitZone", new Vector2(42f, 33f), new Vector2(7.2f, 3.0f), RoundaboutID.Roundabout2_BusyTraffic, RoundaboutZoneType.ExitArm, 1, 30f);
-
             CreateCheckpointTrigger(network.transform, "Trigger_R2_PedestrianCleared", new Vector2(42f, 40f), new Vector2(10.0f, 4.5f), "R2_PedestrianCleared");
 
-
-
-            CreateSignPost(network.transform, "Sign_R2_Pedestrian", new Vector3(46.5f, 35f, 0f), "PEDESTRIAN\nCROSSING", new Color(0.15f, 0.45f, 0.85f, 1f));
-
-
+            CreateSignPost(network.transform, "Sign_R2_Pedestrian", new Vector3(37.5f, 35f, 0f), "PEDESTRIAN\nCROSSING", new Color(0.15f, 0.45f, 0.85f, 1f));
 
             // ==========================================
-
             // 4. CONNECTING ROAD 2 (R2 North Exit to R3 South Approach)
-
             // From (42, 45) curving West to (0, 61)
-
             // ==========================================
-
-            // Smooth curved 90-degree bend from (42, 45) curving West to (34, 53)
-
             BuildCurvedRoadCorridor(network.transform, "ConnRoad2_Curved1", new Vector2(34f, 45f), 8f, 7.2f, 0f, 90f, roadCol, shoulderCol, curbCol, lineCol, square);
-
             BuildRoadCorridor(network.transform, "ConnRoad2_StraightWest", new Vector2(21f, 53f), new Vector2(26f, 7.2f), roadCol, shoulderCol, curbCol, lineCol, square, false);
-
-            // Smooth curved 90-degree bend from (8, 53) curving North to (0, 61)
-
             BuildCurvedRoadCorridor(network.transform, "ConnRoad2_Curved2", new Vector2(8f, 61f), 8f, 7.2f, 270f, 180f, roadCol, shoulderCol, curbCol, lineCol, square);
 
-
-
-            CreateSignPost(network.transform, "Sign_R3_Route", new Vector3(18f, 57.5f, 0f), "TOWN CENTER\n(3RD EXIT) ↑", new Color(0.12f, 0.65f, 0.35f, 1f));
-
-
+            CreateSignPost(network.transform, "Sign_R3_Route", new Vector3(18f, 48.2f, 0f), "TOWN CENTER\n(NORTH EXIT) ↑", new Color(0.12f, 0.65f, 0.35f, 1f));
 
             // ==========================================
-
             // 5. ROUNDABOUT 3 — FINAL CHALLENGE (Center: 0, 72)
-
             // ==========================================
-
             BuildRoundaboutGeometry(network.transform, "Roundabout_3", new Vector2(0f, 72f), 11.0f, 5.0f, roadCol, shoulderCol, curbCol, islandCol, lineCol, circle, square);
+            CreateSprite(network.transform, "R3_South_AsphaltCap", new Vector3(0f, 61.5f, 0f), new Vector3(7.2f, 1.8f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R3_SouthFillets", new Vector2(0f, 72f), Vector2.down, 11.0f, 7.2f, 0.8f, roadCol, shoulderCol, curbCol);
 
-
-
-            // Give-Way Line at R3 South Entry (Y = 61.0)
-
-            CreateGiveWayLine(network.transform, "R3_GiveWayLine", new Vector2(0f, 61.0f), 7.0f, giveWayCol, square);
-
-
+            // Give-Way Line at R3 South Left entry lane (Indian LHT: X = -1.8, Y = 61.0)
+            CreateGiveWayLine(network.transform, "R3_GiveWayLine", new Vector2(-1.8f, 61.0f), 3.4f, giveWayCol, square);
 
             // R3 Triggers
-
-            CreateZoneTrigger(network.transform, "R3_ApproachZone", new Vector2(0.5f, 59.0f), new Vector2(9.0f, 4.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.Approach, 3, 25f);
-
-            CreateZoneTrigger(network.transform, "R3_GiveWayZone", new Vector2(0f, 61.0f), new Vector2(7.2f, 2.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.GiveWayLine, 3, 25f);
-
+            CreateZoneTrigger(network.transform, "R3_ApproachZone", new Vector2(0.5f, 59.0f), new Vector2(9.0f, 4.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.Approach, 2, 25f);
+            CreateZoneTrigger(network.transform, "R3_GiveWayZone", new Vector2(0f, 61.0f), new Vector2(7.2f, 2.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.GiveWayLine, 2, 25f);
             CreateCirculationTrigger(network.transform, "R3_CirculationZone", new Vector2(0f, 72f), 11.0f, RoundaboutID.Roundabout3_FinalChallenge);
-
             CreateCheckpointTrigger(network.transform, "Trigger_R3_Approach", new Vector2(0.5f, 59.0f), new Vector2(12.0f, 5.0f), "R3_Approach");
 
-
-
-            // R3 has only the South Approach and North Exit towards Town Center (unnecessary stub arms removed)
-
-
-
-            // 3rd Exit (North to Town Center / Finish):
-
-            BuildRoadCorridor(network.transform, "R3_Exit3_North", new Vector2(0f, 90f), new Vector2(7.2f, 16f), roadCol, shoulderCol, curbCol, lineCol, square, true);
-
-            CreateZoneTrigger(network.transform, "R3_ExitZone", new Vector2(0f, 84f), new Vector2(7.2f, 3.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.ExitArm, 3, 30f);
-
-
+            // North Exit towards Town Center / Finish (starts at Y = 83.48 outside fillets, asphalt extends to 82.0)
+            BuildRoadCorridor(network.transform, "R3_Exit3_North", new Vector2(0f, 90.74f), new Vector2(7.2f, 14.52f), roadCol, shoulderCol, curbCol, lineCol, square, true);
+            CreateSprite(network.transform, "R3_North_AsphaltCap", new Vector3(0f, 82.9f, 0f), new Vector3(7.2f, 2.2f, 1f), roadCol, 1, square);
+            BuildRoundaboutArmFillets(network.transform, "R3_NorthFillets", new Vector2(0f, 72f), Vector2.up, 11.0f, 7.2f, 1.4f, roadCol, shoulderCol, curbCol);
+            CreateZoneTrigger(network.transform, "R3_ExitZone", new Vector2(0f, 84f), new Vector2(7.2f, 3.5f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.ExitArm, 2, 30f);
 
             // Zebra Crossing on Final Stretch (Y = 88)
-
             CreateZebraCrossing(network.transform, "R3_ZebraCrossing", new Vector2(0f, 88f), new Vector2(7.2f, 2.6f), zebra);
+            CreateZoneTrigger(network.transform, "R3_ZebraZone", new Vector2(0f, 88f), new Vector2(7.2f, 4.0f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.ZebraCrossing, 2, 15f);
 
-            CreateZoneTrigger(network.transform, "R3_ZebraZone", new Vector2(0f, 88f), new Vector2(7.2f, 4.0f), RoundaboutID.Roundabout3_FinalChallenge, RoundaboutZoneType.ZebraCrossing, 3, 15f);
+            FindOrCreateChild(network.transform, "Level9_Layout_v4_LHT");
 
 
 
@@ -711,16 +650,12 @@ namespace TrafficTown2D.Level9
 
 
 
-            // Shoulder ring
-            CreateSprite(rb.transform, "OuterShoulder", Vector3.zero, new Vector3((outerRadius + 0.9f) * 2f, (outerRadius + 0.9f) * 2f, 1f), shoulderCol, -2, circle);
+            // Smooth procedural rings (crisp edges, zero pixel stair-stepping)
+            CreateCurvedMesh(rb.transform, "OuterShoulder", Vector2.zero, outerRadius, outerRadius + 0.9f, 0f, 360f, 96, shoulderCol, -2);
+            CreateCurvedMesh(rb.transform, "OuterCurb", Vector2.zero, outerRadius, outerRadius + 0.3f, 0f, 360f, 96, curbCol, 0);
+            CreateCurvedMesh(rb.transform, "RoadCircle", Vector2.zero, innerRadius - 0.1f, outerRadius, 0f, 360f, 96, roadCol, 1);
 
-            // Outer curb ring (Layer 0 base, so road asphalt covers the interior)
-            CreateSprite(rb.transform, "OuterCurb", Vector3.zero, new Vector3((outerRadius + 0.3f) * 2f, (outerRadius + 0.3f) * 2f, 1f), curbCol, 0, circle);
-
-            // Road circle (Layer 1 dark slate asphalt #262B30)
-            CreateSprite(rb.transform, "RoadCircle", Vector3.zero, new Vector3(outerRadius * 2f, outerRadius * 2f, 1f), roadCol, 1, circle);
-
-            // Center dash ring
+            // Center dash ring & clockwise arrows (Indian LHT)
             float midRadius = (outerRadius + innerRadius) * 0.5f;
             int dashes = 16;
             for (int i = 0; i < dashes; i++)
@@ -732,8 +667,8 @@ namespace TrafficTown2D.Level9
             }
 
             // Central island curb and grass
-            CreateSprite(rb.transform, "InnerCurb", Vector3.zero, new Vector3((innerRadius + 0.35f) * 2f, (innerRadius + 0.35f) * 2f, 1f), curbCol, 2, circle);
-            CreateSprite(rb.transform, "CenterIslandGrass", Vector3.zero, new Vector3(innerRadius * 2f, innerRadius * 2f, 1f), grassCol, 3, circle);
+            CreateCurvedMesh(rb.transform, "InnerCurb", Vector2.zero, innerRadius, innerRadius + 0.35f, 0f, 360f, 72, curbCol, 2);
+            CreateCurvedMesh(rb.transform, "CenterIslandGrass", Vector2.zero, 0f, innerRadius, 0f, 360f, 72, grassCol, 3);
 
             // Central Monument / Flowerbed
             CreateSprite(rb.transform, "IslandMonument", Vector3.zero, new Vector3(innerRadius * 0.7f, innerRadius * 0.7f, 1f), new Color(0.85f, 0.78f, 0.65f, 1f), 4, circle);
@@ -818,7 +753,8 @@ namespace TrafficTown2D.Level9
 
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
 
-            Material mat = new Material(Shader.Find("Sprites/Default"));
+            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
+            Material mat = new Material(sh);
 
             mr.material = mat;
 
@@ -830,9 +766,15 @@ namespace TrafficTown2D.Level9
 
             Vector3[] verts = new Vector3[(steps + 1) * 2];
 
+            Vector3[] normals = new Vector3[verts.Length];
+
+            Vector2[] uvs = new Vector2[verts.Length];
+
             Color[] cols = new Color[verts.Length];
 
             int[] tris = new int[steps * 6];
+
+            bool ccw = endAngleDeg >= startAngleDeg;
 
 
 
@@ -854,6 +796,14 @@ namespace TrafficTown2D.Level9
 
                 verts[i * 2 + 1] = new Vector3(center.x + cos * rOuter, center.y + sin * rOuter, 0f);
 
+                normals[i * 2] = Vector3.back;
+
+                normals[i * 2 + 1] = Vector3.back;
+
+                uvs[i * 2] = new Vector2(t, 0f);
+
+                uvs[i * 2 + 1] = new Vector2(t, 1f);
+
                 cols[i * 2] = col;
 
                 cols[i * 2 + 1] = col;
@@ -866,17 +816,41 @@ namespace TrafficTown2D.Level9
 
                     int b = i * 2;
 
-                    tris[i * 6 + 0] = b;
+                    if (ccw)
 
-                    tris[i * 6 + 1] = b + 1;
+                    {
 
-                    tris[i * 6 + 2] = b + 2;
+                        tris[i * 6 + 0] = b;
 
-                    tris[i * 6 + 3] = b + 1;
+                        tris[i * 6 + 1] = b + 2;
 
-                    tris[i * 6 + 4] = b + 3;
+                        tris[i * 6 + 2] = b + 1;
 
-                    tris[i * 6 + 5] = b + 2;
+                        tris[i * 6 + 3] = b + 1;
+
+                        tris[i * 6 + 4] = b + 2;
+
+                        tris[i * 6 + 5] = b + 3;
+
+                    }
+
+                    else
+
+                    {
+
+                        tris[i * 6 + 0] = b;
+
+                        tris[i * 6 + 1] = b + 1;
+
+                        tris[i * 6 + 2] = b + 2;
+
+                        tris[i * 6 + 3] = b + 1;
+
+                        tris[i * 6 + 4] = b + 3;
+
+                        tris[i * 6 + 5] = b + 2;
+
+                    }
 
                 }
 
@@ -885,6 +859,10 @@ namespace TrafficTown2D.Level9
 
 
             mesh.vertices = verts;
+
+            mesh.normals = normals;
+
+            mesh.uv = uvs;
 
             mesh.colors = cols;
 
@@ -896,6 +874,80 @@ namespace TrafficTown2D.Level9
 
             return go;
 
+        }
+
+        private static void BuildRoundaboutArmFillets(Transform parent, string name, Vector2 center, Vector2 armDir, float outerRadius, float roadWidth, float filletRadius, Color roadCol, Color shoulderCol, Color curbCol)
+        {
+            GameObject group = new GameObject(name);
+            group.transform.SetParent(parent, false);
+
+            float halfW = roadWidth * 0.5f;
+            float rf = filletRadius;
+            float axisDist = Mathf.Sqrt((outerRadius + rf) * (outerRadius + rf) - (halfW + rf) * (halfW + rf));
+            float perpDist = halfW + rf;
+            Vector2 perpBase = new Vector2(-armDir.y, armDir.x);
+
+            for (int s = 0; s < 2; s++)
+            {
+                Vector2 p = perpBase * (s == 0 ? -1f : 1f);
+                Vector2 filletCenter = center + armDir * axisDist + p * perpDist;
+                Vector2 pStraight = center + armDir * axisDist + p * halfW;
+                Vector2 pCircle = center + (armDir * axisDist + p * perpDist).normalized * outerRadius;
+                Vector2 interiorAnchor = center + armDir * (outerRadius - 1.0f) + p * (halfW - 0.5f);
+
+                float a0 = Mathf.Atan2(pStraight.y - filletCenter.y, pStraight.x - filletCenter.x) * Mathf.Rad2Deg;
+                float a1 = Mathf.Atan2(pCircle.y - filletCenter.y, pCircle.x - filletCenter.x) * Mathf.Rad2Deg;
+                float delta = Mathf.DeltaAngle(a0, a1);
+                float endA = a0 + delta;
+
+                GameObject go = new GameObject($"FilletAsphalt_{s}");
+                go.transform.SetParent(group.transform, false);
+                MeshFilter mf = go.AddComponent<MeshFilter>();
+                MeshRenderer mr = go.AddComponent<MeshRenderer>();
+                Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
+                mr.material = new Material(sh);
+                mr.sortingOrder = 1;
+
+                const int steps = 14;
+                Mesh mesh = new Mesh();
+                Vector3[] verts = new Vector3[steps + 2];
+                Vector3[] normals = new Vector3[verts.Length];
+                Vector2[] uvs = new Vector2[verts.Length];
+                Color[] cols = new Color[verts.Length];
+                int[] tris = new int[steps * 3];
+
+                verts[0] = new Vector3(interiorAnchor.x, interiorAnchor.y, 0f);
+                normals[0] = Vector3.back;
+                uvs[0] = new Vector2(0.5f, 0.5f);
+                cols[0] = roadCol;
+
+                bool ccw = endA >= a0;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float t = i / (float)steps;
+                    float ang = Mathf.Lerp(a0, endA, t) * Mathf.Deg2Rad;
+                    verts[i + 1] = new Vector3(filletCenter.x + Mathf.Cos(ang) * rf, filletCenter.y + Mathf.Sin(ang) * rf, 0f);
+                    normals[i + 1] = Vector3.back;
+                    uvs[i + 1] = new Vector2(t, 1f);
+                    cols[i + 1] = roadCol;
+                    if (i < steps)
+                    {
+                        tris[i * 3 + 0] = 0;
+                        tris[i * 3 + 1] = ccw ? i + 2 : i + 1;
+                        tris[i * 3 + 2] = ccw ? i + 1 : i + 2;
+                    }
+                }
+                mesh.vertices = verts;
+                mesh.normals = normals;
+                mesh.uv = uvs;
+                mesh.colors = cols;
+                mesh.triangles = tris;
+                mesh.RecalculateBounds();
+                mf.sharedMesh = mesh;
+
+                CreateCurvedMesh(group.transform, $"FilletCurb_{s}", filletCenter, rf - 0.3f, rf, a0, endA, steps, curbCol, 0);
+                CreateCurvedMesh(group.transform, $"FilletShoulder_{s}", filletCenter, rf - 0.9f, rf, a0, endA, steps, shoulderCol, -2);
+            }
         }
 
 
@@ -1319,9 +1371,9 @@ namespace TrafficTown2D.Level9
 
             car.transform.SetParent(env, false);
 
-            // Spawn at South approach of Roundabout 1, in the left-hand traffic driving lane (X = 1.6, Y = -18)
+            // Spawn at South approach of Roundabout 1, in the Indian LHT left-hand driving lane (X = -1.6, Y = -18)
 
-            car.transform.position = new Vector3(1.6f, -18f, 0f);
+            car.transform.position = new Vector3(-1.6f, -18f, 0f);
 
             car.transform.rotation = Quaternion.identity;
 
@@ -1440,13 +1492,13 @@ namespace TrafficTown2D.Level9
             evaluator.RegisterTraffic(r2Car5);
 
             // ==========================================
-            // Connecting Road 1 Oncoming Traffic (Opposite North Lane: Y = 1.8f)
+            // Connecting Road 1 Oncoming Traffic (Indian LHT: Westbound oncoming uses South lane Y = -1.8f)
             // ==========================================
-            List<Vector2> conn1Path1 = new List<Vector2> { new Vector2(34f, 1.8f), new Vector2(12f, 1.8f) };
+            List<Vector2> conn1Path1 = new List<Vector2> { new Vector2(34f, -1.8f), new Vector2(12f, -1.8f) };
             RoundaboutTrafficVehicle conn1Car1 = SpawnAIPlaneVehicle(trafficRoot.transform, "ConnRoad1_OncomingCar_1", conn1Path1, redCar, 6.5f, true);
             evaluator.RegisterTraffic(conn1Car1);
 
-            List<Vector2> conn1Path2 = new List<Vector2> { new Vector2(22f, 1.8f), new Vector2(10f, 1.8f) };
+            List<Vector2> conn1Path2 = new List<Vector2> { new Vector2(22f, -1.8f), new Vector2(10f, -1.8f) };
             RoundaboutTrafficVehicle conn1Car2 = SpawnAIPlaneVehicle(trafficRoot.transform, "ConnRoad1_OncomingCar_2", conn1Path2, taxiCar, 6.5f, true);
             evaluator.RegisterTraffic(conn1Car2);
 
@@ -1457,13 +1509,13 @@ namespace TrafficTown2D.Level9
             evaluator.RegisterPedestrian(r2Ped);
 
             // ==========================================
-            // Connecting Road 2 Oncoming Traffic (Opposite South Lane: Y = 51.2f)
+            // Connecting Road 2 Oncoming Traffic (Indian LHT: Eastbound oncoming uses North lane Y = 54.8f)
             // ==========================================
-            List<Vector2> conn2Path1 = new List<Vector2> { new Vector2(10f, 51.2f), new Vector2(24f, 51.2f) };
+            List<Vector2> conn2Path1 = new List<Vector2> { new Vector2(10f, 54.8f), new Vector2(24f, 54.8f) };
             RoundaboutTrafficVehicle conn2Car1 = SpawnAIPlaneVehicle(trafficRoot.transform, "ConnRoad2_OncomingCar_1", conn2Path1, taxiCar, 6.5f, true);
             evaluator.RegisterTraffic(conn2Car1);
 
-            List<Vector2> conn2Path2 = new List<Vector2> { new Vector2(22f, 51.2f), new Vector2(34f, 51.2f) };
+            List<Vector2> conn2Path2 = new List<Vector2> { new Vector2(22f, 54.8f), new Vector2(34f, 54.8f) };
             RoundaboutTrafficVehicle conn2Car2 = SpawnAIPlaneVehicle(trafficRoot.transform, "ConnRoad2_OncomingCar_2", conn2Path2, redCar, 6.5f, true);
             evaluator.RegisterTraffic(conn2Car2);
 
@@ -1620,7 +1672,7 @@ namespace TrafficTown2D.Level9
 
         {
 
-            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindSceneCanvas();
 
             if (canvas == null)
 
@@ -1750,167 +1802,86 @@ namespace TrafficTown2D.Level9
 
 
 
-            // 3. Status Pill (Top-Center: 360 x 54)
-
-            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(360f, 54f), ThemeColors.GoGreen);
-
+            // 3. Compact Status Pill (Top-Center)
+            GameObject pill = CreateUIPanel(canvas.transform, "StatusPill", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(320f, 44f), ThemeColors.LightMint);
             pill.GetComponent<Image>().sprite = pillSpr;
-
+            StickerAssetFactory.ApplyPillOutline(pill, ThemeColors.Emerald);
             Image pillBg = pill.GetComponent<Image>();
-
-            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[ROAD CLEAR]", 15.5f, TextAlignmentOptions.Center, new Vector2(340f, 22f), new Vector2(0f, -6f), new Vector2(0.5f, 1f));
-
+            TMP_Text pTitle = CreateUIText(pill.transform, "PillTitle", "[ROAD CLEAR]", 13.5f, TextAlignmentOptions.Center, new Vector2(300f, 18f), new Vector2(0f, -5f), new Vector2(0.5f, 1f));
             pTitle.fontStyle = FontStyles.Bold;
+            pTitle.color = ThemeColors.LightTextPositive;
+            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Navigating Safely", 10.5f, TextAlignmentOptions.Center, new Vector2(300f, 16f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
+            pReason.color = ThemeColors.LightTextPositive;
 
-            pTitle.color = Color.white;
+            // 4. Standardized KeyCap Hints Bar (Bottom-Center, y = 10px below CarIndicatorHUD at y = 54px)
+            StickerHUDHelper.EnsureKeyCapHints(canvas.transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake"),
+                ("Q / E", "Signal")
+            });
+            GameObject ctrlCard = canvas.transform.Find("KeyCapHintsRow")?.gameObject;
 
-            TMP_Text pReason = CreateUIText(pill.transform, "PillReason", "Navigating Safely", 12f, TextAlignmentOptions.Center, new Vector2(340f, 20f), new Vector2(0f, -28f), new Vector2(0.5f, 1f));
-
-            pReason.color = Color.white;
-
-
-
-            // 4. Controls Card (Bottom-Left: 300 x 75)
-
-            GameObject ctrlShadow = CreateUIPanel(canvas.transform, "ControlsCard_Shadow", new Vector2(0f, 0f), new Vector2(25f, 19f), new Vector2(300f, 80f), ThemeColors.Ink);
-
-            ctrlShadow.GetComponent<Image>().sprite = cardShadowSpr;
-
-            ctrlShadow.GetComponent<Image>().raycastTarget = false;
-
-
-
-            GameObject ctrlCard = CreateUIPanel(canvas.transform, "ControlsCard", new Vector2(0f, 0f), new Vector2(25f, 25f), new Vector2(300f, 80f), ThemeColors.SunYellow);
-
-            ctrlCard.GetComponent<Image>().sprite = cardSpr;
-
-
-
-            TMP_Text ctrlTitle = CreateUIText(ctrlCard.transform, "CtrlTitle", "CONTROLS", 12f, TextAlignmentOptions.Left, new Vector2(260f, 18f), new Vector2(16f, -12f), new Vector2(0f, 1f));
-
-            ctrlTitle.fontStyle = FontStyles.Bold;
-
-            ctrlTitle.color = ThemeColors.Ink;
-
-
-
-            TMP_Text ctrlBody = CreateUIText(ctrlCard.transform, "CtrlBody", "W/S : Drive/Brake | A/D : Steer\nSPACE : Brake", 12.5f, TextAlignmentOptions.Left, new Vector2(260f, 40f), new Vector2(16f, -32f), new Vector2(0f, 1f));
-
-            ctrlBody.fontStyle = FontStyles.Bold;
-
-            ctrlBody.color = ThemeColors.Ink;
-
-
-
-            // 5. Feedback Banner (Purple Speech Bubble / Toast)
-
-            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 0f), new Vector2(0f, 85f), new Vector2(560f, 48f), ThemeColors.Purple);
-
+            // 5. Single Unified Feedback Banner (Top-Center cleanly below StatusPill)
+            GameObject fBanner = CreateUIPanel(canvas.transform, "FeedbackBanner", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(440f, 42f), ThemeColors.LightSkyMist);
             fBanner.GetComponent<Image>().sprite = pillSpr;
-
+            StickerAssetFactory.ApplyPillOutline(fBanner, ThemeColors.SkyBlue);
             CanvasGroup fGroup = fBanner.AddComponent<CanvasGroup>();
-
-            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Drive safely.", 15f, TextAlignmentOptions.Center, new Vector2(540f, 36f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
+            TMP_Text fText = CreateUIText(fBanner.transform, "Text", "Drive safely.", 14f, TextAlignmentOptions.Center, new Vector2(416f, 32f), Vector2.zero, new Vector2(0.5f, 0.5f));
             fText.fontStyle = FontStyles.Bold;
-
-            fText.color = Color.white;
-
+            fText.color = ThemeColors.LightTextInk;
             fBanner.SetActive(false);
 
-
-
             // 6. Completion Modal (Centered overlay)
-
             GameObject overlayObj = FindOrCreateChild(canvas.transform, "CompletionModalOverlay");
-
             RectTransform overlayRt = GetOrAdd<RectTransform>(overlayObj);
-
             StickerHUDHelper.SetFullScreen(overlayRt);
-
             Image overlayImg = GetOrAdd<Image>(overlayObj);
-
-            overlayImg.color = new Color(0.09f, 0.09f, 0.09f, 0.60f); // 60% Ink backdrop
-
+            overlayImg.color = ThemeColors.LightModalBackdrop;
             overlayImg.raycastTarget = true;
 
-
-
-            GameObject modalShadow = CreateUIPanel(overlayObj.transform, "ModalCard_Shadow", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(620f, 540f), ThemeColors.Ink);
-
+            GameObject modalShadow = CreateUIPanel(overlayObj.transform, "ModalCard_Shadow", new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(620f, 540f), ThemeColors.LightCardShadow);
             modalShadow.GetComponent<Image>().sprite = cardShadowSpr;
-
             modalShadow.GetComponent<Image>().raycastTarget = false;
 
-
-
-            GameObject compModal = CreateUIPanel(overlayObj.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 540f), ThemeColors.SunYellow);
-
+            GameObject compModal = CreateUIPanel(overlayObj.transform, "CompletionModal", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620f, 540f), ThemeColors.LightCardCream);
             compModal.GetComponent<Image>().sprite = cardSpr;
-
+            StickerAssetFactory.ApplyCardOutline(compModal, ThemeColors.MenuRoseOutline);
             CanvasGroup compGroup = compModal.AddComponent<CanvasGroup>();
 
-
-
             TMP_Text cTitle = CreateUIText(compModal.transform, "Title", "LEVEL 9 COMPLETED!", 30f, TextAlignmentOptions.Center, new Vector2(580f, 40f), new Vector2(0f, -24f), new Vector2(0.5f, 1f));
-
             cTitle.fontStyle = FontStyles.Bold;
+            cTitle.color = ThemeColors.LightTextInk;
 
-            cTitle.color = ThemeColors.Ink;
-
-
-
-            GameObject subPill = CreateUIPanel(compModal.transform, "SubPill", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(360f, 32f), ThemeColors.Lilac);
-
+            GameObject subPill = CreateUIPanel(compModal.transform, "SubPill", new Vector2(0.5f, 1f), new Vector2(0f, -68f), new Vector2(360f, 32f), ThemeColors.LightLavender);
             subPill.GetComponent<Image>().sprite = pillSpr;
-
+            StickerAssetFactory.ApplyPillOutline(subPill, ThemeColors.LightLavenderBorder);
             TMP_Text cSub = CreateUIText(subPill.transform, "Sub", "Master of Roundabout Rules", 14f, TextAlignmentOptions.Center, new Vector2(340f, 26f), Vector2.zero, new Vector2(0.5f, 0.5f));
-
             cSub.fontStyle = FontStyles.Bold;
+            cSub.color = ThemeColors.LightTextViolet;
 
-            cSub.color = ThemeColors.Ink;
-
-
-
-            // White Star & Score Card
-
-            GameObject innerCard = CreateUIPanel(compModal.transform, "InnerCard", new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(560f, 110f), ThemeColors.White);
-
+            // Elevated Slate Star & Score Card
+            GameObject innerCard = CreateUIPanel(compModal.transform, "InnerCard", new Vector2(0.5f, 1f), new Vector2(0f, -108f), new Vector2(560f, 110f), ThemeColors.LightSkyMist);
             innerCard.GetComponent<Image>().sprite = cardSpr;
-
-
+            StickerAssetFactory.ApplyCardOutline(innerCard, ThemeColors.SkyBlue);
 
             TMP_Text cStars = CreateUIText(innerCard.transform, "Stars", "*** 3 / 3 STARS ***", 30f, TextAlignmentOptions.Center, new Vector2(520f, 40f), new Vector2(0f, -10f), new Vector2(0.5f, 1f));
-
             cStars.fontStyle = FontStyles.Bold;
-
             cStars.color = ThemeColors.Amber;
 
-
-
             TMP_Text cScore = CreateUIText(innerCard.transform, "Score", "FINAL SCORE: 150", 24f, TextAlignmentOptions.Center, new Vector2(520f, 36f), new Vector2(0f, -55f), new Vector2(0.5f, 1f));
-
             cScore.fontStyle = FontStyles.Bold;
-
-            cScore.color = ThemeColors.Ink;
-
-
+            cScore.color = ThemeColors.LightTextInk;
 
             TMP_Text cStats = CreateUIText(compModal.transform, "Stats", "Safety Rating: 100% | Well Done!", 16f, TextAlignmentOptions.Center, new Vector2(560f, 60f), new Vector2(0f, -230f), new Vector2(0.5f, 1f));
-
             cStats.fontStyle = FontStyles.Bold;
-
-            cStats.color = ThemeColors.Ink;
-
-
+            cStats.color = ThemeColors.LightTextMuted;
 
             // Buttons: Stacked Primary & Secondary
-
-            Button nextBtn = CreateStickerBtn(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, -320f), new Vector2(420f, 76f), ThemeColors.Purple, Color.white, 8f);
-
-            Button replayBtn = CreateStickerBtn(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
-
-            Button menuBtn = CreateStickerBtn(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, -415f), new Vector2(200f, 64f), ThemeColors.White, ThemeColors.Ink, 6f);
+            Button nextBtn = CreateStickerBtn(compModal.transform, "NextBtn", "NEXT LEVEL", new Vector2(0f, -320f), new Vector2(420f, 76f), ThemeColors.LightPrimaryLavender, ThemeColors.LightTextViolet, 8f);
+            Button replayBtn = CreateStickerBtn(compModal.transform, "ReplayBtn", "REPLAY", new Vector2(-115f, -415f), new Vector2(200f, 64f), ThemeColors.LightSkyMist, ThemeColors.LightTextInk, 6f);
+            Button menuBtn = CreateStickerBtn(compModal.transform, "MenuBtn", "MAIN MENU", new Vector2(115f, -415f), new Vector2(200f, 64f), ThemeColors.LightSkyMist, ThemeColors.LightTextInk, 6f);
 
 
 
@@ -2009,28 +1980,19 @@ namespace TrafficTown2D.Level9
             StickerHUDHelper.SetRect(shadow.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -shadowOffset), size);
 
             Image sImg = shadow.GetComponent<Image>();
-
             sImg.sprite = StickerAssetFactory.GetButtonShadow();
-
-            sImg.color = ThemeColors.Ink;
-
+            sImg.color = ThemeColors.LightCardShadow;
             sImg.raycastTarget = false;
 
-
-
             GameObject face = new GameObject("Face", typeof(RectTransform), typeof(Image), typeof(Button), typeof(StickerButton));
-
             face.transform.SetParent(root.transform, false);
-
             StickerHUDHelper.SetRect(face.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
-
             Image fImg = face.GetComponent<Image>();
-
-            fImg.sprite = fillCol == ThemeColors.Purple ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
-
+            bool isPrimary = fillCol == ThemeColors.LightPrimaryLavender || fillCol == ThemeColors.Purple;
+            fImg.sprite = isPrimary ? StickerAssetFactory.GetButtonPrimary() : StickerAssetFactory.GetButtonSecondary();
             fImg.color = fillCol;
-
             fImg.raycastTarget = true;
+            StickerAssetFactory.ApplyButtonOutline(face, isPrimary ? ThemeColors.LightLavenderBorder : ThemeColors.SkyBlue, isPrimary);
 
 
 
@@ -2056,11 +2018,16 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
         {
 
-            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            Canvas canvas = FindSceneCanvas();
 
             if (canvas == null) return;
 
-
+            LevelIntroController strayCanvasIntro = canvas.GetComponent<LevelIntroController>();
+            if (strayCanvasIntro != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(strayCanvasIntro);
+                else UnityEngine.Object.DestroyImmediate(strayCanvasIntro);
+            }
 
             Transform existingIntro = canvas.transform.Find("Level9_IntroPanel");
 
@@ -2068,81 +2035,92 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
             Button gotItBtn = null;
 
+            TMP_Text title = null;
 
+            TMP_Text bodyText = null;
 
             if (modal == null)
-
             {
+                modal = CreateUIPanel(canvas.transform, "Level9_IntroPanel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 440f), ThemeColors.LightCardCream);
+                Image modalImg = modal.GetComponent<Image>();
+                if (modalImg != null)
+                {
+                    modalImg.sprite = StickerAssetFactory.GetCard();
+                    modalImg.type = Image.Type.Sliced;
+                }
+                StickerAssetFactory.ApplyCardOutline(modal, ThemeColors.MenuRoseOutline);
 
-                modal = CreateUIPanel(canvas.transform, "Level9_IntroPanel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 440f), ThemeColors.SunYellow);
-
-
-
-                TMP_Text title = CreateUIText(modal.transform, "Title", "ROUNDABOUT RULES", 22f, TextAlignmentOptions.Center, new Vector2(520f, 32f), new Vector2(0f, -22f), new Vector2(0.5f, 1f));
-
+                title = CreateUIText(modal.transform, "Title", "ROUNDABOUT RULES", 22f, TextAlignmentOptions.Center, new Vector2(520f, 32f), new Vector2(0f, -22f), new Vector2(0.5f, 1f));
                 title.fontStyle = FontStyles.Bold;
-
-
+                title.color = ThemeColors.LightTextInk;
 
                 TMP_Text sub = CreateUIText(modal.transform, "Sub", "Slow Down. Give Way. Choose Your Exit.", 13.5f, TextAlignmentOptions.Center, new Vector2(520f, 22f), new Vector2(0f, -54f), new Vector2(0.5f, 1f));
-
-                sub.color = new Color(0.4f, 0.75f, 1f, 1f);
-
-
+                sub.color = ThemeColors.LightTextViolet;
 
                 string body = "<b>HOW TO NAVIGATE ROUNDABOUTS SAFELY:</b>\n\n" +
-
                               "1. <b>REDUCE SPEED:</b> Slow down before entering (< 25 km/h).\n" +
-
                               "2. <b>GIVE WAY TO RIGHT:</b> Vehicles already circulating have priority. Wait for a safe opening.\n" +
-
                               "3. <b>CIRCULATE CLOCKWISE:</b> Follow traffic around the central island.\n" +
-
                               "4. <b>SIGNAL BEFORE EXITING:</b> Press <b>Q</b> or <b>E</b> to indicate before turning off.\n" +
-
                               "5. <b>YIELD TO PEDESTRIANS:</b> Stop at zebra crossings on entry and exit arms.";
 
+                bodyText = CreateUIText(modal.transform, "Body", body, 13f, TextAlignmentOptions.Left, new Vector2(520f, 230f), new Vector2(30f, -85f), new Vector2(0f, 1f));
+                bodyText.color = ThemeColors.LightTextInk;
 
-
-                TMP_Text bodyText = CreateUIText(modal.transform, "Body", body, 13f, TextAlignmentOptions.Left, new Vector2(520f, 230f), new Vector2(30f, -85f), new Vector2(0f, 1f));
-
-
-
-                gotItBtn = CreateUIButton(modal.transform, "GotItBtn", "LET'S DRIVE!", new Vector2(0f, 35f), new Vector2(170f, 44f), new Color(0.18f, 0.65f, 0.35f, 1f));
-
-
-
-                LevelIntroController introCtrl = canvas.GetComponent<LevelIntroController>();
-
-                if (introCtrl == null) introCtrl = canvas.gameObject.AddComponent<LevelIntroController>();
-
-                SetField(introCtrl, "introPanel", modal);
-
-                SetField(introCtrl, "gotItButton", gotItBtn);
-
-                SetField(introCtrl, "titleText", title);
-
-                SetField(introCtrl, "messageText", bodyText);
-
+                gotItBtn = CreateUIButton(modal.transform, "GotItBtn", "LET'S DRIVE!", new Vector2(0f, 35f), new Vector2(170f, 44f), ThemeColors.LightPrimaryLavender);
+                StickerAssetFactory.ApplyButtonOutline(gotItBtn.gameObject, ThemeColors.LightLavenderBorder, true);
+                TMP_Text gotItLbl = gotItBtn.GetComponentInChildren<TMP_Text>(true);
+                if (gotItLbl != null) gotItLbl.color = ThemeColors.LightTextViolet;
             }
-
             else
-
             {
-
                 gotItBtn = modal.GetComponentInChildren<Button>(true);
-
+                title = modal.transform.Find("Title")?.GetComponent<TMP_Text>();
+                bodyText = modal.transform.Find("Body")?.GetComponent<TMP_Text>() ?? modal.transform.Find("ContentBox")?.GetComponentInChildren<TMP_Text>(true);
+                Image modalImg = modal.GetComponent<Image>();
+                if (modalImg != null)
+                {
+                    modalImg.sprite = StickerAssetFactory.GetCard();
+                    modalImg.type = Image.Type.Sliced;
+                    modalImg.color = ThemeColors.LightCardCream;
+                }
+                StickerAssetFactory.ApplyCardOutline(modal, ThemeColors.MenuRoseOutline);
+                if (title != null) title.color = ThemeColors.LightTextInk;
+                if (bodyText != null) bodyText.color = ThemeColors.LightTextInk;
             }
 
+            LevelIntroController introCtrl = modal.GetComponent<LevelIntroController>();
+            if (introCtrl == null) introCtrl = modal.AddComponent<LevelIntroController>();
+            SetField(introCtrl, "introPanel", modal);
+            if (gotItBtn != null) SetField(introCtrl, "gotItButton", gotItBtn);
+            if (title != null) SetField(introCtrl, "titleText", title);
+            if (bodyText != null) SetField(introCtrl, "messageText", bodyText);
 
+            if (introCtrl.hasDismissed)
+            {
+                modal.SetActive(false);
+                return;
+            }
 
             modal.SetActive(true);
-
-
+            modal.transform.SetAsLastSibling();
 
             if (gotItBtn != null)
 
             {
+
+                gotItBtn.gameObject.SetActive(true);
+                gotItBtn.enabled = true;
+                gotItBtn.interactable = true;
+                Image btnImg = gotItBtn.GetComponent<Image>();
+                if (btnImg != null)
+                {
+                    btnImg.raycastTarget = true;
+                    if (gotItBtn.targetGraphic == null) gotItBtn.targetGraphic = btnImg;
+                }
+                Navigation nav = gotItBtn.navigation;
+                nav.mode = Navigation.Mode.None;
+                gotItBtn.navigation = nav;
 
                 Graphic[] childGraphics = gotItBtn.GetComponentsInChildren<Graphic>(true);
 
@@ -2150,7 +2128,7 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
                 {
 
-                    if (childGraphics[i].gameObject != gotItBtn.gameObject)
+                    if (childGraphics[i] != gotItBtn.targetGraphic && childGraphics[i].gameObject != gotItBtn.gameObject)
 
                     {
 
@@ -2160,14 +2138,14 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
                 }
 
-
-
                 gotItBtn.onClick.RemoveAllListeners();
 
                 gotItBtn.onClick.AddListener(() =>
 
                 {
 
+                    EventSystem.current?.SetSelectedGameObject(null);
+                    introCtrl.DismissIntro();
                     modal.SetActive(false);
 
                     Time.timeScale = 1f;
@@ -2453,19 +2431,8 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
 
         public static Sprite LoadSpriteAsset(string path)
-
         {
-
-#if UNITY_EDITOR
-
-            Sprite s = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
-
-            if (s != null) return s;
-
-#endif
-
-            return Resources.Load<Sprite>(path);
-
+            return TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite(path);
         }
 
 

@@ -38,11 +38,11 @@ namespace TrafficTown2D.Level7
         [SerializeField] private Level7CompletionModal completionModal;
 
         [Header("Colors")]
-        [SerializeField] private Color goodFeedbackColor = ThemeColors.GoGreen;
-        [SerializeField] private Color badFeedbackColor = ThemeColors.StopRed;
-        [SerializeField] private Color focusHighColor = ThemeColors.GoGreen;
+        [SerializeField] private Color goodFeedbackColor = ThemeColors.LightMint;
+        [SerializeField] private Color badFeedbackColor = ThemeColors.LightCoral;
+        [SerializeField] private Color focusHighColor = ThemeColors.Emerald;
         [SerializeField] private Color focusMidColor = ThemeColors.Amber;
-        [SerializeField] private Color focusLowColor = ThemeColors.StopRed;
+        [SerializeField] private Color focusLowColor = ThemeColors.Crimson;
 
         private Coroutine activeFeedbackRoutine;
         private int currentMissionIndex = 1;
@@ -74,7 +74,66 @@ namespace TrafficTown2D.Level7
         {
             LevelIntroController.Ensure(transform);
             if (safeStopBanner != null) safeStopBanner.SetActive(false);
-            if (feedbackBanner != null) feedbackBanner.SetActive(false);
+            if (feedbackBanner != null)
+            {
+                feedbackBanner.SetActive(false);
+                RectTransform fbrt = feedbackBanner.GetComponent<RectTransform>();
+                if (fbrt != null)
+                {
+                    fbrt.anchorMin = new Vector2(0.5f, 1f);
+                    fbrt.anchorMax = new Vector2(0.5f, 1f);
+                    fbrt.pivot = new Vector2(0.5f, 1f);
+                    fbrt.anchoredPosition = new Vector2(0f, -16f);
+                    fbrt.sizeDelta = new Vector2(460f, 44f);
+                }
+            }
+
+            // Hide legacy cards & standardize bottom control strip
+            Transform legM = transform.Find("MissionCard");
+            if (legM != null) legM.gameObject.SetActive(false);
+            Transform legMS = transform.Find("MissionCard_Shadow");
+            if (legMS != null) legMS.gameObject.SetActive(false);
+            Transform legC = transform.Find("ControlsCard");
+            if (legC != null) legC.gameObject.SetActive(false);
+            Transform legCS = transform.Find("ControlsCard_Shadow");
+            if (legCS != null) legCS.gameObject.SetActive(false);
+
+            StickerHUDHelper.EnsureKeyCapHints(transform, new (string, string)[]
+            {
+                ("W / S", "Drive"),
+                ("A / D", "Steer"),
+                ("SPACE", "Brake")
+            });
+
+            // Restyle MiniMapPanel cleanly in bottom-right (150x110 px Deep Slate Navy #16213E)
+            Transform mmS = transform.Find("MiniMapPanel_Shadow");
+            if (mmS is RectTransform mmSRt)
+            {
+                mmSRt.anchorMin = new Vector2(1f, 0f);
+                mmSRt.anchorMax = new Vector2(1f, 0f);
+                mmSRt.pivot = new Vector2(1f, 0f);
+                mmSRt.anchoredPosition = new Vector2(-16f, 12f);
+                mmSRt.sizeDelta = new Vector2(150f, 110f);
+            }
+            Transform mmTr = transform.Find("MiniMapPanel");
+            if (mmTr is RectTransform mmRt)
+            {
+                mmRt.anchorMin = new Vector2(1f, 0f);
+                mmRt.anchorMax = new Vector2(1f, 0f);
+                mmRt.pivot = new Vector2(1f, 0f);
+                mmRt.anchoredPosition = new Vector2(-16f, 16f);
+                mmRt.sizeDelta = new Vector2(150f, 110f);
+                Image mmImg = mmTr.GetComponent<Image>();
+                if (mmImg != null)
+                {
+                    mmImg.sprite = StickerAssetFactory.GetCard();
+                    mmImg.type = Image.Type.Sliced;
+                    mmImg.color = ThemeColors.LightMinimapBg;
+                }
+                StickerAssetFactory.ApplyCardOutline(mmTr.gameObject, ThemeColors.SkyBlue);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(mmRt);
+                mmTr.GetComponent<Level7MiniMapController>()?.BuildRoadsGraphic();
+            }
 
             if (Level7FocusManager.Instance != null)
             {
@@ -89,6 +148,10 @@ namespace TrafficTown2D.Level7
             }
 
             Level7SafeStopZone.AnySafeStopChanged += OnSafeStopChanged;
+
+            Transform scoreFocusTr = transform.Find("ScoreFocusCard");
+            if (scoreFocusTr != null) StickerHUDHelper.RestyleCardNavy(scoreFocusTr.gameObject, ThemeColors.LightLavenderBorder);
+            StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
         private void OnDestroy()
@@ -188,7 +251,9 @@ namespace TrafficTown2D.Level7
         {
             feedbackBanner.SetActive(true);
             feedbackText.text = message;
-            if (feedbackBg != null) feedbackBg.color = isPositive ? goodFeedbackColor : badFeedbackColor;
+            feedbackText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+            if (feedbackBg != null) feedbackBg.color = isPositive ? ThemeColors.LightMint : ThemeColors.LightCoral;
+            StickerAssetFactory.ApplyPillOutline(feedbackBanner, isPositive ? ThemeColors.Emerald : ThemeColors.Crimson);
 
             yield return new WaitForSeconds(3.5f);
 
@@ -198,13 +263,10 @@ namespace TrafficTown2D.Level7
 
         private void OnSafeStopChanged(bool isSafe, string zoneName)
         {
-            if (safeStopBanner != null)
+            if (safeStopBanner != null) safeStopBanner.SetActive(false);
+            if (isSafe)
             {
-                safeStopBanner.SetActive(isSafe);
-                if (safeStopBannerText != null)
-                {
-                    safeStopBannerText.text = isSafe ? "[SAFE BAY] SAFE TO CHECK: Vehicle Stopped in Bay" : string.Empty;
-                }
+                ShowFeedback("[SAFE BAY] Safe to check phone — Vehicle stopped in bay", true);
             }
         }
 

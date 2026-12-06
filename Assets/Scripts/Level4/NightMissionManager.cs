@@ -292,7 +292,7 @@ namespace TrafficTown2D.Level4
             if (!dazzleWarned)
             {
                 dazzleWarned = true;
-                uiController?.ShowFeedback("⚠️ Dazzling oncoming driver! Switch to Low Beam [F] now!", false);
+                uiController?.ShowFeedback("[!] Dazzling oncoming driver! Switch to Low Beam [F] now!", false);
             }
         }
 
@@ -363,21 +363,21 @@ namespace TrafficTown2D.Level4
                 if (ambulanceVehicle != null)
                 {
                     ambulanceVehicle.gameObject.SetActive(true);
-                    ambulanceVehicle.transform.position = new Vector3(playerCar.transform.position.x, playerCar.transform.position.y - 12f, 0f);
+                    ambulanceVehicle.transform.position = new Vector3(1.0f, playerCar.transform.position.y - 12f, 0f);
                 }
-                uiController?.ShowFeedback("EMERGENCY AMBULANCE BEHIND! Pull over to the right and yield!", false);
+                uiController?.ShowFeedback("EMERGENCY AMBULANCE BEHIND! Pull over to the left and yield!", false);
             }
 
-            // Check if player pulls over to the right lane
+            // Check if player pulls over to the left lane (Indian LHT)
             if (ambulanceSpawned && !ambulanceYieldAwarded && ambulanceVehicle != null)
             {
-                // Player is on the right side of the road (X > 0.8f) and moving slowly or stopped
-                if (playerCar.transform.position.x > 0.7f && playerSpeed < 10f)
+                // Player is on the left side of the road (X < -0.7f) and moving slowly or stopped
+                if (playerCar.transform.position.x < -0.7f && playerSpeed < 10f)
                 {
                     ambulanceYieldAwarded = true;
                     missionStatus[3] = 1;
                     uiController?.SetMissionGoalStatus(1);
-                    AddScore(40, "Safely pulled over to right lane for ambulance!");
+                    AddScore(40, "Safely pulled over to left lane for ambulance!");
                     safeActionsCount++;
                 }
             }

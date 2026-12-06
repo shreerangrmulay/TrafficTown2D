@@ -12,7 +12,7 @@ namespace TrafficTown2D.Level6
         public static Level6RoadNetwork Instance { get; private set; }
 
         [Header("Key Road Landmarks (World Coordinates)")]
-        public Vector2 spawnMission1 = new Vector2(-43.2f, -35f);
+        public Vector2 spawnMission1 = new Vector2(-46.8f, -35f);
         public Vector2 corner90Deg = new Vector2(-45f, -15f);
         public Vector2 curveMidpoint = new Vector2(4.3f, -19f);
         public Vector2 eastDepot = new Vector2(30.8f, -15f);
@@ -93,9 +93,9 @@ namespace TrafficTown2D.Level6
             if (IsPointInSideBay(pos)) return false;
 
             // Generous exemptions around active road obstacles inside lanes so steering around debris/mud doesn't false-trigger
-            if (Vector2.Distance(pos, new Vector2(10.0f, 43.2f)) < 3.2f) return false;
-            if (Vector2.Distance(pos, new Vector2(-32.0f, 23.2f)) < 3.2f) return false;
-            if (Vector2.Distance(pos, new Vector2(36.6f, 13.8f)) < 3.0f) return false;
+            if (Vector2.Distance(pos, new Vector2(10.0f, 46.8f)) < 3.2f) return false;
+            if (Vector2.Distance(pos, new Vector2(-32.0f, 26.8f)) < 3.2f) return false;
+            if (Vector2.Distance(pos, new Vector2(33.2f, 13.8f)) < 3.0f) return false;
 
             // Check bay approach zones so pulling across the road into a side bay isn't penalized
             if (Vector2.Distance(pos, eastDepot) < 5.5f ||
@@ -125,10 +125,10 @@ namespace TrafficTown2D.Level6
                         ? new Vector2(0f, pos.y - seg.centerCoord)
                         : new Vector2(pos.x - seg.centerCoord, 0f);
 
-                    // For right-hand driving, carRight should point toward the curb (positive dot with offsetFromCenter).
-                    // Negative dot beyond -0.55m means the vehicle crossed the double yellow centerline into oncoming traffic.
+                    // For Indian left-hand driving, carRight points toward the centerline (+dot with offsetFromCenter when right-of-center).
+                    // Positive dot beyond +0.55m means the vehicle crossed the double yellow centerline into oncoming traffic.
                     float rightOffset = Vector2.Dot(carRight, offsetFromCenter);
-                    return rightOffset < -0.55f;
+                    return rightOffset > 0.55f;
                 }
             }
 
@@ -153,18 +153,18 @@ namespace TrafficTown2D.Level6
             // 3. North Leg from T-Junction to Roundabout:
             if (pos.x >= -20.0f && pos.x <= -10.0f && pos.y >= -19.5f && pos.y <= 18.0f) return true;
 
-            // 4. Curved Road Valley from (-11.4, -15) to (20, -15) (exact spline sampling):
+            // 4. Curved Road Valley from (-11.4, -15) to (20, -15) (G1 horizontal-tangent cosine dip):
             if (pos.x >= -14.0f && pos.x <= 23.0f && pos.y >= -28.0f && pos.y <= -8.0f)
             {
                 Vector2 c0 = new Vector2(-11.4f, -15f);
-                Vector2 c1 = new Vector2(4.3f, -23f);
                 Vector2 c2 = new Vector2(20f, -15f);
                 Vector2 prevPt = c0;
                 float minSqDist = float.MaxValue;
                 for (int i = 1; i <= 24; i++)
                 {
                     float t = i / 24f;
-                    Vector2 currPt = (1f - t) * (1f - t) * c0 + 2f * (1f - t) * t * c1 + t * t * c2;
+                    float dipY = -15f - 8f * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * t));
+                    Vector2 currPt = new Vector2(Mathf.Lerp(c0.x, c2.x, t), dipY);
                     float d = DistancePointToSegment(pos, prevPt, currPt);
                     if (d < minSqDist) minSqDist = d;
                     prevPt = currPt;
@@ -183,7 +183,7 @@ namespace TrafficTown2D.Level6
 
             // 8. Branch B Detour:
             // CurveIn / East Detour:
-            if (pos.x >= 23.5f && pos.x <= 40.5f && pos.y >= -3.0f && pos.y <= 23.0f) return true;
+            if (pos.x >= 21.4f && pos.x <= 40.5f && pos.y >= -3.0f && pos.y <= 23.0f) return true;
             // North Arm:
             if (pos.x >= -6.0f && pos.x <= 40.5f && pos.y >= 19.5f && pos.y <= 30.5f) return true;
 

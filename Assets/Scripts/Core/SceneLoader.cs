@@ -20,19 +20,38 @@ namespace TrafficTown2D.Core
         public const string EighthLevelSceneName = "Level8";
         public const string NinthLevelSceneName = "Level9";
         public const string TenthLevelSceneName = "Level10";
+        public const string EleventhLevelSceneName = "Level11";
+        public const string TwelfthLevelSceneName = "Level12";
+        public const string ThirteenthLevelSceneName = "Level13";
+        public const string FourteenthLevelSceneName = "Level14";
 
-        public const int TotalLevelCount = 10;
+        public const int TotalLevelCount = 14;
 
         private static readonly string[] LevelSceneNames =
         {
             FirstLevelSceneName, SecondLevelSceneName, ThirdLevelSceneName,
             FourthLevelSceneName, FifthLevelSceneName, SixthLevelSceneName,
             SeventhLevelSceneName, EighthLevelSceneName, NinthLevelSceneName,
-            TenthLevelSceneName
+            TenthLevelSceneName, EleventhLevelSceneName, TwelfthLevelSceneName,
+            ThirteenthLevelSceneName, FourteenthLevelSceneName
         };
 
         private void Awake()
         {
+            if (gameObject.name.EndsWith("_Systems"))
+            {
+                if (Instance == null)
+                {
+                    GameObject services = GameObject.Find("Services") ?? new GameObject("Services");
+                    if (services.GetComponent<SceneLoader>() == null)
+                    {
+                        services.AddComponent<SceneLoader>();
+                    }
+                }
+                Destroy(this);
+                return;
+            }
+
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
@@ -87,9 +106,14 @@ namespace TrafficTown2D.Core
             LoadScene(QuizSceneName);
         }
 
-        /// <summary>Load a level by its 1-based number (1–10).</summary>
+        private int lastLoadFrame = -1;
+
+        /// <summary>Load a level by its 1-based number (1–14).</summary>
         public void LoadLevelByNumber(int levelNumber)
         {
+            if (lastLoadFrame == Time.frameCount) return;
+            lastLoadFrame = Time.frameCount;
+
             string sceneName = GetLevelSceneName(levelNumber);
             if (sceneName == null)
             {
@@ -144,6 +168,68 @@ namespace TrafficTown2D.Core
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(sceneName);
+        }
+    }
+
+    /// <summary>
+    /// Resolves sprites consistently in both the Unity Editor and standalone builds
+    /// (Windows, Android, WebGL) without failing on "Assets/..." paths at runtime.
+    /// </summary>
+    public static class RuntimeSpriteLoader
+    {
+        public static Sprite LoadSprite(string path, Sprite fallback = null)
+        {
+            if (string.IsNullOrEmpty(path)) return fallback;
+
+#if UNITY_EDITOR
+            if (path.StartsWith("Assets/"))
+            {
+                Sprite editorSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (editorSprite != null) return editorSprite;
+            }
+#endif
+
+            string normalized = path.Replace('\\', '/');
+            int dotIndex = normalized.LastIndexOf('.');
+            if (dotIndex > normalized.LastIndexOf('/'))
+            {
+                normalized = normalized.Substring(0, dotIndex);
+            }
+
+            Sprite s = Resources.Load<Sprite>(normalized);
+            if (s != null) return s;
+
+            const string assetsResourcesPrefix = "Assets/Resources/";
+            if (normalized.StartsWith(assetsResourcesPrefix))
+            {
+                s = Resources.Load<Sprite>(normalized.Substring(assetsResourcesPrefix.Length));
+                if (s != null) return s;
+            }
+
+            const string assetsPrefix = "Assets/";
+            if (normalized.StartsWith(assetsPrefix))
+            {
+                string withoutAssets = normalized.Substring(assetsPrefix.Length);
+                s = Resources.Load<Sprite>(withoutAssets);
+                if (s != null) return s;
+            }
+            else if (!normalized.StartsWith("Sprites/"))
+            {
+                s = Resources.Load<Sprite>("Sprites/" + normalized);
+                if (s != null) return s;
+            }
+
+            string fileName = System.IO.Path.GetFileName(normalized);
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                s = Resources.Load<Sprite>("Level6/" + fileName);
+                if (s != null) return s;
+
+                s = Resources.Load<Sprite>("Level5/" + fileName);
+                if (s != null) return s;
+            }
+
+            return fallback;
         }
     }
 }

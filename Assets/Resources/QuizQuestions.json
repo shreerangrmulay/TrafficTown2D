@@ -503,6 +503,174 @@
       ],
       "correctAnswer": 1,
       "explanation": "Curves and hills block the sightline. Always choose a straight, clear stretch of road with full visibility."
+    },
+    {
+      "id": 37,
+      "category": "Two-Wheeler & Speed Safety",
+      "question": "Under Section 129 of the Motor Vehicles Act in India, who is legally required to wear a protective BIS-certified helmet on a two-wheeler?",
+      "signSprite": "HELMET",
+      "options": [
+        "Only the rider operating the motorcycle or scooter",
+        "Both the rider and the pillion passenger (above 4 years of age)",
+        "Only the rider, unless traveling on a National Highway",
+        "Neither rider nor pillion if the speed is below 30 km/h"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Section 129 of the Motor Vehicles Act mandates a protective BIS-certified helmet for both the rider and the pillion passenger above 4 years of age."
+    },
+    {
+      "id": 38,
+      "category": "Two-Wheeler & Speed Safety",
+      "question": "Before pulling out from a roadside parking bay into moving urban traffic, what is the mandatory sequence?",
+      "signSprite": "LOOK BOTH WAYS",
+      "options": [
+        "Honk twice and accelerate quickly into the nearest gap",
+        "Turn on your left indicator and merge immediately",
+        "Check mirrors/blind spots, turn on the right indicator, and yield to oncoming traffic",
+        "Flash your high-beam headlight to make oncoming vehicles stop"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Always check mirrors and blind spots, signal with your right indicator, and yield to oncoming lane traffic before merging from a curbside bay."
+    },
+    {
+      "id": 39,
+      "category": "Two-Wheeler & Speed Safety",
+      "question": "You approach an urban traffic police checkpoint displaying a \"40 km/h\" speed-limit sign while riding at 48 km/h. What should you do?",
+      "signSprite": "SPEED LIMIT",
+      "options": [
+        "Maintain 48 km/h because a 10 km/h grace margin always applies",
+        "Gently apply both brakes before the sign to bring your speed at or below 40 km/h",
+        "Pull the clutch and coast past without braking",
+        "Speed up to clear the checkpoint zone faster"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Smoothly apply both front and rear brakes before reaching the speed-limit sign so you enter the checkpoint at or below 40 km/h."
+    },
+    {
+      "id": 40,
+      "category": "Lane Discipline & Two-Wheelers",
+      "question": "Why is squeezing between two lanes of slow-moving cars (lane-splitting) hazardous even when your two-wheeler fits in the gap?",
+      "signSprite": "NO ENTRY",
+      "options": [
+        "It increases fuel consumption at low gears",
+        "Drivers do not expect vehicles between lanes, placing you directly in their blind spots with zero swerve margin",
+        "Two-wheelers are only allowed in the rightmost overtaking lane",
+        "It triggers automatic speed cameras at intersections"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Lane-splitting places two-wheelers directly inside drivers' blind spots with almost no escape room if a car door opens or a vehicle shifts."
+    },
+    {
+      "id": 41,
+      "category": "Lane Discipline & Two-Wheelers",
+      "question": "What does a continuous solid white line separating two lanes in the same direction mean?",
+      "signSprite": "LOOK BOTH WAYS",
+      "options": [
+        "You may change lanes if you use your indicator for 1 second",
+        "Two-wheelers may cross it, but four-wheelers cannot",
+        "Lane changing and overtaking are prohibited; stay within your current lane",
+        "It marks a dedicated parking lane"
+      ],
+      "correctAnswer": 2,
+      "explanation": "A continuous solid white line prohibits lane changing and overtaking near intersections, crossings, or hazards—stay within your lane."
+    },
+    {
+      "id": 42,
+      "category": "Lane Discipline & Two-Wheelers",
+      "question": "How should you maintain a safe following distance behind a car or auto-rickshaw in moving city traffic?",
+      "signSprite": "SAFE PLAY",
+      "options": [
+        "Follow the 2-second rule so you have enough time and distance to stop if the vehicle ahead brakes suddenly",
+        "Stay within 1 meter of its rear bumper so other bikes cannot cut in",
+        "Ride directly aligned with the center of its rear windshield",
+        "Keep your high beam on so the driver sees you in their rearview mirror"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Maintaining at least a 2-second following gap gives you adequate reaction time and braking distance if the vehicle ahead stops suddenly."
+    },
+    {
+      "id": 43,
+      "category": "Stop-Box & Slip Lanes",
+      "question": "What is the purpose of the painted Advance Stop-Box (two-wheeler box) at a signalized intersection?",
+      "signSprite": "STOP",
+      "options": [
+        "It is a reserved parking zone for delivery riders",
+        "It allows two-wheelers to wait safely in front of cars so they are visible and clear the junction first, without crossing onto the zebra crossing",
+        "It permits two-wheelers to cross the intersection during a red light",
+        "It is an emergency stopping zone only for buses and trucks"
+      ],
+      "correctAnswer": 1,
+      "explanation": "An Advance Stop-Box positions two-wheelers ahead of queued cars for clear visibility and a safer start on green, while staying clear of the zebra crossing."
+    },
+    {
+      "id": 44,
+      "category": "Stop-Box & Slip Lanes",
+      "question": "When taking a \"Free Left\" slip lane at a junction, what must you always do?",
+      "signSprite": "LOOK BOTH WAYS",
+      "options": [
+        "Maintain highway speed because free-left lanes never require stopping",
+        "Honk continuously so pedestrians step back from the crosswalk",
+        "Signal left, slow down, yield to pedestrians on the slip-lane crosswalk, and give way to traffic already on the main road",
+        "Use your right indicator before entering the left slip lane"
+      ],
+      "correctAnswer": 2,
+      "explanation": "A free-left slip lane always requires your left indicator, yielding to crossing pedestrians, and giving way to main-road traffic before merging."
+    },
+    {
+      "id": 45,
+      "category": "Stop-Box & Slip Lanes",
+      "question": "What does an inverted triangle road marking (Give Way) at the end of a slip lane require?",
+      "signSprite": "LOOK BOTH WAYS",
+      "options": [
+        "Come to a full stop for 10 seconds even when the road is completely empty",
+        "Accelerate quickly to force cross-street traffic to brake",
+        "Slow down and yield right-of-way to traffic approaching on the intersecting road before merging",
+        "Turn on hazard lights while merging"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The inverted triangle Give Way marking requires slowing down and yielding right-of-way to cross-street vehicles before merging safely."
+    },
+    {
+      "id": 46,
+      "category": "Blind Spots & Heavy Vehicles",
+      "question": "Why must a two-wheeler rider never overtake a truck or bus from the left side?",
+      "signSprite": "NO ENTRY",
+      "options": [
+        "Left-side lanes are reserved exclusively for emergency vehicles",
+        "Heavy vehicles have a large left-side blind spot, and a truck swinging wide to turn left can crush a rider tucked beside it",
+        "Two-wheelers lose traction on the left side of asphalt roads",
+        "Overtaking on the left is legal whenever the truck is moving below 30 km/h"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Trucks and buses have massive left-side blind spots and sweep inward with their rear wheels when turning left, risking a fatal crush."
+    },
+    {
+      "id": 47,
+      "category": "Blind Spots & Heavy Vehicles",
+      "question": "How can you tell if you are visible to a truck or bus driver while riding behind their vehicle?",
+      "signSprite": "LOOK BOTH WAYS",
+      "options": [
+        "If you can read the license plate clearly",
+        "If you cannot see the driver's face in their side rearview mirrors, you are inside their blind spot",
+        "If your headlight reflects off their rear bumper",
+        "Trucks have 360-degree cameras so they have no blind spots"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Mirrors work both ways: if you cannot see the truck or bus driver's face in their side rearview mirrors, they cannot see you either."
+    },
+    {
+      "id": 48,
+      "category": "Blind Spots & Heavy Vehicles",
+      "question": "When is overtaking a slow-moving heavy vehicle permitted?",
+      "signSprite": "SAFE PLAY",
+      "options": [
+        "On any blind curve as long as you flash your headlights",
+        "From either side whenever traffic slows down",
+        "Only from the right side on a clear straight road with a broken/dashed center line after signaling with your right indicator",
+        "Across a continuous solid white center line if you sound your horn"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Always overtake heavy vehicles strictly from the right side on a clear straight road with a broken/dashed center line and active right indicator."
     }
   ]
 }
