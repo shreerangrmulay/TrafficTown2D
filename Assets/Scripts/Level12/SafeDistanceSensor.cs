@@ -90,12 +90,8 @@ namespace TrafficTown2D.Level12
 
         private void OnBikeCollided(Collision2D collision)
         {
-            if (cooldownTimer > 0f) return;
-            if (collision.gameObject.GetComponent<Level12ArterialTrafficVehicle>() != null
-                || collision.gameObject.GetComponent<HazardObstacleVehicle>() != null)
-            {
-                TriggerTailgatePenalty("Rear-End / Proximity Violation! Brake early and maintain a 2-second gap! (-20 pts)");
-            }
+            // Collision deduction (-10) is handled centrally by Level12Manager.OnBikeCollided to prevent double penalties
+            HasTailgated = true;
         }
 
         private void TriggerTailgatePenalty(string msg)
@@ -103,7 +99,7 @@ namespace TrafficTown2D.Level12
             HasTailgated = true;
             cooldownTimer = violationCooldown;
             tailgateTimer = 0f;
-            levelUI?.ReportRuleViolation(msg, 20);
+            levelUI?.ReportRuleViolation(msg, 10);
             TailgatingViolated?.Invoke();
         }
 

@@ -1,0 +1,12 @@
+# ninja log v5
+167	940	8182418830578093	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	e454a03610525673
+956	1490	8182418836366986	C:/College/T.Y/TrafficTown2D/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/695s3m5j/obj/arm64-v8a/libswappywrapper.so	ba00cb43c42c6bce
+116	2202	8182418843745145	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	90411cd2efa70b53
+101	2211	8182418843902358	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	cc4e5346f0d2032a
+66	2241	8182418844241103	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	aca127b64ddd8b24
+149	2254	8182418844490489	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	29415e159ba308e8
+36	2308	8182418845037133	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	6a56babc64e8dc7b
+132	2508	8182418847024050	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	5244db1d31cadfa8
+85	2561	8182418847425180	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	cf9a385661dc633e
+1	2702	8182418848601127	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	79d537bf78187a4b
+2703	2950	8182418851465478	C:/College/T.Y/TrafficTown2D/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/695s3m5j/obj/arm64-v8a/libgame.so	55a49f560cf61e17

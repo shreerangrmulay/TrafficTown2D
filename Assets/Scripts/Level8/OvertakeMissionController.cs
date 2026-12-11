@@ -206,7 +206,7 @@ namespace TrafficTown2D.Level8
             // Only reposition and halt the car on initial start or explicit retry/restart — never interrupt driving between missions
             if (resetPlayerPose && playerCar != null)
             {
-                playerCar.transform.position = new Vector3(-1.5f, mission.startY, 0f);
+                playerCar.transform.position = new Vector3(-4.5f, mission.startY, 0f);
                 playerCar.transform.rotation = Quaternion.identity;
                 playerCar.StopCar();
             }

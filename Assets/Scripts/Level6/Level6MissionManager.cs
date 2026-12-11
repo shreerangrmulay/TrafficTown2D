@@ -180,6 +180,8 @@ namespace TrafficTown2D.Level6
                 destinationGoal.gameObject.SetActive(true);
             }
 
+            UpdateLevel6RoadGuidance(missionNumber, uTurnDone: false);
+
             // 3. Set Weather
             if (weatherController != null)
             {
@@ -242,6 +244,7 @@ namespace TrafficTown2D.Level6
                 {
                     destinationGoal.SetDestination(new Vector2(-33.0f, -9.4f), "Valley Relief Shelter");
                     destinationGoal.gameObject.SetActive(true);
+                    UpdateLevel6RoadGuidance(4, uTurnDone: true);
                 }
                 if (Level6SafetyManager.Instance != null)
                 {
@@ -262,6 +265,7 @@ namespace TrafficTown2D.Level6
                 {
                     destinationGoal.SetDestination(new Vector2(-33.0f, -9.4f), "Valley Relief Shelter");
                     destinationGoal.gameObject.SetActive(true);
+                    UpdateLevel6RoadGuidance(4, uTurnDone: true);
                 }
                 if (Level6SafetyManager.Instance != null)
                 {
@@ -311,17 +315,25 @@ namespace TrafficTown2D.Level6
             {
                 destinationGoal.gameObject.SetActive(false);
             }
+            TrafficTown2D.Core.RoadDirectionGuide.GetOrCreate("Level6_RoadDirectionGuide").HideAll();
 
-            int score = (Level6SafetyManager.Instance != null) ? Level6SafetyManager.Instance.TotalScore : 500;
-            int stars = (Level6SafetyManager.Instance != null) ? Level6SafetyManager.Instance.CalculateStars() : 3;
+            if (Level6SafetyManager.Instance != null)
+            {
+                Level6SafetyManager.Instance.EnsureUnifiedCompletionCeiling(5, 5);
+            }
+            int score = (Level6SafetyManager.Instance != null) ? Level6SafetyManager.Instance.TotalScore : TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(5, 5);
 
-            if (stars > PlayerPrefs.GetInt("Level_6_Stars", 0)) PlayerPrefs.SetInt("Level_6_Stars", stars);
-            if (score > PlayerPrefs.GetInt("Level_6_Score", 0)) PlayerPrefs.SetInt("Level_6_Score", score);
-            PlayerPrefs.SetInt("Level_6_Completed", 1);
-            PlayerPrefs.SetInt("Level6_Completed", 1);
-            PlayerPrefs.SetInt("Level7_Unlocked", 1);
-            PlayerPrefs.SetInt("LastCompletedLevel", 6);
-            PlayerPrefs.Save();
+            if (stars >= 1)
+            {
+                if (stars > PlayerPrefs.GetInt("Level_6_Stars", 0)) PlayerPrefs.SetInt("Level_6_Stars", stars);
+                if (score > PlayerPrefs.GetInt("Level_6_Score", 0)) PlayerPrefs.SetInt("Level_6_Score", score);
+                PlayerPrefs.SetInt("Level_6_Completed", 1);
+                PlayerPrefs.SetInt("Level6_Completed", 1);
+                PlayerPrefs.SetInt("Level7_Unlocked", 1);
+                PlayerPrefs.SetInt("LastCompletedLevel", 6);
+                PlayerPrefs.Save();
+            }
 
             if (TrafficTown2D.Core.GameManager.Instance != null)
             {
@@ -358,6 +370,116 @@ namespace TrafficTown2D.Level6
         {
             Time.timeScale = 1f;
             StartMission(currentMissionIndex);
+        }
+
+        private static void UpdateLevel6RoadGuidance(int missionNumber, bool uTurnDone)
+        {
+            var guide = TrafficTown2D.Core.RoadDirectionGuide.GetOrCreate("Level6_RoadDirectionGuide");
+            var pts = new System.Collections.Generic.List<Vector2>();
+
+            switch (missionNumber)
+            {
+                case 1:
+                    // SW Avenue -> Corner_SW_Curved -> South Connector -> Valley S-Curve -> East Depot
+                    pts.Add(new Vector2(-45f, -35f));
+                    AppendArc(pts, new Vector2(-37.8f, -22.2f), 7.2f, 180f, 90f, 8);
+                    pts.Add(new Vector2(-15f, -15f));
+                    AppendValleyCurve(pts, new Vector2(-11.4f, -15f), new Vector2(20f, -15f), 16);
+                    pts.Add(new Vector2(30.8f, -15f));
+                    break;
+
+                case 2:
+                    // East Depot -> Detour Cubic Bezier -> Detour East -> Corner_NE_Curved -> North Arm -> Roundabout -> West Logistics
+                    pts.Add(new Vector2(25f, -15f));
+                    AppendCubicBezier(pts, new Vector2(25f, -2f), new Vector2(25f, 4f), new Vector2(35f, 4f), new Vector2(35f, 10f), 8);
+                    pts.Add(new Vector2(35f, 17.8f));
+                    AppendArc(pts, new Vector2(27.8f, 17.8f), 7.2f, 0f, 90f, 8);
+                    pts.Add(new Vector2(0f, 25f));
+                    // Roundabout center (-15, 25), radius 8.5, clockwise (Indian LHT): East (0) -> South (-90) -> West (-180)
+                    AppendArc(pts, new Vector2(-15f, 25f), 8.5f, 0f, -180f, 12);
+                    pts.Add(new Vector2(-41f, 25f));
+                    pts.Add(new Vector2(-41f, 30.6f));
+                    break;
+
+                case 3:
+                    // West Logistics -> Roundabout clockwise (-180 -> -270 = North) -> Corner_NW_Curved -> Weather Station
+                    pts.Add(new Vector2(-41f, 25f));
+                    pts.Add(new Vector2(-23.5f, 25f));
+                    AppendArc(pts, new Vector2(-15f, 25f), 8.5f, -180f, -270f, 8);
+                    pts.Add(new Vector2(-15f, 37.8f));
+                    AppendArc(pts, new Vector2(-7.8f, 37.8f), 7.2f, 180f, 90f, 8);
+                    pts.Add(new Vector2(0f, 45f));
+                    pts.Add(new Vector2(0f, 50.6f));
+                    break;
+
+                case 4:
+                    if (uTurnDone)
+                    {
+                        // Return from U-Turn Loop -> Corner_NW_Curved -> Roundabout -> T-Junction North Leg -> South Connector -> West Bay
+                        pts.Add(new Vector2(30f, 45f));
+                        pts.Add(new Vector2(-7.8f, 45f));
+                        AppendArc(pts, new Vector2(-7.8f, 37.8f), 7.2f, 90f, 180f, 8);
+                        pts.Add(new Vector2(-15f, 33.5f));
+                        AppendArc(pts, new Vector2(-15f, 25f), 8.5f, 90f, -90f, 12);
+                        pts.Add(new Vector2(-15f, -15f));
+                        pts.Add(new Vector2(-33f, -15f));
+                        pts.Add(new Vector2(-33f, -9.4f));
+                    }
+                    else
+                    {
+                        pts.Add(new Vector2(0f, 45f));
+                        pts.Add(new Vector2(30f, 45f));
+                        pts.Add(new Vector2(30f, 34f));
+                    }
+                    break;
+
+                default:
+                    // Mission 5: West Bay -> Valley S-Curve -> Detour Cubic Bezier -> Corner_NE_Curved -> East Finish Bay
+                    pts.Add(new Vector2(-33f, -15f));
+                    pts.Add(new Vector2(-15f, -15f));
+                    AppendValleyCurve(pts, new Vector2(-11.4f, -15f), new Vector2(20f, -15f), 16);
+                    pts.Add(new Vector2(25f, -15f));
+                    AppendCubicBezier(pts, new Vector2(25f, -2f), new Vector2(25f, 4f), new Vector2(35f, 4f), new Vector2(35f, 10f), 8);
+                    pts.Add(new Vector2(35f, 17.8f));
+                    AppendArc(pts, new Vector2(27.8f, 17.8f), 7.2f, 0f, 90f, 8);
+                    pts.Add(new Vector2(27.8f, 25f));
+                    pts.Add(new Vector2(46f, 25f));
+                    pts.Add(new Vector2(46f, 39.4f));
+                    break;
+            }
+
+            guide.SetActiveRoute(pts.ToArray(), spacing: 6.5f, sortingOrder: 3);
+        }
+
+        private static void AppendArc(System.Collections.Generic.List<Vector2> pts, Vector2 center, float radius, float startDeg, float endDeg, int steps)
+        {
+            for (int i = 0; i <= steps; i++)
+            {
+                float rad = Mathf.Lerp(startDeg, endDeg, i / (float)steps) * Mathf.Deg2Rad;
+                pts.Add(center + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius);
+            }
+        }
+
+        private static void AppendValleyCurve(System.Collections.Generic.List<Vector2> pts, Vector2 start, Vector2 end, int steps)
+        {
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = Mathf.Lerp(start.x, end.x, t);
+                float y = start.y - 4f * (1f - Mathf.Cos(2f * Mathf.PI * t));
+                pts.Add(new Vector2(x, y));
+            }
+        }
+
+        private static void AppendCubicBezier(System.Collections.Generic.List<Vector2> pts, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, int steps)
+        {
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float u = 1f - t;
+                Vector2 p = (u * u * u) * p0 + (3f * u * u * t) * p1 + (3f * u * t * t) * p2 + (t * t * t) * p3;
+                pts.Add(p);
+            }
         }
 
         public void RestartLevel()

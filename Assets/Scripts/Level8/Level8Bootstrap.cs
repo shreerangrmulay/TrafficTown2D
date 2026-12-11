@@ -33,7 +33,22 @@ namespace TrafficTown2D.Level8
         private const string AdultPedestrianTopDownPath = "Assets/Sprites/Characters/AdultPedestrianDarkTopDown.png";
         private const string CrossingGuardTopDownPath = "Assets/Sprites/Characters/CrossingGuardTopDown.png";
         private static int lastBootstrapFrame = -1;
-        private static int lastBootstrapSceneHandle;
+        private static Scene lastBootstrapScene;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterSceneHook()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoadedEvent;
+            SceneManager.sceneLoaded += OnSceneLoadedEvent;
+        }
+
+        private static void OnSceneLoadedEvent(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Level8")
+            {
+                EnsureLevel8Scene();
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnSceneLoaded()
@@ -52,13 +67,25 @@ namespace TrafficTown2D.Level8
 
         public static void EnsureLevel8Scene()
         {
+            try
+            {
+                EnsureLevel8SceneInternal();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+
+        private static void EnsureLevel8SceneInternal()
+        {
             Scene activeScene = SceneManager.GetActiveScene();
-            if (Application.isPlaying && lastBootstrapFrame == Time.frameCount && lastBootstrapSceneHandle == activeScene)
+            if (Application.isPlaying && lastBootstrapFrame == Time.frameCount && lastBootstrapScene == activeScene)
             {
                 return;
             }
             lastBootstrapFrame = Time.frameCount;
-            lastBootstrapSceneHandle = activeScene;
+            lastBootstrapScene = activeScene;
 
             Camera cam = EnsureCamera();
             EnsureGlobalLight();
@@ -73,7 +100,7 @@ namespace TrafficTown2D.Level8
 
             // 1. Environment & Route Construction
             GameObject env = FindOrCreate("Environment");
-            if (env.transform.Find("Level8_Scenery_v3") == null || env.transform.Find("CrossingPedestrian_5") == null)
+            if (env.transform.Find("Level8_4Lane_v4") == null || env.transform.Find("CrossingPedestrian_5") == null)
             {
                 for (int i = env.transform.childCount - 1; i >= 0; i--)
                 {
@@ -84,7 +111,7 @@ namespace TrafficTown2D.Level8
                     }
                 }
                 BuildCompleteRoadEnvironment(env.transform);
-                FindOrCreateChild(env.transform, "Level8_Scenery_v3");
+                FindOrCreateChild(env.transform, "Level8_4Lane_v4");
             }
 
             // 2. Player Car
@@ -152,7 +179,7 @@ namespace TrafficTown2D.Level8
             }
 
             cam.orthographic = true;
-            cam.orthographicSize = 7.5f;
+            cam.orthographicSize = 8.4f;
             cam.transform.position = new Vector3(0f, 0f, -10f);
             cam.backgroundColor = new Color(0.24f, 0.58f, 0.28f, 1f); // Lush Grass Green
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -200,26 +227,26 @@ namespace TrafficTown2D.Level8
             // 1. Grass Ground
             CreateSprite(env, "GrassGround", new Vector3(0f, 150f, 5f), new Vector3(70f, 360f, 1f), new Color(0.24f, 0.58f, 0.28f, 1f), -20, square);
 
-            // 2. Main Asphalt Road (Width: 6.6, Length: 350, covers Y = -20 to Y = 330)
-            GameObject road = CreateSprite(env, "RoadCorridor", new Vector3(0f, 150f, 0f), new Vector3(6.6f, 350f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -10, square);
+            // 2. Main 4-Lane Divided Asphalt Road (Width: 12.8, Length: 350, covers X = -6.4..+6.4, Y = -20..330)
+            GameObject road = CreateSprite(env, "RoadCorridor", new Vector3(0f, 150f, 0f), new Vector3(12.8f, 350f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -10, square);
 
             // 3. Sidewalks with paved tile lines (clear across cross-street Y = 201.9..208.1)
             Color sidewalkCol = new Color(0.68f, 0.71f, 0.72f, 1f);
             Color tileLineCol = new Color(0.78f, 0.81f, 0.80f, 1f);
             Color curbCol = new Color(0.88f, 0.90f, 0.92f, 1f);
 
-            CreateSprite(env, "LeftSidewalk_S", new Vector3(-4.6f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
-            CreateSprite(env, "LeftSidewalk_N", new Vector3(-4.6f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
-            CreateSprite(env, "RightSidewalk_S", new Vector3(4.6f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
-            CreateSprite(env, "RightSidewalk_N", new Vector3(4.6f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "LeftSidewalk_S", new Vector3(-7.7f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "LeftSidewalk_N", new Vector3(-7.7f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "RightSidewalk_S", new Vector3(7.7f, 90.95f, 0f), new Vector3(2.6f, 221.9f, 1f), sidewalkCol, -12, square);
+            CreateSprite(env, "RightSidewalk_N", new Vector3(7.7f, 269.05f, 0f), new Vector3(2.6f, 121.9f, 1f), sidewalkCol, -12, square);
 
             // Sidewalk paver seams
             GameObject sidewalkDetails = FindOrCreateChild(env, "SidewalkTiles");
             for (float y = -18f; y <= 326f; y += 4.0f)
             {
                 if (y >= 201.5f && y <= 208.5f) continue;
-                CreateSprite(sidewalkDetails.transform, $"TileL_{y:F0}", new Vector3(-4.6f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
-                CreateSprite(sidewalkDetails.transform, $"TileR_{y:F0}", new Vector3(4.6f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
+                CreateSprite(sidewalkDetails.transform, $"TileL_{y:F0}", new Vector3(-7.7f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
+                CreateSprite(sidewalkDetails.transform, $"TileR_{y:F0}", new Vector3(7.7f, y, 0f), new Vector3(2.4f, 0.05f, 1f), tileLineCol, -11, square);
             }
 
             // 4. Split Curbs cleanly around the intersection at Y = 205 (no grey lines slicing across CrossStreet)
@@ -233,48 +260,62 @@ namespace TrafficTown2D.Level8
                 col.size = visible ? Vector2.one : size;
             }
 
-            AddCurbWall("LeftCurb_S", new Vector3(-3.3f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
-            AddCurbWall("LeftCurb_N", new Vector3(-3.3f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
-            AddCurbWall("RightCurb_S", new Vector3(3.3f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
-            AddCurbWall("RightCurb_N", new Vector3(3.3f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
-            AddCurbWall("CrossMouthCol_L", new Vector3(-3.4f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
-            AddCurbWall("CrossMouthCol_R", new Vector3(3.4f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
-            AddCurbWall("CrossCurb_SW", new Vector3(-10.15f, 201.9f, 0f), new Vector2(13.7f, 0.18f));
-            AddCurbWall("CrossCurb_SE", new Vector3(10.15f, 201.9f, 0f), new Vector2(13.7f, 0.18f));
-            AddCurbWall("CrossCurb_NW", new Vector3(-10.15f, 208.1f, 0f), new Vector2(13.7f, 0.18f));
-            AddCurbWall("CrossCurb_NE", new Vector3(10.15f, 208.1f, 0f), new Vector2(13.7f, 0.18f));
+            AddCurbWall("LeftCurb_S", new Vector3(-6.4f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
+            AddCurbWall("LeftCurb_N", new Vector3(-6.4f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
+            AddCurbWall("RightCurb_S", new Vector3(6.4f, 90.95f, 0f), new Vector2(0.18f, 221.9f));
+            AddCurbWall("RightCurb_N", new Vector3(6.4f, 269.05f, 0f), new Vector2(0.18f, 121.9f));
+            AddCurbWall("CrossMouthCol_L", new Vector3(-6.5f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
+            AddCurbWall("CrossMouthCol_R", new Vector3(6.5f, 205f, 0f), new Vector2(0.35f, 6.2f), false);
+            AddCurbWall("CrossCurb_SW", new Vector3(-13.3f, 201.9f, 0f), new Vector2(13.8f, 0.18f));
+            AddCurbWall("CrossCurb_SE", new Vector3(13.3f, 201.9f, 0f), new Vector2(13.8f, 0.18f));
+            AddCurbWall("CrossCurb_NW", new Vector3(-13.3f, 208.1f, 0f), new Vector2(13.8f, 0.18f));
+            AddCurbWall("CrossCurb_NE", new Vector3(13.3f, 208.1f, 0f), new Vector2(13.8f, 0.18f));
 
             GameObject bottomWall = new GameObject("BottomBoundaryWall");
             bottomWall.transform.SetParent(env, false);
             bottomWall.transform.position = new Vector3(0f, -20.5f, 0f);
             BoxCollider2D bCol = bottomWall.AddComponent<BoxCollider2D>();
-            bCol.size = new Vector2(10f, 1f);
+            bCol.size = new Vector2(16f, 1f);
 
             GameObject topWall = new GameObject("TopBoundaryWall");
             topWall.transform.SetParent(env, false);
             topWall.transform.position = new Vector3(0f, 330.5f, 0f);
             BoxCollider2D tCol = topWall.AddComponent<BoxCollider2D>();
-            tCol.size = new Vector2(10f, 1f);
+            tCol.size = new Vector2(16f, 1f);
 
-            // 5. Road Markings (Dashed vs Solid vs Crossing)
+            // 5. Road Markings: Continuous Double Solid Yellow Median (X = 0) + White Lane Dividers (X = +/-3.0)
             GameObject markings = FindOrCreateChild(env, "RoadMarkings");
+            Color medianYellow = new Color(0.98f, 0.82f, 0.15f, 1f);
+            Color laneWhite = new Color(0.95f, 0.96f, 0.98f, 0.92f);
 
-            // Zone 1: Dashed Line (Y = -15 to 55)
+            // Continuous Double Solid Yellow Center Median (never cross into oncoming lanes X > 0)
+            CreateSprite(markings.transform, "DoubleSolid_L_S", new Vector3(-0.12f, 90.95f, 0f), new Vector3(0.11f, 221.9f, 1f), medianYellow, -8, square);
+            CreateSprite(markings.transform, "DoubleSolid_R_S", new Vector3(0.12f, 90.95f, 0f), new Vector3(0.11f, 221.9f, 1f), medianYellow, -8, square);
+            CreateSprite(markings.transform, "DoubleSolid_L_N", new Vector3(-0.12f, 269.05f, 0f), new Vector3(0.11f, 121.9f, 1f), medianYellow, -8, square);
+            CreateSprite(markings.transform, "DoubleSolid_R_N", new Vector3(0.12f, 269.05f, 0f), new Vector3(0.11f, 121.9f, 1f), medianYellow, -8, square);
+
+            // Zone 1: Dashed White Lane Divider between Lane 1 (-4.5) & Lane 2 (-1.5) (Y = -15 to 55)
             for (float y = -12f; y <= 52f; y += 4f)
             {
-                CreateSprite(markings.transform, $"Dash_Z1_{y}", new Vector3(0f, y, 0f), new Vector3(0.18f, 2.2f, 1f), new Color(0.96f, 0.88f, 0.35f, 0.9f), -8, square);
+                CreateSprite(markings.transform, $"Dash_L_Z1_{y}", new Vector3(-3.0f, y, 0f), new Vector3(0.15f, 2.2f, 1f), laneWhite, -8, square);
             }
 
-            // Zone 2 & 3: Double Solid Yellow Lines (Y = 55 to 180) - NO OVERTAKING
-            CreateSprite(markings.transform, "DoubleSolid_L", new Vector3(-0.10f, 117.5f, 0f), new Vector3(0.12f, 125f, 1f), new Color(0.98f, 0.82f, 0.15f, 1f), -8, square);
-            CreateSprite(markings.transform, "DoubleSolid_R", new Vector3(0.10f, 117.5f, 0f), new Vector3(0.12f, 125f, 1f), new Color(0.98f, 0.82f, 0.15f, 1f), -8, square);
+            // Zone 2 & 3: Solid White Line between Lane 1 & Lane 2 (Y = 55 to 180) - NO OVERTAKING / BLIND BEND
+            CreateSprite(markings.transform, "Solid_L_Z23", new Vector3(-3.0f, 117.5f, 0f), new Vector3(0.15f, 125f, 1f), laneWhite, -8, square);
+
+            // Oncoming Side (X = +3.0) Dashed White Lane Divider along entire corridor (skipping intersection)
+            for (float y = -12f; y <= 322f; y += 4f)
+            {
+                if (y >= 191f && y <= 212f) continue;
+                CreateSprite(markings.transform, $"Dash_R_{y:F0}", new Vector3(3.0f, y, 0f), new Vector3(0.15f, 2.2f, 1f), laneWhite, -8, square);
+            }
 
             // Zone 4: Intersection & Zebra Pedestrian Crossing (Y = 180 to 235)
             // Cross Street with matching dashed centerlines
-            CreateSprite(env, "CrossStreet", new Vector3(0f, 205f, 0f), new Vector3(34f, 6.2f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -11, square);
-            for (float cx = -15f; cx <= 15f; cx += 4f)
+            CreateSprite(env, "CrossStreet", new Vector3(0f, 205f, 0f), new Vector3(40f, 6.2f, 1f), new Color(0.14f, 0.16f, 0.20f, 1f), -11, square);
+            for (float cx = -18f; cx <= 18f; cx += 4f)
             {
-                if (Mathf.Abs(cx) < 4.0f) continue;
+                if (Mathf.Abs(cx) < 7.0f) continue;
                 CreateSprite(markings.transform, $"CrossDash_{cx:F0}", new Vector3(cx, 205f, 0f), new Vector3(2.0f, 0.18f, 1f), new Color(0.96f, 0.88f, 0.35f, 0.9f), -8, square);
             }
 
@@ -282,48 +323,48 @@ namespace TrafficTown2D.Level8
             GameObject zebra = FindOrCreateChild(env, "ZebraCrossing");
             zebra.transform.position = new Vector3(0f, 196f, 0f);
             Color rampCol = new Color(0.84f, 0.88f, 0.85f, 1f);
-            CreateSprite(zebra.transform, "RampLeft", new Vector3(-3.9f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
-            CreateSprite(zebra.transform, "RampRight", new Vector3(3.9f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
-            for (float x = -2.6f; x <= 2.61f; x += 0.86f)
+            CreateSprite(zebra.transform, "RampLeft", new Vector3(-7.0f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
+            CreateSprite(zebra.transform, "RampRight", new Vector3(7.0f, 0f, 0f), new Vector3(1.3f, 3.6f, 1f), rampCol, -10, square);
+            for (float x = -5.8f; x <= 5.81f; x += 0.86f)
             {
                 CreateSprite(zebra.transform, $"Stripe_{x:F1}", new Vector3(x, 0f, 0f), new Vector3(0.46f, 3.0f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.96f), -7, square);
                 CreateSprite(zebra.transform, $"StripeN_{x:F1}", new Vector3(x, 14.0f, 0f), new Vector3(0.42f, 2.4f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
             }
             for (float cy = -2.2f; cy <= 2.21f; cy += 0.88f)
             {
-                CreateSprite(zebra.transform, $"StripeW_{cy:F1}", new Vector3(-5.0f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
-                CreateSprite(zebra.transform, $"StripeE_{cy:F1}", new Vector3(5.0f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
+                CreateSprite(zebra.transform, $"StripeW_{cy:F1}", new Vector3(-8.2f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
+                CreateSprite(zebra.transform, $"StripeE_{cy:F1}", new Vector3(8.2f, 9.0f + cy, 0f), new Vector3(2.2f, 0.42f, 1f), new Color(0.96f, 0.96f, 0.94f, 0.92f), -7, square);
             }
 
-            // Crisp White Stop Line before crosswalk at Y = 193.5f across left lane (Indian LHT)
-            CreateSprite(zebra.transform, "StopLine", new Vector3(-1.65f, -2.5f, 0f), new Vector3(3.1f, 0.38f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f), -7, square);
+            // Crisp White Stop Line before crosswalk at Y = 193.5f across both northbound lanes (Indian LHT)
+            CreateSprite(zebra.transform, "StopLine", new Vector3(-3.2f, -2.5f, 0f), new Vector3(5.9f, 0.38f, 1f), new Color(0.98f, 0.98f, 0.95f, 1f), -7, square);
 
             // Crossing Signal Post at SW corner of crossing (left-hand driver side)
             GameObject sigPost = FindOrCreateChild(zebra.transform, "CrossingSignalPost");
-            sigPost.transform.position = new Vector3(-4.1f, 194.2f, 0f);
+            sigPost.transform.position = new Vector3(-7.2f, 194.2f, 0f);
             CreateSprite(sigPost.transform, "Pole", new Vector3(0f, -0.35f, 0f), new Vector3(0.16f, 1.0f, 1f), new Color(0.25f, 0.28f, 0.32f, 1f), 6, square);
             CreateSprite(sigPost.transform, "Box", new Vector3(0f, 0.25f, 0f), new Vector3(0.65f, 1.15f, 1f), new Color(0.12f, 0.14f, 0.16f, 1f), 7, square);
             CreateSprite(sigPost.transform, "WalkGlow", new Vector3(0f, 0.42f, 0f), new Vector3(0.32f, 0.32f, 1f), ThemeColors.GoGreen, 8, circle);
             CreateSprite(sigPost.transform, "AmberGlow", new Vector3(0f, 0.05f, 0f), new Vector3(0.32f, 0.32f, 1f), ThemeColors.Amber, 8, circle);
 
             // Crossing Pedestrians using top-down character sprites from Level 5/3 (Left->Right & Right->Left)
-            CreateCrossingPedestrian(env, "CrossingPedestrian_1", new Vector3(-4.2f, 194.9f, 0f), new Vector3(4.2f, 194.9f, 0f), 1.25f, LoadPedestrianSprite("Level5/ChildBoyTopDown", ChildBoyTopDownPath), square, circle);
-            CreateCrossingPedestrian(env, "CrossingPedestrian_2", new Vector3(4.2f, 196.7f, 0f), new Vector3(-4.2f, 196.7f, 0f), 1.35f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
-            CreateCrossingPedestrian(env, "CrossingPedestrian_3", new Vector3(-4.8f, 195.8f, 0f), new Vector3(4.2f, 195.8f, 0f), 1.15f, LoadPedestrianSprite("Level5/AdultPedestrianDarkTopDown", AdultPedestrianTopDownPath), square, circle);
-            CreateCrossingPedestrian(env, "CrossingPedestrian_4", new Vector3(4.8f, 195.3f, 0f), new Vector3(-4.2f, 195.3f, 0f), 1.30f, LoadPedestrianSprite("Level5/CrossingGuardTopDown", CrossingGuardTopDownPath), square, circle);
-            CreateCrossingPedestrian(env, "CrossingPedestrian_5", new Vector3(-5.2f, 197.0f, 0f), new Vector3(4.2f, 197.0f, 0f), 1.20f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_1", new Vector3(-7.3f, 194.9f, 0f), new Vector3(7.3f, 194.9f, 0f), 1.45f, LoadPedestrianSprite("Level5/ChildBoyTopDown", ChildBoyTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_2", new Vector3(7.3f, 196.7f, 0f), new Vector3(-7.3f, 196.7f, 0f), 1.55f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_3", new Vector3(-7.9f, 195.8f, 0f), new Vector3(7.3f, 195.8f, 0f), 1.35f, LoadPedestrianSprite("Level5/AdultPedestrianDarkTopDown", AdultPedestrianTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_4", new Vector3(7.9f, 195.3f, 0f), new Vector3(-7.3f, 195.3f, 0f), 1.50f, LoadPedestrianSprite("Level5/CrossingGuardTopDown", CrossingGuardTopDownPath), square, circle);
+            CreateCrossingPedestrian(env, "CrossingPedestrian_5", new Vector3(-8.3f, 197.0f, 0f), new Vector3(7.3f, 197.0f, 0f), 1.40f, LoadPedestrianSprite("Level5/ChildGirlTopDown", ChildGirlTopDownPath), square, circle);
 
-            // Zone 5: Final Dashed Line (Y = 235 to 300)
+            // Zone 5: Final Dashed White Line between Lane 1 & Lane 2 (Y = 235 to 300)
             for (float y = 236f; y <= 298f; y += 4f)
             {
-                CreateSprite(markings.transform, $"Dash_Z5_{y}", new Vector3(0f, y, 0f), new Vector3(0.18f, 2.2f, 1f), new Color(0.96f, 0.88f, 0.35f, 0.9f), -8, square);
+                CreateSprite(markings.transform, $"Dash_L_Z5_{y}", new Vector3(-3.0f, y, 0f), new Vector3(0.15f, 2.2f, 1f), laneWhite, -8, square);
             }
 
             // Finish Line Checkered Banner at Y = 300 (with gantry pillars)
             Sprite finishSprite = LoadSpriteAsset(CheckeredFinishPath);
-            GameObject finishBanner = CreateSprite(env, "FinishBanner", new Vector3(0f, 300f, 0f), new Vector3(6.6f, 1.4f, 1f), Color.white, -6, finishSprite ?? square);
-            CreateSprite(env, "FinishPillarL", new Vector3(-3.5f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
-            CreateSprite(env, "FinishPillarR", new Vector3(3.5f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
+            GameObject finishBanner = CreateSprite(env, "FinishBanner", new Vector3(0f, 300f, 0f), new Vector3(12.8f, 1.4f, 1f), Color.white, -6, finishSprite ?? square);
+            CreateSprite(env, "FinishPillarL", new Vector3(-6.6f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
+            CreateSprite(env, "FinishPillarR", new Vector3(6.6f, 300f, 0f), new Vector3(0.35f, 2.2f, 1f), new Color(0.2f, 0.22f, 0.26f, 1f), 14, square);
 
             // 6. Road Signs
             CreateRoadSigns(env);
@@ -337,27 +378,27 @@ namespace TrafficTown2D.Level8
             GameObject signs = FindOrCreateChild(env, "RoadSigns");
 
             // Sign 1 (Y = 0): Overtaking Permitted (Left grass verge for Indian LHT)
-            CreateSignPost(signs.transform, "Sign_Permitted_M1", new Vector3(-3.8f, 0f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
+            CreateSignPost(signs.transform, "Sign_Permitted_M1", new Vector3(-7.0f, 0f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
 
             // Sign 2 (Y = 56): No Overtaking (Red Prohibition)
-            CreateSignPost(signs.transform, "Sign_NoOvertake_M2", new Vector3(-3.8f, 56f, 0f), "[NO OVERTAKING]", new Color(0.85f, 0.20f, 0.20f, 1f));
+            CreateSignPost(signs.transform, "Sign_NoOvertake_M2", new Vector3(-7.0f, 56f, 0f), "[NO OVERTAKING]", new Color(0.85f, 0.20f, 0.20f, 1f));
 
             // Sign 3 (Y = 116): Blind Bend Ahead
-            CreateSignPost(signs.transform, "Sign_BlindBend_M3", new Vector3(-3.8f, 116f, 0f), "[! BLIND BEND]", new Color(0.95f, 0.65f, 0.10f, 1f));
+            CreateSignPost(signs.transform, "Sign_BlindBend_M3", new Vector3(-7.0f, 116f, 0f), "[! BLIND BEND]", new Color(0.95f, 0.65f, 0.10f, 1f));
 
             // Sign 4 (Y = 142): Hill Crest
-            CreateSignPost(signs.transform, "Sign_HillCrest_M3", new Vector3(-3.8f, 142f, 0f), "[! HILL CREST]", new Color(0.95f, 0.65f, 0.10f, 1f));
+            CreateSignPost(signs.transform, "Sign_HillCrest_M3", new Vector3(-7.0f, 142f, 0f), "[! HILL CREST]", new Color(0.95f, 0.65f, 0.10f, 1f));
 
             // Sign 5 (Y = 188 & 192): Pedestrian Crossing Warning Signs with graphic sign icons (Both Sides)
-            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Right", new Vector3(4.0f, 188f, 0f), "PEDESTRIAN CROSSING", 0.65f);
-            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Left", new Vector3(-4.0f, 188f, 0f), "ZEBRA CROSSING", 0.65f);
-            CreateRoadSignIcon(signs.transform, "Sign_StopLine_M4", new Vector3(-4.0f, 192.2f, 0f), "STOP", 0.55f);
+            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Right", new Vector3(7.2f, 188f, 0f), "PEDESTRIAN CROSSING", 0.65f);
+            CreateRoadSignIcon(signs.transform, "Sign_Crossing_M4_Left", new Vector3(-7.2f, 188f, 0f), "ZEBRA CROSSING", 0.65f);
+            CreateRoadSignIcon(signs.transform, "Sign_StopLine_M4", new Vector3(-7.2f, 192.2f, 0f), "STOP", 0.55f);
 
             // Sign 6 (Y = 236): Overtaking Permitted
-            CreateSignPost(signs.transform, "Sign_Permitted_M5", new Vector3(-3.8f, 236f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
+            CreateSignPost(signs.transform, "Sign_Permitted_M5", new Vector3(-7.0f, 236f, 0f), "[OVERTAKE PERMITTED]", new Color(0.15f, 0.55f, 0.90f, 1f));
 
             // Finish Arch Sign on left verge (Y = 300.5)
-            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(-4.0f, 300.5f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
+            CreateSignPost(signs.transform, "Sign_Finish", new Vector3(-7.2f, 300.5f, 0f), "FINISH LINE", new Color(0.18f, 0.75f, 0.35f, 1f));
         }
 
         private static void CreateSignPost(Transform parent, string name, Vector3 pos, string text, Color badgeColor)
@@ -488,16 +529,16 @@ namespace TrafficTown2D.Level8
             GameObject scenery = FindOrCreateChild(env, "Scenery");
 
             // Featured Town Buildings surrounding the Zebra Crossing & Intersection (Y = 182 to 224)
-            CreateBuilding(scenery.transform, "Building_School", new Vector3(-9.5f, 191f, 0f), new Vector2(4.8f, 3.6f), new Color(0.96f, 0.74f, 0.44f, 1f), new Color(0.62f, 0.28f, 0.24f, 1f), square);
-            CreateBuilding(scenery.transform, "Building_Cafe", new Vector3(9.5f, 191f, 0f), new Vector2(4.4f, 3.4f), new Color(0.90f, 0.54f, 0.64f, 1f), new Color(0.45f, 0.26f, 0.32f, 1f), square);
-            CreateBuilding(scenery.transform, "Building_Market", new Vector3(-9.5f, 214f, 0f), new Vector2(4.6f, 3.6f), new Color(0.50f, 0.72f, 0.90f, 1f), new Color(0.24f, 0.38f, 0.56f, 1f), square);
-            CreateBuilding(scenery.transform, "Building_Clinic", new Vector3(9.5f, 214f, 0f), new Vector2(4.8f, 3.6f), new Color(0.82f, 0.92f, 0.80f, 1f), new Color(0.28f, 0.52f, 0.44f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_School", new Vector3(-12.8f, 191f, 0f), new Vector2(4.8f, 3.6f), new Color(0.96f, 0.74f, 0.44f, 1f), new Color(0.62f, 0.28f, 0.24f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Cafe", new Vector3(12.8f, 191f, 0f), new Vector2(4.4f, 3.4f), new Color(0.90f, 0.54f, 0.64f, 1f), new Color(0.45f, 0.26f, 0.32f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Market", new Vector3(-12.8f, 214f, 0f), new Vector2(4.6f, 3.6f), new Color(0.50f, 0.72f, 0.90f, 1f), new Color(0.24f, 0.38f, 0.56f, 1f), square);
+            CreateBuilding(scenery.transform, "Building_Clinic", new Vector3(12.8f, 214f, 0f), new Vector2(4.8f, 3.6f), new Color(0.82f, 0.92f, 0.80f, 1f), new Color(0.28f, 0.52f, 0.44f, 1f), square);
 
             // Intersection Street Lamps around crosswalk corners
-            CreateStreetLamp(scenery.transform, "Lamp_Cross_SW", new Vector3(-4.5f, 193f, 0f), square, circle);
-            CreateStreetLamp(scenery.transform, "Lamp_Cross_SE", new Vector3(4.5f, 193f, 0f), square, circle);
-            CreateStreetLamp(scenery.transform, "Lamp_Cross_NW", new Vector3(-4.5f, 210f, 0f), square, circle);
-            CreateStreetLamp(scenery.transform, "Lamp_Cross_NE", new Vector3(4.5f, 210f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_SW", new Vector3(-7.4f, 193f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_SE", new Vector3(7.4f, 193f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_NW", new Vector3(-7.4f, 210f, 0f), square, circle);
+            CreateStreetLamp(scenery.transform, "Lamp_Cross_NE", new Vector3(7.4f, 210f, 0f), square, circle);
 
             // Roadside Buildings & Layered Trees along the corridor
             Color[] wallPalette = new Color[]
@@ -521,15 +562,15 @@ namespace TrafficTown2D.Level8
                 // Keep intersection & blind-bend berms clear
                 if (y >= 184f && y <= 224f) continue;
 
-                CreateTree(scenery.transform, $"Tree_L_{y:F0}", new Vector3(-6.8f, y, 0f), square, circle);
-                CreateTree(scenery.transform, $"Tree_R_{y:F0}", new Vector3(6.8f, y + 5f, 0f), square, circle);
+                CreateTree(scenery.transform, $"Tree_L_{y:F0}", new Vector3(-9.8f, y, 0f), square, circle);
+                CreateTree(scenery.transform, $"Tree_R_{y:F0}", new Vector3(9.8f, y + 5f, 0f), square, circle);
 
                 if (y < 118f || y > 168f)
                 {
                     int pi = bIdx % wallPalette.Length;
                     int pj = (bIdx + 1) % wallPalette.Length;
-                    CreateBuilding(scenery.transform, $"TownHouse_L_{y:F0}", new Vector3(-10.2f, y + 4f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pi], roofPalette[pi], square);
-                    CreateBuilding(scenery.transform, $"TownHouse_R_{y:F0}", new Vector3(10.2f, y + 9f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pj], roofPalette[pj], square);
+                    CreateBuilding(scenery.transform, $"TownHouse_L_{y:F0}", new Vector3(-13.4f, y + 4f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pi], roofPalette[pi], square);
+                    CreateBuilding(scenery.transform, $"TownHouse_R_{y:F0}", new Vector3(13.4f, y + 9f, 0f), new Vector2(4.0f, 3.2f), wallPalette[pj], roofPalette[pj], square);
                     bIdx++;
                 }
             }
@@ -537,8 +578,8 @@ namespace TrafficTown2D.Level8
             // Rock Berms along the blind bend (Y = 120 to 165)
             for (float y = 120f; y <= 165f; y += 8f)
             {
-                CreateSprite(scenery.transform, $"Rock_L_{y}", new Vector3(-5.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
-                CreateSprite(scenery.transform, $"Rock_R_{y}", new Vector3(5.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
+                CreateSprite(scenery.transform, $"Rock_L_{y}", new Vector3(-8.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
+                CreateSprite(scenery.transform, $"Rock_R_{y}", new Vector3(8.8f, y, 0f), new Vector3(1.5f, 2.2f, 1f), new Color(0.45f, 0.45f, 0.48f, 1f), 4, square);
             }
         }
         #endregion
@@ -548,7 +589,7 @@ namespace TrafficTown2D.Level8
         {
             GameObject car = new GameObject("PlayerCar");
             car.transform.SetParent(env, false);
-            car.transform.position = new Vector3(-1.5f, -5f, 0f); // Left lane (Indian LHT)
+            car.transform.position = new Vector3(-4.5f, -5f, 0f); // Far-left cruising lane (4-lane Indian LHT)
             car.transform.rotation = Quaternion.identity;
             car.tag = "Player";
 

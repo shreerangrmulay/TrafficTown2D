@@ -310,7 +310,56 @@ namespace TrafficTown2D.UI
             StickerButton sndSticker = sndGo.GetComponent<StickerButton>();
             sndSticker.Configure(sndFaceRt, sndShadowGo, sndFaceImg, null, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
 
-            // 7. Centered Title treatment: Snowy White text with Rose depth shadow, rotated -4° Bubblegum Pink 2D badge
+            // 6b. Top-Right Settings Button (to the left of Sound Button)
+            Transform setT = content.Find("SettingsButton");
+            GameObject setGo = setT != null ? setT.gameObject : new GameObject("SettingsButton", typeof(RectTransform), typeof(Button), typeof(StickerButton));
+            setGo.transform.SetParent(content, false);
+            RectTransform setRt = setGo.GetComponent<RectTransform>();
+            SetRect(setRt, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-176f, -65f), new Vector2(138f, 48f));
+            setRt.pivot = new Vector2(0.5f, 0.5f);
+
+            Transform setShadow = setGo.transform.Find("Shadow");
+            GameObject setShadowGo = setShadow != null ? setShadow.gameObject : new GameObject("Shadow", typeof(RectTransform), typeof(Image));
+            setShadowGo.transform.SetParent(setGo.transform, false);
+            SetRect(setShadowGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(138f, 48f));
+            Image setShadowImg = setShadowGo.GetComponent<Image>();
+            setShadowImg.sprite = StickerAssetFactory.GetPill();
+            setShadowImg.type = Image.Type.Sliced;
+            setShadowImg.color = ThemeColors.MenuRoseShadow;
+            setShadowImg.raycastTarget = false;
+
+            Transform setFace = setGo.transform.Find("Face");
+            GameObject setFaceGo = setFace != null ? setFace.gameObject : new GameObject("Face", typeof(RectTransform), typeof(Image));
+            setFaceGo.transform.SetParent(setGo.transform, false);
+            RectTransform setFaceRt = setFaceGo.GetComponent<RectTransform>();
+            SetRect(setFaceRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(138f, 48f));
+            Image setFaceImg = setFaceGo.GetComponent<Image>();
+            setFaceImg.sprite = StickerAssetFactory.GetPill();
+            setFaceImg.type = Image.Type.Sliced;
+            setFaceImg.color = ThemeColors.MenuSnowWhite;
+            setFaceImg.raycastTarget = true;
+            StickerAssetFactory.ApplyPillOutline(setFaceGo, ThemeColors.MenuRoseOutline);
+
+            Transform setLblT = setFaceGo.transform.Find("Label");
+            TMP_Text setLbl = setLblT != null ? setLblT.GetComponent<TMP_Text>() : new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
+            setLbl.transform.SetParent(setFaceGo.transform, false);
+            SetFullScreen(setLbl.rectTransform);
+            setLbl.text = "SETTINGS";
+            setLbl.fontSize = 16f;
+            setLbl.fontStyle = FontStyles.Bold;
+            setLbl.alignment = TextAlignmentOptions.Center;
+            setLbl.color = ThemeColors.MenuBerryText;
+            setLbl.raycastTarget = false;
+
+            Button setBtn = setGo.GetComponent<Button>();
+            setBtn.targetGraphic = setFaceImg;
+            setBtn.onClick.RemoveAllListeners();
+            setBtn.onClick.AddListener(() => StickerHUDHelper.ShowSettingsModal(canvas.transform));
+
+            StickerButton setSticker = setGo.GetComponent<StickerButton>();
+            setSticker.Configure(setFaceRt, setShadowGo, setFaceImg, setLbl, 5f, ThemeColors.MenuSnowWhite, ThemeColors.MenuBerryText);
+
+            // 7. Centered GTA 6-inspired TT 2D Emblem Logo (replaces legacy "Traffic Town" + "2D" text)
             Transform titleContainer = content.Find("TitleContainer");
             if (titleContainer == null)
             {
@@ -319,69 +368,43 @@ namespace TrafficTown2D.UI
                 titleContainer = tcGo.transform;
             }
             RectTransform tcRt = titleContainer.GetComponent<RectTransform>();
-            SetRect(tcRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1100f, 160f));
+            SetRect(tcRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(1100f, 260f));
             tcRt.pivot = new Vector2(0.5f, 1f);
 
-            // Shadow label
-            Transform titleShadowT = titleContainer.Find("TitleShadow");
-            GameObject titleShadowGo = titleShadowT != null ? titleShadowT.gameObject : new GameObject("TitleShadow", typeof(RectTransform), typeof(TextMeshProUGUI));
-            titleShadowGo.transform.SetParent(titleContainer, false);
-            RectTransform tsRt = titleShadowGo.GetComponent<RectTransform>();
-            SetRect(tsRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-65f, 15f), new Vector2(760f, 120f));
-            TMP_Text tsText = titleShadowGo.GetComponent<TMP_Text>();
-            tsText.text = "Traffic Town";
-            tsText.fontSize = 96;
-            tsText.fontStyle = FontStyles.Bold;
-            tsText.alignment = TextAlignmentOptions.Right;
-            tsText.color = ThemeColors.MenuRoseShadow;
-            tsText.raycastTarget = false;
+            Transform oldShadow = titleContainer.Find("TitleShadow");
+            if (oldShadow != null) oldShadow.gameObject.SetActive(false);
+            Transform oldFace = titleContainer.Find("Title") ?? titleContainer.Find("TitleFace");
+            if (oldFace != null) oldFace.gameObject.SetActive(false);
+            Transform oldTag = titleContainer.Find("Tag2D");
+            if (oldTag != null) oldTag.gameObject.SetActive(false);
 
-            // Face label
-            Transform titleFaceT = titleContainer.Find("Title") ?? titleContainer.Find("TitleFace");
-            GameObject titleFaceGo = titleFaceT != null ? titleFaceT.gameObject : new GameObject("TitleFace", typeof(RectTransform), typeof(TextMeshProUGUI));
-            titleFaceGo.transform.SetParent(titleContainer, false);
-            RectTransform tfRt = titleFaceGo.GetComponent<RectTransform>();
-            SetRect(tfRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-70f, 20f), new Vector2(760f, 120f));
-            TMP_Text tfText = titleFaceGo.GetComponent<TMP_Text>();
-            tfText.text = "Traffic Town";
-            tfText.fontSize = 96;
-            tfText.fontStyle = FontStyles.Bold;
-            tfText.alignment = TextAlignmentOptions.Right;
-            tfText.color = ThemeColors.MenuSnowWhite;
-            tfText.raycastTarget = false;
-
-            // "2D" Rotated Tag (-4 degrees, Bubblegum Pink pill with Snowy White 2px outline and Snowy White text)
-            Transform tag2DT = titleContainer.Find("Tag2D");
-            GameObject tag2DGo = tag2DT != null ? tag2DT.gameObject : new GameObject("Tag2D", typeof(RectTransform), typeof(Image));
-            tag2DGo.transform.SetParent(titleContainer, false);
-            RectTransform tagRt = tag2DGo.GetComponent<RectTransform>();
-            SetRect(tagRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(365f, 20f), new Vector2(140f, 90f));
-            tagRt.localRotation = Quaternion.Euler(0f, 0f, -4f);
-            Image tagImg = tag2DGo.GetComponent<Image>();
-            tagImg.sprite = StickerAssetFactory.GetButtonPrimary();
-            tagImg.type = Image.Type.Sliced;
-            tagImg.color = ThemeColors.MenuBubblegumPink;
-            tagImg.raycastTarget = false;
-            StickerAssetFactory.ApplyButtonOutline(tag2DGo, ThemeColors.MenuSnowWhite, isPrimary: true);
-
-            Transform tagTextT = tag2DGo.transform.Find("Text");
-            GameObject tagTextGo = tagTextT != null ? tagTextT.gameObject : new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            tagTextGo.transform.SetParent(tag2DGo.transform, false);
-            TMP_Text tagText = tagTextGo.GetComponent<TMP_Text>();
-            SetFullScreen(tagText.rectTransform);
-            tagText.text = "2D";
-            tagText.fontSize = 72;
-            tagText.fontStyle = FontStyles.Bold;
-            tagText.alignment = TextAlignmentOptions.Center;
-            tagText.color = ThemeColors.MenuSnowWhite;
-            tagText.raycastTarget = false;
+            Transform logoT = titleContainer.Find("TT2DLogo");
+            GameObject logoGo = logoT != null ? logoT.gameObject : new GameObject("TT2DLogo", typeof(RectTransform), typeof(Image));
+            logoGo.transform.SetParent(titleContainer, false);
+            RectTransform logoRt = logoGo.GetComponent<RectTransform>();
+            SetRect(logoRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(480f, 240f));
+            Image logoImg = logoGo.GetComponent<Image>();
+            Sprite ttLogoSpr = Resources.Load<Sprite>("UI/TT2D_Logo")
+                ?? TrafficTown2D.Core.RuntimeSpriteLoader.LoadSprite("Assets/Sprites/UI/TT2D_Logo.png");
+            if (ttLogoSpr != null)
+            {
+                logoImg.sprite = ttLogoSpr;
+                logoImg.color = Color.white;
+                logoImg.enabled = true;
+            }
+            else
+            {
+                logoImg.enabled = false;
+            }
+            logoImg.preserveAspect = true;
+            logoImg.raycastTarget = false;
 
             // Subtitle (Berry Plum Text #5B1F3A)
             Transform subT = titleContainer.Find("Subtitle");
             GameObject subGo = subT != null ? subT.gameObject : new GameObject("Subtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
             subGo.transform.SetParent(titleContainer, false);
             RectTransform subRt = subGo.GetComponent<RectTransform>();
-            SetRect(subRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(800f, 36f));
+            SetRect(subRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -112f), new Vector2(800f, 36f));
             TMP_Text subText = subGo.GetComponent<TMP_Text>();
             subText.text = "Learn traffic rules. Stay safe.";
             subText.fontSize = 24;
@@ -402,7 +425,7 @@ namespace TrafficTown2D.UI
                 btnContainer = bcGo.transform;
             }
             RectTransform bcRt = btnContainer.GetComponent<RectTransform>();
-            SetRect(bcRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 380f));
+            SetRect(bcRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -95f), new Vector2(420f, 380f));
 
             // Primary PLAY Button (420w x 96h, Purple, 8px shadow)
             CreateStickerPrimaryButton(
@@ -415,16 +438,16 @@ namespace TrafficTown2D.UI
                 () => controller?.Play()
             );
 
-            // Secondary LEARN Button (420w x 72h, White, 6px shadow, 40px lilac circle icon)
+            // Secondary DID YOU KNOW? Button (420w x 72h, Warm White pill, Rose shadow, circle icon)
             CreateStickerSecondaryButton(
                 btnContainer,
                 "LearnButton",
                 new Vector2(0f, 32f),
                 new Vector2(420f, 72f),
-                "LEARN",
-                26f,
+                "DID YOU KNOW?",
+                23f,
                 "i",
-                () => controller?.Learn()
+                () => controller?.OpenDidYouKnow()
             );
 
             // Secondary ROAD SAFETY QUIZ Button (420w x 72h, White, 6px shadow, 40px lilac circle icon)
@@ -906,7 +929,7 @@ namespace TrafficTown2D.UI
 
             RestyleLevelSelectHeaderAndControls(panel, controller, mapController);
 
-            if (mapController != null && panel.gameObject.activeInHierarchy)
+            if (mapController != null)
             {
                 mapController.RefreshMap();
             }
@@ -1473,6 +1496,464 @@ namespace TrafficTown2D.UI
             rt.anchorMax = anchorMax;
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
+        }
+    }
+
+    /// <summary>
+    /// Interactive Baby Pink & Warm White "DID YOU KNOW?" trivia overlay
+    /// featuring 15 kid-friendly traffic & road-safety facts aligned with TrafficTown2D.
+    /// </summary>
+    public sealed class DidYouKnowOverlay : MonoBehaviour
+    {
+        private enum FactCategory
+        {
+            All,
+            SignsAndSignals,
+            SmartDriving,
+            IndiaRoads
+        }
+
+        private struct FactEntry
+        {
+            public FactCategory category;
+            public string categoryLabel;
+            public string headline;
+            public string funFact;
+            public string gameTip;
+        }
+
+        private static readonly FactEntry[] AllFacts = new FactEntry[]
+        {
+            new FactEntry
+            {
+                category = FactCategory.IndiaRoads,
+                categoryLabel = "INDIA ROADS",
+                headline = "Why Is \"AMBULANCE\" Written Backwards?",
+                funFact = "\"AMBULANCE\" is printed in mirror-image letters on the front hood so drivers ahead can read it normally in their rear-view mirror!",
+                gameTip = "When you hear a siren, pull over to the left shoulder immediately (+10 Yield Bonus, -10 if you block it)."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "The 18-Meter School Zone Rule",
+                funFact = "A car moving at 40 km/h needs nearly 18 meters (about 4 car lengths) to come to a complete stop—more than double the stopping distance at 20 km/h!",
+                gameTip = "Always stay at or below 20 km/h inside School Zones to protect children and avoid -10 speeding penalties."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SignsAndSignals,
+                categoryLabel = "SIGNS & SIGNALS",
+                headline = "Why Zebra Crossings Are Black & White",
+                funFact = "High-contrast white stripes on dark asphalt were invented in the UK in 1949 so drivers could spot pedestrian crossings from far away—even in rain or dusk!",
+                gameTip = "Always stop behind the solid white stop line before the zebra stripes, never on top of them."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SignsAndSignals,
+                categoryLabel = "SIGNS & SIGNALS",
+                headline = "Shapes of Road Signs Tell a Secret",
+                funFact = "Even if a sign is covered in dust or rain, its shape tells you the rule: Octagons always mean STOP, Triangles warn of danger ahead, and Circles give strict orders!",
+                gameTip = "Watch for red triangular warning signs before sharp curves, schools, and pedestrian crossings."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "Why Turn Signals Blink ~90 Times a Minute",
+                funFact = "Traffic laws worldwide require turn indicators to flash between 60 and 120 times per minute because pulsing light catches human peripheral vision 3x faster than a steady light!",
+                gameTip = "Always signal Left (Q) or Right (E) before turning or changing lanes—signaling the wrong way costs -10 points!"
+            },
+            new FactEntry
+            {
+                category = FactCategory.IndiaRoads,
+                categoryLabel = "INDIA ROADS",
+                headline = "Why India Drives on the Left",
+                funFact = "Over 30% of the world—including India, the UK, Japan, and Australia—drives on the left side of the road, meaning the overtaking lane is always on the right!",
+                gameTip = "On 4-lane roads, cruise in the left lane and use the right lane only to overtake safely."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SignsAndSignals,
+                categoryLabel = "SIGNS & SIGNALS",
+                headline = "Never Cross a Double Solid Yellow Line",
+                funFact = "A single broken white line means lane changes are safe when clear, while a double solid yellow line acts like an invisible wall separating two-way traffic!",
+                gameTip = "Crossing the center yellow divider into oncoming traffic immediately deducts -10 points."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "Rain Doubles Your Braking Distance",
+                funFact = "Wet asphalt reduces tire grip by up to 50%, meaning your vehicle takes twice as long to stop and can skid if you turn sharply at high speed!",
+                gameTip = "In Heavy Rain levels, brake earlier before intersections and keep your speed steady."
+            },
+            new FactEntry
+            {
+                category = FactCategory.IndiaRoads,
+                categoryLabel = "INDIA ROADS",
+                headline = "What Yellow-and-Black Curb Stripes Mean",
+                funFact = "Alternating yellow-and-black painted curbstones warn drivers that parking or stopping along that edge is strictly prohibited to keep intersections clear!",
+                gameTip = "Only pull over in designated safe shoulders—never stop inside yellow-marked no-parking zones."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "The Hidden Blind Spots of Trucks & Buses",
+                funFact = "Large trucks and buses have huge blind spots directly behind them and beside their front doors—if you can't see the driver's mirrors, the driver can't see you!",
+                gameTip = "Never tailgate behind heavy vehicles; keep a safe gap before overtaking."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SignsAndSignals,
+                categoryLabel = "SIGNS & SIGNALS",
+                headline = "Why Traffic Lights Put Red on Top",
+                funFact = "Red is always placed at the top of vertical traffic lights so even color-blind drivers or people viewing signals through fog can recognize \"STOP\" by position alone!",
+                gameTip = "Wait patiently until Red switches all the way to Green—creeping past the stop line on Red or Yellow triggers a -10 violation."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "Why Reversing Is Limited to Low Speed",
+                funFact = "In reverse gear, your rear wheels follow while your front wheels steer—making sharp turns swing the front of the car outward quickly!",
+                gameTip = "Reverse slowly (12-15 km/h max) and watch your inverted steering angle carefully."
+            },
+            new FactEntry
+            {
+                category = FactCategory.IndiaRoads,
+                categoryLabel = "INDIA ROADS",
+                headline = "Flashing Amber Lights at Night",
+                funFact = "Late at night, many intersections switch from Red-Yellow-Green to a flashing amber/yellow signal, meaning \"Slow down, check both sides for cross-traffic, and proceed carefully\"!",
+                gameTip = "In Night City Drive, stay alert at junctions even when the road looks quiet."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SmartDriving,
+                categoryLabel = "SMART DRIVING",
+                headline = "One Phone Glance = 30 Meters Blind",
+                funFact = "Looking away from the road for just 2.5 seconds at 45 km/h means driving over 30 meters completely blind—longer than a cricket pitch!",
+                gameTip = "In Multiple Distractions, ignore pop-up alerts and keep your eyes on the road arrows and traffic."
+            },
+            new FactEntry
+            {
+                category = FactCategory.SignsAndSignals,
+                categoryLabel = "SIGNS & SIGNALS",
+                headline = "White Tail Lights Mean Reversing",
+                funFact = "Every car has bright white tail lights that turn on automatically only when Reverse Gear (R) is engaged, warning pedestrians and drivers behind that the car is backing up!",
+                gameTip = "Watch for white reverse lights on parked cars ahead before passing them."
+            }
+        };
+
+        private static DidYouKnowOverlay instance;
+
+        private readonly List<FactEntry> filteredFacts = new List<FactEntry>();
+        private FactCategory currentCategory = FactCategory.All;
+        private int currentIndex;
+        private bool tipHighlighted;
+
+        private RectTransform cardRt;
+        private TMP_Text counterText;
+        private TMP_Text categoryBadgeText;
+        private TMP_Text headlineText;
+        private TMP_Text factBodyText;
+        private TMP_Text proTipText;
+        private GameObject tipBoxGo;
+
+        private Button btnFilterAll;
+        private Button btnFilterSigns;
+        private Button btnFilterSmart;
+        private Button btnFilterIndia;
+        private Coroutine cardAnimRoutine;
+
+        public static void Open()
+        {
+            if (instance != null)
+            {
+                instance.gameObject.SetActive(true);
+                instance.ApplyFilter(FactCategory.All);
+                return;
+            }
+
+            GameObject go = new GameObject("DidYouKnowOverlay");
+            instance = go.AddComponent<DidYouKnowOverlay>();
+            instance.BuildUI();
+            instance.ApplyFilter(FactCategory.All);
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+        }
+
+        private void BuildUI()
+        {
+            Canvas canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 220;
+
+            CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            gameObject.AddComponent<GraphicRaycaster>();
+
+            Color babyPinkBg = new Color32(0xFF, 0xD1, 0xDC, 0xFF);
+            Color warmWhite = new Color32(0xFF, 0xF8, 0xFA, 0xFF);
+            Color blushBox = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color roseBorder = new Color32(0xF4, 0x72, 0xB6, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+
+            // Fullscreen Baby Pink Backdrop
+            GameObject bg = CreatePanel(transform, "Backdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, babyPinkBg, true);
+
+            // Top-Left < BACK Button
+            Button backBtn = CreatePillButton(bg.transform, "BtnBack", "< BACK", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(124f, -54f), new Vector2(176f, 56f), 20f, warmWhite, deepPlum, roseBorder);
+            backBtn.onClick.AddListener(() => gameObject.SetActive(false));
+
+            // Header Title + Fact Counter Pill
+            TMP_Text headerTitle = CreateText(bg.transform, "HeaderTitle", "DID YOU KNOW?", 42f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(540f, 56f));
+            headerTitle.raycastTarget = false;
+
+            GameObject counterPill = CreatePanel(bg.transform, "CounterPill", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-130f, -54f), new Vector2(180f, 50f), warmWhite, false);
+            counterPill.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            counterPill.GetComponent<Image>().sprite = StickerAssetFactory.GetPill();
+            counterPill.GetComponent<Image>().type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyPillOutline(counterPill, roseBorder);
+            counterText = CreateText(counterPill.transform, "CounterTxt", "Fact 1 / 15", 20f, FontStyles.Bold, deepPlum, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Category Filter Pills Row
+            btnFilterAll = CreatePillButton(bg.transform, "FilterAll", "ALL (15)", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-345f, -132f), new Vector2(170f, 48f), 17f, roseMagenta, Color.white, roseMagenta);
+            btnFilterSigns = CreatePillButton(bg.transform, "FilterSigns", "SIGNS & SIGNALS", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-120f, -132f), new Vector2(240f, 48f), 17f, warmWhite, deepPlum, roseBorder);
+            btnFilterSmart = CreatePillButton(bg.transform, "FilterSmart", "SMART DRIVING", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(135f, -132f), new Vector2(230f, 48f), 17f, warmWhite, deepPlum, roseBorder);
+            btnFilterIndia = CreatePillButton(bg.transform, "FilterIndia", "INDIA ROADS", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(365f, -132f), new Vector2(196f, 48f), 17f, warmWhite, deepPlum, roseBorder);
+
+            btnFilterAll.onClick.AddListener(() => ApplyFilter(FactCategory.All));
+            btnFilterSigns.onClick.AddListener(() => ApplyFilter(FactCategory.SignsAndSignals));
+            btnFilterSmart.onClick.AddListener(() => ApplyFilter(FactCategory.SmartDriving));
+            btnFilterIndia.onClick.AddListener(() => ApplyFilter(FactCategory.IndiaRoads));
+
+            // Center Interactive Fact Card
+            GameObject cardShadow = CreatePanel(bg.transform, "CardShadow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -26f), new Vector2(1060f, 540f), new Color32(0xF4, 0x72, 0xB6, 0x66), false);
+            cardShadow.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            cardShadow.GetComponent<Image>().sprite = StickerAssetFactory.GetCardShadow();
+            cardShadow.GetComponent<Image>().type = Image.Type.Sliced;
+
+            GameObject cardGo = CreatePanel(bg.transform, "FactCard", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(1060f, 540f), warmWhite, true);
+            cardRt = cardGo.GetComponent<RectTransform>();
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardGo.GetComponent<Image>().sprite = StickerAssetFactory.GetCard();
+            cardGo.GetComponent<Image>().type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyCardOutline(cardGo, roseBorder);
+
+            Button cardTapBtn = cardGo.AddComponent<Button>();
+            cardTapBtn.targetGraphic = cardGo.GetComponent<Image>();
+            cardTapBtn.onClick.AddListener(OnCardTapped);
+
+            // Category Tag inside Fact Card
+            GameObject catPill = CreatePanel(cardGo.transform, "CategoryTag", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(260f, 42f), blushBox, false);
+            catPill.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            catPill.GetComponent<Image>().sprite = StickerAssetFactory.GetPill();
+            catPill.GetComponent<Image>().type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyPillOutline(catPill, roseMagenta);
+            categoryBadgeText = CreateText(catPill.transform, "CatTxt", "INDIA ROADS", 17f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Headline
+            headlineText = CreateText(cardGo.transform, "Headline", "", 34f, FontStyles.Bold, deepPlum, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(960f, 70f));
+            headlineText.textWrappingMode = TextWrappingModes.Normal;
+
+            // Fun Fact Body
+            factBodyText = CreateText(cardGo.transform, "FunFact", "", 25f, FontStyles.Normal, deepPlum, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(940f, 140f));
+            factBodyText.textWrappingMode = TextWrappingModes.Normal;
+
+            // "In TrafficTown2D" Pro-Tip Box
+            tipBoxGo = CreatePanel(cardGo.transform, "ProTipBox", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 108f), new Vector2(940f, 136f), blushBox, false);
+            tipBoxGo.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            tipBoxGo.GetComponent<Image>().sprite = StickerAssetFactory.GetCard();
+            tipBoxGo.GetComponent<Image>().type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyCardOutline(tipBoxGo, roseBorder);
+
+            CreateText(tipBoxGo.transform, "TipHeader", "IN TRAFFICTOWN2D  PRO-TIP", 16f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(400f, 26f));
+            proTipText = CreateText(tipBoxGo.transform, "TipBody", "", 22f, FontStyles.Bold, deepPlum, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(880f, 82f));
+            proTipText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateText(cardGo.transform, "TapHint", "Tap card to highlight Pro-Tip  •  Use buttons below to browse", 15f, FontStyles.Italic, new Color32(0x83, 0x4E, 0x67, 0xFF), TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(700f, 24f));
+
+            // Bottom Navigation Buttons
+            Button prevBtn = CreatePillButton(bg.transform, "BtnPrev", "< PREVIOUS", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-280f, 74f), new Vector2(230f, 64f), 21f, warmWhite, deepPlum, roseBorder);
+            Button randBtn = CreatePillButton(bg.transform, "BtnRandom", "RANDOM FACT", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(240f, 64f), 21f, blushBox, deepPlum, roseMagenta);
+            Button nextBtn = CreatePillButton(bg.transform, "BtnNext", "NEXT >", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(280f, 74f), new Vector2(230f, 64f), 21f, roseMagenta, Color.white, roseMagenta);
+
+            prevBtn.onClick.AddListener(ShowPrevious);
+            randBtn.onClick.AddListener(ShowRandom);
+            nextBtn.onClick.AddListener(ShowNext);
+        }
+
+        private void ApplyFilter(FactCategory cat)
+        {
+            currentCategory = cat;
+            filteredFacts.Clear();
+            for (int i = 0; i < AllFacts.Length; i++)
+            {
+                if (cat == FactCategory.All || AllFacts[i].category == cat)
+                {
+                    filteredFacts.Add(AllFacts[i]);
+                }
+            }
+            currentIndex = 0;
+            RefreshFilterStyles();
+            DisplayCurrentFact(animate: true);
+        }
+
+        private void ShowPrevious()
+        {
+            if (filteredFacts.Count == 0) return;
+            currentIndex = (currentIndex - 1 + filteredFacts.Count) % filteredFacts.Count;
+            DisplayCurrentFact(animate: true);
+        }
+
+        private void ShowNext()
+        {
+            if (filteredFacts.Count == 0) return;
+            currentIndex = (currentIndex + 1) % filteredFacts.Count;
+            DisplayCurrentFact(animate: true);
+        }
+
+        private void ShowRandom()
+        {
+            if (filteredFacts.Count <= 1) return;
+            int next = currentIndex;
+            while (next == currentIndex)
+            {
+                next = UnityEngine.Random.Range(0, filteredFacts.Count);
+            }
+            currentIndex = next;
+            DisplayCurrentFact(animate: true);
+        }
+
+        private void OnCardTapped()
+        {
+            tipHighlighted = !tipHighlighted;
+            if (tipBoxGo != null)
+            {
+                Color c = tipHighlighted ? new Color32(0xFF, 0xD1, 0xDC, 0xFF) : new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+                tipBoxGo.GetComponent<Image>().color = c;
+            }
+            TriggerCardBounce();
+        }
+
+        private void DisplayCurrentFact(bool animate)
+        {
+            if (filteredFacts.Count == 0) return;
+            FactEntry entry = filteredFacts[currentIndex];
+            tipHighlighted = false;
+
+            if (counterText != null) counterText.text = $"Fact {currentIndex + 1} / {filteredFacts.Count}";
+            if (categoryBadgeText != null) categoryBadgeText.text = entry.categoryLabel;
+            if (headlineText != null) headlineText.text = entry.headline;
+            if (factBodyText != null) factBodyText.text = entry.funFact;
+            if (proTipText != null) proTipText.text = entry.gameTip;
+            if (tipBoxGo != null) tipBoxGo.GetComponent<Image>().color = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+
+            if (animate) TriggerCardBounce();
+        }
+
+        private void TriggerCardBounce()
+        {
+            if (!gameObject.activeInHierarchy || cardRt == null) return;
+            if (cardAnimRoutine != null) StopCoroutine(cardAnimRoutine);
+            cardAnimRoutine = StartCoroutine(BounceRoutine());
+        }
+
+        private System.Collections.IEnumerator BounceRoutine()
+        {
+            float t = 0f;
+            while (t < 0.22f)
+            {
+                t += Time.unscaledDeltaTime;
+                float s = 1f + 0.03f * Mathf.Sin((t / 0.22f) * Mathf.PI);
+                cardRt.localScale = new Vector3(s, s, 1f);
+                yield return null;
+            }
+            cardRt.localScale = Vector3.one;
+            cardAnimRoutine = null;
+        }
+
+        private void RefreshFilterStyles()
+        {
+            Color warmWhite = new Color32(0xFF, 0xF8, 0xFA, 0xFF);
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color roseBorder = new Color32(0xF4, 0x72, 0xB6, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+
+            StyleFilterBtn(btnFilterAll, currentCategory == FactCategory.All, roseMagenta, Color.white, warmWhite, deepPlum, roseBorder);
+            StyleFilterBtn(btnFilterSigns, currentCategory == FactCategory.SignsAndSignals, roseMagenta, Color.white, warmWhite, deepPlum, roseBorder);
+            StyleFilterBtn(btnFilterSmart, currentCategory == FactCategory.SmartDriving, roseMagenta, Color.white, warmWhite, deepPlum, roseBorder);
+            StyleFilterBtn(btnFilterIndia, currentCategory == FactCategory.IndiaRoads, roseMagenta, Color.white, warmWhite, deepPlum, roseBorder);
+        }
+
+        private static void StyleFilterBtn(Button btn, bool active, Color actBg, Color actFg, Color idleBg, Color idleFg, Color idleBorder)
+        {
+            if (btn == null) return;
+            btn.GetComponent<Image>().color = active ? actBg : idleBg;
+            btn.GetComponentInChildren<TMP_Text>(true).color = active ? actFg : idleFg;
+            StickerAssetFactory.ApplyPillOutline(btn.gameObject, active ? actBg : idleBorder);
+        }
+
+        private static GameObject CreatePanel(Transform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size, Color col, bool raycast)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = aMin;
+            rt.anchorMax = aMax;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            Image img = go.GetComponent<Image>();
+            img.color = col;
+            img.raycastTarget = raycast;
+            return go;
+        }
+
+        private static TMP_Text CreateText(Transform parent, string name, string text, float size, FontStyles style, Color col, TextAlignmentOptions align, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 sizeDelta)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = aMin;
+            rt.anchorMax = aMax;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = sizeDelta;
+            TMP_Text tmp = go.GetComponent<TMP_Text>();
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.fontStyle = style;
+            tmp.color = col;
+            tmp.alignment = align;
+            tmp.raycastTarget = false;
+            TMP_FontAsset font = StickerHUDHelper.GetFont();
+            if (font != null) tmp.font = font;
+            return tmp;
+        }
+
+        private static Button CreatePillButton(Transform parent, string name, string label, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size, float fontSize, Color bgCol, Color fgCol, Color outlineCol)
+        {
+            GameObject go = CreatePanel(parent, name, aMin, aMax, pos, size, bgCol, true);
+            go.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            Image img = go.GetComponent<Image>();
+            img.sprite = StickerAssetFactory.GetPill();
+            img.type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyPillOutline(go, outlineCol);
+
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            CreateText(go.transform, "Label", label, fontSize, FontStyles.Bold, fgCol, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            return btn;
         }
     }
 }

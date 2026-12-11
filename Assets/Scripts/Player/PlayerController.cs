@@ -34,6 +34,7 @@ namespace TrafficTown2D.Player
 
         private void FixedUpdate()
         {
+            if (body == null) return;
             if (IsMovementLocked || (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing))
             {
                 body.linearVelocity = Vector2.zero;

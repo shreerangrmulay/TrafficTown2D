@@ -42,7 +42,8 @@ namespace TrafficTown2D.Level13
         {
             if (scene.name == SceneName)
             {
-                EnsureLevel13Scene();
+                try { EnsureLevel13Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
@@ -52,11 +53,28 @@ namespace TrafficTown2D.Level13
             Scene active = SceneManager.GetActiveScene();
             if (active.name == SceneName)
             {
-                EnsureLevel13Scene();
+                try { EnsureLevel13Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
+        private static bool isEnsuringScene;
+
         public static void EnsureLevel13Scene()
+        {
+            if (isEnsuringScene) return;
+            isEnsuringScene = true;
+            try
+            {
+                EnsureLevel13SceneInternal();
+            }
+            finally
+            {
+                isEnsuringScene = false;
+            }
+        }
+
+        private static void EnsureLevel13SceneInternal()
         {
             if (GameObject.Find(VersionMarkerName) != null)
             {
@@ -159,6 +177,8 @@ namespace TrafficTown2D.Level13
                 GameObject existing = GameObject.Find(staleNames[i]);
                 if (existing != null)
                 {
+                    existing.name = "__Disposed_" + existing.name;
+                    existing.SetActive(false);
                     if (Application.isPlaying) Destroy(existing);
                     else DestroyImmediate(existing);
                 }
@@ -353,9 +373,9 @@ namespace TrafficTown2D.Level13
 
         private static void BuildFreeLeftSlipLaneGeometry(Transform root, Color asphalt, Color curb, Color grass)
         {
-            // G1 tangent-continuous cubic Bezier ribbon from Northbound (-3.2, 82) [North] to Cross2 (-24.5, 123) [West]
-            Vector2 p0 = new Vector2(-3.2f, 82.0f);
-            Vector2 p1 = new Vector2(-3.2f, 102.0f);
+            // G1 tangent-continuous cubic Bezier ribbon from Northbound (-1.15, 82) [North] to Cross2 (-24.5, 123) [West]
+            Vector2 p0 = new Vector2(-1.15f, 82.0f);
+            Vector2 p1 = new Vector2(-2.6f, 102.0f);
             Vector2 p2 = new Vector2(-10.0f, 123.0f);
             Vector2 p3 = new Vector2(-24.5f, 123.0f);
 
@@ -412,20 +432,24 @@ namespace TrafficTown2D.Level13
             GameObject islandCurb = CreateRightTriangle(root, "SlipIslandCurb", new Vector3(-7.8f, 114.2f, 0f), new Vector2(7.6f, 11.4f), curb, -6);
             islandCurb.transform.localScale = new Vector3(-7.6f, -11.4f, 1f);
             PolygonCollider2D islandPoly = islandCurb.AddComponent<PolygonCollider2D>();
-            islandPoly.SetPath(0, new Vector2[] { new Vector2(-0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-0.5f, -0.5f) });
+            islandPoly.SetPath(0, new Vector2[] { new Vector2(-0.5f, -0.5f), new Vector2(0.5f, -0.5f), new Vector2(-0.5f, 0.5f) });
 
             GameObject islandGrass = CreateRightTriangle(root, "SlipIslandGrass", new Vector3(-7.5f, 114.6f, 0f), new Vector2(5.8f, 8.8f), grass, -5);
             islandGrass.transform.localScale = new Vector3(-5.8f, -8.8f, 1f);
             CreateCircle(root, "IslandShrub", new Vector3(-5.9f, 116.8f, 0f), 1.45f, new Color(0.20f, 0.46f, 0.21f, 1f), -4);
 
-            // Slip-Lane Pedestrian Zebra Crosswalk centered at (-9.6, 108.2), perpendicular to slip curve
+            // Slip-Lane Pedestrian Zebra Crosswalk centered cleanly on the Bezier road centerline (pts[23]), perpendicular to curve
+            int zIdx = 23;
+            Vector2 zCenter = pts[zIdx];
+            Vector2 zNorm = norms[zIdx];
+            float zAngleDeg = Mathf.Atan2(zNorm.y, zNorm.x) * Mathf.Rad2Deg;
             GameObject zebraGroup = new GameObject("SlipZebraGroup");
             zebraGroup.transform.SetParent(root, false);
-            zebraGroup.transform.position = new Vector3(-9.6f, 108.2f, 0f);
-            zebraGroup.transform.rotation = Quaternion.Euler(0f, 0f, 42f);
-            for (float ox = -2.0f; ox <= 2.1f; ox += 1.35f)
+            zebraGroup.transform.position = new Vector3(zCenter.x, zCenter.y, 0f);
+            zebraGroup.transform.rotation = Quaternion.Euler(0f, 0f, zAngleDeg);
+            for (float ox = -1.65f; ox <= 1.70f; ox += 0.825f)
             {
-                CreateQuad(zebraGroup.transform, $"SlipStripe_{ox:F1}", new Vector3(ox, 0f, 0f), new Vector2(0.75f, 2.5f), Color.white, -6);
+                CreateQuad(zebraGroup.transform, $"SlipStripe_{ox:F2}", new Vector3(ox, 0f, 0f), new Vector2(0.50f, 2.1f), Color.white, -6);
             }
 
             // Give Way Dashed Yield Line + Inverted Isosceles Yield Triangle inside asphalt at (-16.0, 118.4)
@@ -442,8 +466,8 @@ namespace TrafficTown2D.Level13
             go.transform.SetParent(parent, false);
             MeshFilter mf = go.AddComponent<MeshFilter>();
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-            if (sh != null) mr.material = new Material(sh);
+            Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
+            if (mat != null) mr.material = mat;
             mr.sortingOrder = sortingOrder;
 
             int steps = pts.Length - 1;
@@ -484,8 +508,8 @@ namespace TrafficTown2D.Level13
             go.transform.position = pos;
             MeshFilter mf = go.AddComponent<MeshFilter>();
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-            if (sh != null) mr.material = new Material(sh);
+            Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
+            if (mat != null) mr.material = mat;
             mr.sortingOrder = sortingOrder;
 
             Mesh mesh = new Mesh();
@@ -616,12 +640,35 @@ namespace TrafficTown2D.Level13
             col.isTrigger = false;
             col.size = new Vector2(1.74f, 3.65f);
 
-            CreateQuad(go.transform, "Shadow", new Vector3(0.08f, -0.08f, 0f), new Vector2(1.84f, 3.75f), new Color(0f, 0f, 0f, 0.30f), 0);
-            CreateQuad(go.transform, "Body", Vector3.zero, new Vector2(1.72f, 3.60f), bodyColor, 1);
-            CreateQuad(go.transform, "Roof", new Vector3(0f, -0.10f, 0f), new Vector2(1.34f, 1.75f), bodyColor * 0.85f, 2);
-            CreateQuad(go.transform, "Windshield", new Vector3(0f, 0.85f, 0f), new Vector2(1.36f, 0.56f), new Color(0.18f, 0.28f, 0.38f, 1f), 2);
-            CreateQuad(go.transform, "TailL", new Vector3(-0.56f, -1.70f, 0f), new Vector2(0.32f, 0.14f), ThemeColors.StopRed, 3);
-            CreateQuad(go.transform, "TailR", new Vector3(0.56f, -1.70f, 0f), new Vector2(0.32f, 0.14f), ThemeColors.StopRed, 3);
+            string spritePath = "Assets/Resources/Sprites/Vehicles/CarBlueTopDown.png";
+            if (name.Contains("Right_Front") || name.Contains("Lower_3"))
+                spritePath = "Assets/Resources/Sprites/Vehicles/TaxiTopDown.png";
+            else if (name.Contains("Left_Rear") || name.Contains("Lower_1") || bodyColor.r > 0.7f && bodyColor.g < 0.45f)
+                spritePath = "Assets/Resources/Sprites/Vehicles/CarRedTopDown.png";
+            else if (name.Contains("Upper_2"))
+                spritePath = "Assets/Resources/Sprites/Vehicles/BusTopDown.png";
+
+            Sprite vehicleSprite = RuntimeSpriteLoader.LoadSprite(spritePath);
+            if (vehicleSprite != null)
+            {
+                CreateQuad(go.transform, "Shadow", new Vector3(0.08f, -0.08f, 0f), new Vector2(1.76f, 3.60f), new Color(0f, 0f, 0f, 0.28f), 0);
+                GameObject bodyGo = new GameObject("Body");
+                bodyGo.transform.SetParent(go.transform, false);
+                bodyGo.transform.localScale = spritePath.Contains("BusTopDown") ? new Vector3(0.76f, 0.76f, 1f) : new Vector3(0.72f, 0.72f, 1f);
+                SpriteRenderer sr = bodyGo.AddComponent<SpriteRenderer>();
+                sr.sprite = vehicleSprite;
+                sr.color = Color.white;
+                sr.sortingOrder = 2;
+            }
+            else
+            {
+                CreateQuad(go.transform, "Shadow", new Vector3(0.08f, -0.08f, 0f), new Vector2(1.84f, 3.75f), new Color(0f, 0f, 0f, 0.30f), 0);
+                CreateQuad(go.transform, "Body", Vector3.zero, new Vector2(1.72f, 3.60f), bodyColor, 1);
+                CreateQuad(go.transform, "Roof", new Vector3(0f, -0.10f, 0f), new Vector2(1.34f, 1.75f), bodyColor * 0.85f, 2);
+                CreateQuad(go.transform, "Windshield", new Vector3(0f, 0.85f, 0f), new Vector2(1.36f, 0.56f), new Color(0.18f, 0.28f, 0.38f, 1f), 2);
+                CreateQuad(go.transform, "TailL", new Vector3(-0.56f, -1.70f, 0f), new Vector2(0.32f, 0.14f), ThemeColors.StopRed, 3);
+                CreateQuad(go.transform, "TailR", new Vector3(0.56f, -1.70f, 0f), new Vector2(0.32f, 0.14f), ThemeColors.StopRed, 3);
+            }
             return go;
         }
 
@@ -629,7 +676,7 @@ namespace TrafficTown2D.Level13
         {
             Level13SlipPedestrian ped1 = CreatePedestrian(
                 worldRoot, "SlipPedestrian_1",
-                new Vector3(-13.2f, 110.2f, 0f), new Vector3(-5.8f, 105.6f, 0f),
+                new Vector3(-11.4f, 110.5f, 0f), new Vector3(-4.8f, 107.7f, 0f),
                 1.65f, new Color(0.18f, 0.54f, 0.92f, 1f));
             return new[] { ped1 };
         }
@@ -664,7 +711,7 @@ namespace TrafficTown2D.Level13
             CreateSlipRelay(host.transform, "EntrySignalTrigger", new Vector3(-5.6f, 91.5f, 0f), 34f, new Vector2(5.8f, 3.2f), slipZone, SlipRelayKind.SlipEntrySignal);
 
             // 2. Pedestrian Crosswalk Yield Trigger
-            CreateSlipRelay(host.transform, "PedestrianYieldTrigger", new Vector3(-9.6f, 107.6f, 0f), 40f, new Vector2(6.0f, 5.4f), slipZone, SlipRelayKind.PedestrianCrosswalkYield);
+            CreateSlipRelay(host.transform, "PedestrianYieldTrigger", new Vector3(-8.05f, 109.1f, 0f), 23f, new Vector2(5.8f, 5.2f), slipZone, SlipRelayKind.PedestrianCrosswalkYield);
 
             // 3. Give Way Approach Wait Zone
             CreateSlipRelay(host.transform, "GiveWayWaitTrigger", new Vector3(-14.6f, 118.2f, 0f), 54f, new Vector2(5.4f, 4.8f), slipZone, SlipRelayKind.GiveWayWaitZone);
@@ -909,6 +956,10 @@ namespace TrafficTown2D.Level13
             Navigation rnav = rb.navigation; rnav.mode = Navigation.Mode.None; rb.navigation = rnav;
             TMP_Text rTxt = CreateUIText(rightChip.transform, "Label", "RIGHT [E] >", 11f, TextAlignmentOptions.Center, ThemeColors.LightTextInk, FontStyles.Bold);
             SetStretchFull(rTxt.rectTransform, 4f, 2f);
+
+            helmetBtn.SetActive(false);
+            leftChip.SetActive(false);
+            rightChip.SetActive(false);
         }
 
         private static GameObject CreateCurbSign(Transform root, Vector3 pos, string text, Color badgeColor)

@@ -92,13 +92,17 @@ namespace TrafficTown2D.Level9
             transform.localScale = new Vector3(initialScale.x * bob, initialScale.y, initialScale.z);
         }
 
+        private float nextHitPenaltyTime;
+
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (other.CompareTag("Player") || other.GetComponent<Level3.Level3PlayerCar>() != null)
             {
+                if (Time.unscaledTime < nextHitPenaltyTime) return;
+                nextHitPenaltyTime = Time.unscaledTime + 2.5f;
                 if (Level9RoundaboutManager.Instance != null)
                 {
-                    Level9RoundaboutManager.Instance.RecordMistake(40, "DANGER! Pedestrian hit on zebra crossing!");
+                    Level9RoundaboutManager.Instance.RecordMistake(10, "DANGER! Pedestrian hit on zebra crossing!");
                 }
             }
         }

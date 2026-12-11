@@ -23,6 +23,8 @@ namespace TrafficTown2D.Level7
         private float strobeTimer = 0f;
         private bool yieldRewarded = false;
         private bool blockPenalized = false;
+        private bool pausedForCollision = false;
+        private float nextCollisionPenaltyTime = 0f;
         private Level7PlayerCar playerCar;
 
         public bool IsActive => isActive;
@@ -71,6 +73,19 @@ namespace TrafficTown2D.Level7
             bool redOn = Mathf.Sin(strobeTimer) > 0f;
             if (redStrobe != null) redStrobe.enabled = redOn;
             if (blueStrobe != null) blueStrobe.enabled = !redOn;
+
+            // Resume once player pulls aside out of ambulance path
+            if (pausedForCollision)
+            {
+                if (playerCar == null || Vector2.Distance(playerCar.transform.position, transform.position) > 3.5f)
+                {
+                    pausedForCollision = false;
+                }
+                else
+                {
+                    return;
+                }
+            }
 
             // Move along path
             if (pathPoints != null && currentPointIndex < pathPoints.Length)
@@ -143,6 +158,53 @@ namespace TrafficTown2D.Level7
                             ui.ShowFeedback("[!] EMERGENCY VEHICLE APPROACHING! Slow down and pull aside to yield!", false);
                         }
                     }
+                }
+            }
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            HandleCollisionWithPlayer(collision.collider);
+        }
+
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            HandleCollisionWithPlayer(collision.collider);
+        }
+
+        private void HandleCollisionWithPlayer(Collider2D other)
+        {
+            if (!isActive || other == null) return;
+            Level7PlayerCar car = other.GetComponentInParent<Level7PlayerCar>();
+            if (car == null) return;
+
+            pausedForCollision = true;
+            Rigidbody2D ambRb = GetComponent<Rigidbody2D>();
+            if (ambRb != null)
+            {
+                ambRb.linearVelocity = Vector2.zero;
+                ambRb.angularVelocity = 0f;
+            }
+
+            Rigidbody2D carRb = car.GetComponent<Rigidbody2D>();
+            if (carRb != null)
+            {
+                carRb.linearVelocity = Vector2.zero;
+                carRb.angularVelocity = 0f;
+            }
+
+            if (Time.unscaledTime >= nextCollisionPenaltyTime)
+            {
+                nextCollisionPenaltyTime = Time.unscaledTime + 2.5f;
+                const string msg = "Emergency Vehicle! Pull over to the left shoulder and stop to let the ambulance pass.";
+                if (Level7FocusManager.Instance != null)
+                {
+                    Level7FocusManager.Instance.RecordViolation(msg, 10, 10f);
+                }
+                Level7UIController ui = FindAnyObjectByType<Level7UIController>();
+                if (ui != null)
+                {
+                    ui.ShowFeedback(msg, false);
                 }
             }
         }

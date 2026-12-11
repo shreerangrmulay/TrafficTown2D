@@ -261,7 +261,7 @@ namespace TrafficTown2D.Level13
                 stage1MergedCleanly = true;
                 if (!bike.RightSignalActive)
                 {
-                    levelUI?.ReportRuleViolation("Merge Violation: Activate RIGHT indicator [E/X] before pulling out of the Start Bay! (-15 pts)", 15);
+                    levelUI?.ReportRuleViolation("Merge Violation: Activate RIGHT indicator [E/X] before pulling out of the Start Bay! (-10 pts)", 10);
                 }
                 else
                 {
@@ -310,18 +310,21 @@ namespace TrafficTown2D.Level13
 
         private void OnBikeCollided(Collision2D _)
         {
-            levelUI?.ReportRuleViolation("Vehicle / Curb Collision! Stay inside safe riding lanes (-20 pts).", 20);
+            levelUI?.ReportRuleViolation("Vehicle / Curb Collision! Stay inside safe riding lanes (-10 pts).", 10);
         }
+
+        private bool lastPedBannerActive;
 
         private void OnWarningBannerChanged(bool active, string msg)
         {
             // Keep secondary red badge disabled so warnings never stack behind FeedbackBanner
             if (cautionWarningBadge != null && cautionWarningBadge.activeSelf) cautionWarningBadge.SetActive(false);
-            if (active && bike != null && bike.transform.position.y >= 78f && bike.transform.position.x > -24f)
+            if (active && !lastPedBannerActive && bike != null && bike.transform.position.y >= 78f && bike.transform.position.x > -24f)
             {
                 FeedbackController fb = FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
                 fb?.Show(msg);
             }
+            lastPedBannerActive = active;
         }
 
         private void OnDestinationParked()

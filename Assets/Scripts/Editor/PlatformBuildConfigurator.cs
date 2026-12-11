@@ -29,6 +29,11 @@ namespace TrafficTown2D.Editor
         private static void ApplySettings()
         {
             PlayerSettings.runInBackground = true;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
             // Android Configuration
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.vitpune.traffictown2d");
@@ -42,6 +47,22 @@ namespace TrafficTown2D.Editor
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.template = "PROJECT:TrafficTownPWA";
+
+            // Custom App Icon
+            Texture2D appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/AppIcon_TrafficTown2D.png");
+            if (appIcon != null)
+            {
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { appIcon }, IconKind.Any);
+                foreach (var kind in new[] { UnityEditor.Android.AndroidPlatformIconKind.Adaptive, UnityEditor.Android.AndroidPlatformIconKind.Round, UnityEditor.Android.AndroidPlatformIconKind.Legacy })
+                {
+                    PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                    for (int i = 0; i < icons.Length; i++)
+                    {
+                        icons[i].SetTextures(kind == UnityEditor.Android.AndroidPlatformIconKind.Adaptive ? new[] { appIcon, appIcon } : new[] { appIcon });
+                    }
+                    PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+                }
+            }
 
             BuildSettingsUtility.EnsureAllScenesInBuildSettings();
         }

@@ -63,6 +63,19 @@ namespace TrafficTown2D.Player
         private static Sprite circleSpriteCache;
         private static AudioClip clickOnClip;
         private static AudioClip clickOffClip;
+        private Rigidbody2D cachedRb;
+        private Vector3 lastCheckedPos;
+        private float hazardMovingTimer = 0f;
+        private float nextHazardViolationTime = 0f;
+
+        // Wrong-Way Turn Indicator Detector state
+        private float lastTrackedHeadingZ = 0f;
+        private float cumulativeHeadingDelta = 0f;
+        private Vector2 baselinePosition;
+        private Vector2 baselineRightVector = Vector2.right;
+        private float wrongTurnSustainedTimer = 0f;
+        private float nextWrongIndicatorPenaltyTime = 0f;
+        private Vector3 lastIndicatorMotionPos;
 
         // Public Accessors
         public IndicatorState State => currentState;
@@ -78,6 +91,8 @@ namespace TrafficTown2D.Player
 
         private void Awake()
         {
+            cachedRb = GetComponent<Rigidbody2D>();
+            lastCheckedPos = transform.position;
             DetectCarOrientation();
             EnsureLightRenderers();
             EnsureOverheadMarker();
@@ -108,6 +123,215 @@ namespace TrafficTown2D.Player
         {
             HandleUserInput();
             UpdateBlinking();
+            CheckHazardDrivingRule();
+            CheckWrongWayTurnIndicator();
+        }
+
+        private void CheckHazardDrivingRule()
+        {
+            if (currentState != IndicatorState.Hazard)
+            {
+                hazardMovingTimer = 0f;
+                lastCheckedPos = transform.position;
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            if (dt <= 0.0001f) return;
+
+            float speedUnitsPerSec = cachedRb != null && cachedRb.linearVelocity.sqrMagnitude > 0.001f
+                ? cachedRb.linearVelocity.magnitude
+                : (transform.position - lastCheckedPos).magnitude / dt;
+            lastCheckedPos = transform.position;
+
+            // > ~2 km/h (0.35 world units/s) during normal driving
+            if (speedUnitsPerSec > 0.35f)
+            {
+                hazardMovingTimer += dt;
+                if (hazardMovingTimer >= 0.35f && Time.unscaledTime >= nextHazardViolationTime)
+                {
+                    if (IsLowVisibilityHazardAllowed()) return;
+                    nextHazardViolationTime = Time.unscaledTime + 4.5f;
+                    ReportHazardDrivingViolation("Hazard lights are only for stationary emergencies—turn them off while driving!");
+                }
+            }
+            else
+            {
+                hazardMovingTimer = 0f;
+            }
+        }
+
+        private static bool IsLowVisibilityHazardAllowed()
+        {
+            // Level 6 explicitly prompts hazard lights during heavy fog/low-visibility sections
+            var l6 = TrafficTown2D.Level6.Level6MissionManager.Instance;
+            return l6 != null && l6.NeedsHazardLights;
+        }
+
+        private static void ReportHazardDrivingViolation(string message)
+        {
+            LevelUIController ui = UnityEngine.Object.FindAnyObjectByType<LevelUIController>();
+            if (ui != null)
+            {
+                ui.ReportRuleViolation(message, 5);
+                return;
+            }
+
+            var l3 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level3.Level3UIController>();
+            if (l3 != null) { l3.ShowFeedback(message, true); return; }
+
+            var l4 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level4.Level4UIController>();
+            if (l4 != null) { l4.ShowFeedback(message, false); return; }
+
+            var l6 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level6.Level6UIController>();
+            if (l6 != null) { l6.ShowFeedback(message); return; }
+
+            var l7 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level7.Level7UIController>();
+            if (l7 != null) { l7.ShowFeedback(message, false); return; }
+
+            var l8 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level8.Level8UIController>();
+            if (l8 != null) { l8.ShowFeedback(message, true); return; }
+
+            var l9 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level9.Level9UIController>();
+            if (l9 != null) { l9.ShowFeedback(message, true); return; }
+
+            var l10 = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level10.Level10UIController>();
+            if (l10 != null) { l10.ShowFeedbackToast(message, false); }
+        }
+
+        private void ResetWrongIndicatorBaseline()
+        {
+            lastTrackedHeadingZ = transform.eulerAngles.z;
+            cumulativeHeadingDelta = 0f;
+            baselinePosition = transform.position;
+            baselineRightVector = transform.right;
+            lastIndicatorMotionPos = transform.position;
+            wrongTurnSustainedTimer = 0f;
+        }
+
+        private void CheckWrongWayTurnIndicator()
+        {
+            if (currentState != IndicatorState.Left && currentState != IndicatorState.Right)
+            {
+                wrongTurnSustainedTimer = 0f;
+                lastIndicatorMotionPos = transform.position;
+                return;
+            }
+
+            if (Time.timeScale <= 0.01f) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0.0001f) return;
+
+            Vector2 vel = cachedRb != null && cachedRb.linearVelocity.sqrMagnitude > 0.001f
+                ? cachedRb.linearVelocity
+                : (Vector2)((transform.position - lastIndicatorMotionPos) / dt);
+            lastIndicatorMotionPos = transform.position;
+
+            float forwardSpeedUnits = Vector2.Dot(vel, transform.up);
+            float forwardSpeedKmh = forwardSpeedUnits * 5f;
+            if (forwardSpeedKmh < 5f)
+            {
+                wrongTurnSustainedTimer = 0f;
+                lastTrackedHeadingZ = transform.eulerAngles.z;
+                return;
+            }
+
+            // Accumulate signed heading delta (Unity 2D +Z = Left/CCW, -Z = Right/CW)
+            float curZ = transform.eulerAngles.z;
+            cumulativeHeadingDelta += Mathf.DeltaAngle(lastTrackedHeadingZ, curZ);
+            lastTrackedHeadingZ = curZ;
+
+            float lateralShiftRight = Vector2.Dot((Vector2)transform.position - baselinePosition, baselineRightVector);
+
+            bool signaledLeftTurnedRight = currentState == IndicatorState.Left
+                && (cumulativeHeadingDelta <= -32f || lateralShiftRight >= 1.6f);
+            bool signaledRightTurnedLeft = currentState == IndicatorState.Right
+                && (cumulativeHeadingDelta >= 32f || lateralShiftRight <= -1.6f);
+
+            if (signaledLeftTurnedRight || signaledRightTurnedLeft)
+            {
+                wrongTurnSustainedTimer += dt;
+                bool immediateAngleTrigger = Mathf.Abs(cumulativeHeadingDelta) >= 38f;
+                if ((wrongTurnSustainedTimer >= 0.35f || immediateAngleTrigger) && Time.unscaledTime >= nextWrongIndicatorPenaltyTime)
+                {
+                    nextWrongIndicatorPenaltyTime = Time.unscaledTime + 3.0f;
+                    string msg = signaledLeftTurnedRight
+                        ? "Wrong Turn Signal! You signaled Left while turning Right (-10)"
+                        : "Wrong Turn Signal! You signaled Right while turning Left (-10)";
+                    ReportWrongIndicatorViolation(msg);
+                    ResetWrongIndicatorBaseline();
+                }
+            }
+            else
+            {
+                wrongTurnSustainedTimer = 0f;
+            }
+
+            // Self-canceling turn stalk once a full turn (>= 65 deg) is completed
+            if (Mathf.Abs(cumulativeHeadingDelta) >= 65f)
+            {
+                CancelSignals();
+            }
+        }
+
+        private static void ReportWrongIndicatorViolation(string message)
+        {
+            LevelUIController ui = UnityEngine.Object.FindAnyObjectByType<LevelUIController>();
+            if (ui != null)
+            {
+                ui.ReportRuleViolation(message, 10);
+                return;
+            }
+
+            var l3Mgr = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level3.Level3MissionManager>();
+            if (l3Mgr != null)
+            {
+                l3Mgr.DeductSafety(10, message);
+                return;
+            }
+
+            var l4Mgr = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level4.NightMissionManager>();
+            if (l4Mgr != null)
+            {
+                l4Mgr.ReportRuleViolation(message);
+                return;
+            }
+
+            var l6Mgr = TrafficTown2D.Level6.Level6SafetyManager.Instance;
+            if (l6Mgr != null)
+            {
+                l6Mgr.AddScore(-10);
+                var l6UI = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level6.Level6UIController>();
+                if (l6UI != null) l6UI.ShowFeedback(message);
+                return;
+            }
+
+            var l7Mgr = TrafficTown2D.Level7.Level7FocusManager.Instance;
+            if (l7Mgr != null)
+            {
+                l7Mgr.RecordViolation(message, 10, 10f);
+                return;
+            }
+
+            var l8Mgr = TrafficTown2D.Level8.Level8OvertakeManager.Instance;
+            if (l8Mgr != null)
+            {
+                l8Mgr.RecordMistake(10, message);
+                return;
+            }
+
+            var l9Mgr = TrafficTown2D.Level9.Level9RoundaboutManager.Instance;
+            if (l9Mgr != null)
+            {
+                l9Mgr.RecordMistake(10, message);
+                return;
+            }
+
+            var l10Mgr = TrafficTown2D.Level10.Level10SafetyManager.Instance;
+            if (l10Mgr != null)
+            {
+                l10Mgr.TryApplyPenalty("wrong_indicator", 3.0f, 10, 8f, message);
+            }
         }
 
         private void LateUpdate()
@@ -201,6 +425,7 @@ namespace TrafficTown2D.Player
             currentState = newState;
             blinkTimer = 0f;
             isBlinkPhaseOn = (newState != IndicatorState.Off);
+            ResetWrongIndicatorBaseline();
 
             if (isBlinkPhaseOn)
             {

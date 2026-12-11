@@ -16,14 +16,14 @@ namespace TrafficTown2D.UI
         // -------------------------------------------------------------
         /// <summary>Deep Slate Navy for screen backdrops, sky, and opaque modal bases (#16213E).</summary>
         public static readonly Color DeepSlateNavy = new Color32(0x16, 0x21, 0x3E, 0xFF);
-        /// <summary>Deep Slate Navy at ~94% alpha for HUD cards & modals (#16213E, a=240).</summary>
-        public static readonly Color CardNavy = new Color32(0x16, 0x21, 0x3E, 0xF0);
-        /// <summary>Elevated slate surface for inner boxes, secondary buttons, and quiz options (#1E293B, a=245).</summary>
-        public static readonly Color CardSlate = new Color32(0x1E, 0x29, 0x3B, 0xF5);
-        /// <summary>Dark Slate used for text on Amber cautions, road fills, and modal scrims (#0F172A).</summary>
-        public static readonly Color DarkSlate = new Color32(0x0F, 0x17, 0x2A, 0xFF);
-        /// <summary>Modal dim overlay (#0F172A at 75% alpha).</summary>
-        public static readonly Color ModalBackdrop = new Color32(0x0F, 0x17, 0x2A, 0xBF);
+        /// <summary>Warm White for HUD cards & modals (#FFF8FA, a=245).</summary>
+        public static readonly Color CardNavy = new Color32(0xFF, 0xF8, 0xFA, 0xF5);
+        /// <summary>Baby Pink / Blush White elevated surface for inner boxes & secondary buttons (#FFD1DC, a=245).</summary>
+        public static readonly Color CardSlate = new Color32(0xFF, 0xD1, 0xDC, 0xF5);
+        /// <summary>Dark Plum / Slate used for high-contrast text on Baby Pink / Warm White (#2A1438).</summary>
+        public static readonly Color DarkSlate = new Color32(0x2A, 0x14, 0x38, 0xFF);
+        /// <summary>Translucent blush-plum modal dim overlay (rgba(42,20,56,0.35)).</summary>
+        public static readonly Color ModalBackdrop = new Color32(0x2A, 0x14, 0x38, 0x5A);
 
         /// <summary>Warm Gold for crisp 2px primary outlines, badges, keycaps, title accents, stars, and road markings (#FACC15).</summary>
         public static readonly Color WarmGold = new Color32(0xFA, 0xCC, 0x15, 0xFF);
@@ -86,10 +86,10 @@ namespace TrafficTown2D.UI
         public static readonly Color TrafficAmber = Amber;
         public static readonly Color StarFilled = WarmGold;
 
-        /// <summary>Muted slate for locked level nodes (#334155).</summary>
-        public static readonly Color LockedTan = new Color32(0x33, 0x41, 0x55, 0xFF);
+        /// <summary>Soft Blush White for locked level nodes (#FFF0F5).</summary>
+        public static readonly Color LockedTan = new Color32(0xFF, 0xF0, 0xF5, 0xFF);
         public static readonly Color LockedGrey = LockedTan;
-        public static readonly Color LockedDark = new Color32(0x1E, 0x29, 0x3B, 0xFF);
+        public static readonly Color LockedDark = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
 
         /// <summary>Muted slate for empty stars inside chips (#475569).</summary>
         public static readonly Color StarEmptyTan = new Color32(0x47, 0x55, 0x69, 0xFF);

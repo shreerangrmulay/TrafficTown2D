@@ -98,6 +98,11 @@ namespace TrafficTown2D.UI
             AutoFindReferences();
         }
 
+        private void Start()
+        {
+            RefreshMap();
+        }
+
         public void AutoFindReferences()
         {
             if (scrollRect == null) scrollRect = GetComponentInChildren<ScrollRect>(true);
@@ -123,7 +128,15 @@ namespace TrafficTown2D.UI
 
             if (roadCurveRenderer == null) roadCurveRenderer = GetComponentInChildren<RoadMapCurveRenderer>(true);
 
-            if (levelNodes == null || levelNodes.Count < LevelTitles.Length)
+            bool needsNodes = levelNodes == null || levelNodes.Count < LevelTitles.Length;
+            if (!needsNodes)
+            {
+                for (int i = 0; i < levelNodes.Count; i++)
+                {
+                    if (levelNodes[i] == null) { needsNodes = true; break; }
+                }
+            }
+            if (needsNodes)
             {
                 levelNodes = new List<LevelNode>(GetComponentsInChildren<LevelNode>(true));
                 levelNodes.Sort((a, b) => a.LevelNumber.CompareTo(b.LevelNumber));
@@ -320,8 +333,8 @@ namespace TrafficTown2D.UI
             int totalLevelCount = Mathf.Max(14, levelNodes.Count);
             for (int i = 1; i <= totalLevelCount; i++)
             {
-                bool isCompleted = PlayerPrefs.GetInt($"Level_{i}_Completed", 0) == 1 || PlayerPrefs.GetInt($"Level{i}_Completed", 0) == 1;
-                int stars = PlayerPrefs.GetInt($"Level_{i}_Stars", 0);
+                bool isCompleted = TrafficTown2D.Gameplay.LevelProgressManager.IsLevelCompleted(i);
+                int stars = TrafficTown2D.Gameplay.LevelProgressManager.GetLevelStars(i);
                 if (isCompleted || stars > 0)
                 {
                     highestCompleted = Mathf.Max(highestCompleted, i);
@@ -335,7 +348,7 @@ namespace TrafficTown2D.UI
             int totalStars = 0;
             for (int i = 1; i <= totalLevelCount; i++)
             {
-                totalStars += PlayerPrefs.GetInt($"Level_{i}_Stars", 0);
+                totalStars += TrafficTown2D.Gameplay.LevelProgressManager.GetLevelStars(i);
             }
             if (starCounterText != null)
             {
@@ -353,8 +366,8 @@ namespace TrafficTown2D.UI
                 string title = i < LevelTitles.Length ? LevelTitles[i] : $"Level {levelNum}";
                 levelNodes[i].Initialize(levelNum, title);
 
-                bool isCompleted = PlayerPrefs.GetInt($"Level_{levelNum}_Completed", 0) == 1 || PlayerPrefs.GetInt($"Level{levelNum}_Completed", 0) == 1;
-                int stars = PlayerPrefs.GetInt($"Level_{levelNum}_Stars", 0);
+                bool isCompleted = TrafficTown2D.Gameplay.LevelProgressManager.IsLevelCompleted(levelNum);
+                int stars = TrafficTown2D.Gameplay.LevelProgressManager.GetLevelStars(levelNum);
 
                 if (isDevUnlock)
                 {
@@ -524,7 +537,7 @@ namespace TrafficTown2D.UI
             {
                 SceneLoader sl = SceneLoader.Instance ?? Object.FindAnyObjectByType<SceneLoader>();
                 if (sl != null) sl.LoadLevelByNumber(levelNum);
-                else UnityEngine.SceneManagement.SceneManager.LoadScene($"Level{levelNum}");
+                else SceneLoader.LoadSceneSafe(SceneLoader.GetLevelSceneName(levelNum) ?? $"Level{levelNum}");
             }
         }
 

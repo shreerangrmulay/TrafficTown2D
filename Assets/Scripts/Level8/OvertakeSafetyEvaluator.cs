@@ -78,9 +78,15 @@ namespace TrafficTown2D.Level8
         public string StatusReason => statusReason;
         public float DistanceToLead => distanceToLead;
         public float DistanceToOncoming => distanceToOncoming;
-        public bool IsPlayerInPassingLane => playerCar != null && playerCar.transform.position.x > 0.2f;
-        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x <= 0.2f && playerCar.transform.position.x >= -2.8f;
-        public bool IsPlayerOnRightShoulder => playerCar != null && playerCar.transform.position.x < -2.8f;
+        // Lane boundaries in 4-Lane Divided Indian LHT:
+        // Lane 1 (Far Left, Cruising): X = -4.5f ([-6.0f, -3.0f])
+        // Lane 2 (Inner Left, Overtaking): X = -1.5f ((-3.0f, -0.15f])
+        // Double Solid Yellow Median: X = 0 (-0.15f to +0.15f)
+        // Lanes 3 & 4 (Oncoming): X > +0.15f (+1.5f, +4.5f)
+        public bool IsPlayerInPassingLane => playerCar != null && playerCar.transform.position.x > -3.0f && playerCar.transform.position.x <= -0.15f;
+        public bool IsPlayerInRightLane => playerCar != null && playerCar.transform.position.x <= -3.0f && playerCar.transform.position.x >= -6.0f;
+        public bool IsPlayerOnRightShoulder => playerCar != null && playerCar.transform.position.x < -6.0f;
+        public bool IsPlayerInOncomingLane => playerCar != null && playerCar.transform.position.x > 0.15f;
         public bool IsFollowingDistanceSafe => distanceToLead >= minFollowingDistance || !IsPlayerInRightLane;
 
         // Events
@@ -230,8 +236,13 @@ namespace TrafficTown2D.Level8
             OvertakeSafetyState newState = OvertakeSafetyState.SafeToOvertake;
             string newReason = "Path Clear — Permitted to Overtake";
 
-            // 1. Prohibited by Road Markings or Infrastructure
-            if (currentZone == RoadZoneType.SolidLineProhibited)
+            // 1. Prohibited by Crossing Median or Road Markings / Infrastructure
+            if (IsPlayerInOncomingLane)
+            {
+                newState = OvertakeSafetyState.Prohibited;
+                newReason = "DANGER — Oncoming Lane! Stay Left of Yellow Median";
+            }
+            else if (currentZone == RoadZoneType.SolidLineProhibited)
             {
                 newState = OvertakeSafetyState.Prohibited;
                 newReason = "NO OVERTAKING — Solid Line Restriction";
@@ -248,32 +259,9 @@ namespace TrafficTown2D.Level8
             }
             else
             {
-                // 2. Permitted Section: Check Oncoming Traffic Gap
-                if (distanceToOncoming < 900f)
-                {
-                    float timeToClose = (closingSpeed > 0.1f) ? (distanceToOncoming / closingSpeed) : 99f;
-
-                    if (distanceToOncoming < 16f || timeToClose < 3.2f)
-                    {
-                        newState = OvertakeSafetyState.Prohibited;
-                        newReason = $"DANGER — Oncoming Car Imminent ({distanceToOncoming:F0}m)";
-                    }
-                    else if (distanceToOncoming < minOncomingDistanceSafe || timeToClose < minTimeToCloseSafe)
-                    {
-                        newState = OvertakeSafetyState.Wait;
-                        newReason = $"WAIT FOR GAP — Oncoming Traffic Close ({distanceToOncoming:F0}m)";
-                    }
-                    else
-                    {
-                        newState = OvertakeSafetyState.SafeToOvertake;
-                        newReason = "SAFE TO OVERTAKE — Sufficient Gap Ahead";
-                    }
-                }
-                else
-                {
-                    newState = OvertakeSafetyState.SafeToOvertake;
-                    newReason = "SAFE TO OVERTAKE — Road Clear Ahead";
-                }
+                // 2. Permitted Section on 4-Lane Divided Road: Overtake safely in Lane 2 (left of yellow median)
+                newState = OvertakeSafetyState.SafeToOvertake;
+                newReason = "SAFE TO OVERTAKE — Use Lane 2 (Left of Median)";
             }
 
             if (newState != currentState || newReason != statusReason)
@@ -286,11 +274,17 @@ namespace TrafficTown2D.Level8
 
         private void MonitorRightShoulderViolation()
         {
-            // Indian LHT: Strictly forbid undertaking on the left shoulder (x < -2.8f)
+            // Indian LHT: Strictly forbid undertaking on the left shoulder (x < -6.0f)
             if (IsPlayerOnRightShoulder && shoulderViolationCooldown <= 0f)
             {
                 shoulderViolationCooldown = 2.5f;
                 UnsafeActionDetected?.Invoke("ILLEGAL PASS! Never overtake on the left shoulder!");
+            }
+            // Strictly forbid crossing the double solid yellow median into oncoming lanes (x > 0.15f)
+            else if (IsPlayerInOncomingLane && shoulderViolationCooldown <= 0f)
+            {
+                shoulderViolationCooldown = 2.5f;
+                UnsafeActionDetected?.Invoke("ILLEGAL! Never cross the double solid yellow median into oncoming traffic!");
             }
         }
 
@@ -410,28 +404,19 @@ namespace TrafficTown2D.Level8
                 else
                 {
                     bool signaledLeft = indicatorController != null && indicatorController.LeftSignalActive;
-                    if (Level8OvertakeManager.Instance != null)
-                    {
-                        Level8OvertakeManager.Instance.AddScore(30, "Safe Overtake Completed! (+30)");
-                    }
-
                     if (signaledLeft)
                     {
-                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Left with [Q], and returned safely. (+30)");
+                        SafeActionCompleted?.Invoke("Perfect overtake! Maintained clearance, signaled Left with [Q], and returned safely. (+10)");
                     }
                     else
                     {
-                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Left with [Q] when returning.) (+30)");
+                        SafeActionCompleted?.Invoke("Safe return! Completed pass with good clearance. (Tip: Signal Left with [Q] when returning.) (+10)");
                     }
                 }
             }
             else
             {
-                if (Level8OvertakeManager.Instance != null)
-                {
-                    Level8OvertakeManager.Instance.AddScore(30, "Safe Overtake Completed! (+30)");
-                }
-                SafeActionCompleted?.Invoke("Safe overtake completed! Returned safely to the driving lane. (+30)");
+                SafeActionCompleted?.Invoke("Safe overtake completed! Returned safely to the driving lane. (+10)");
             }
         }
 

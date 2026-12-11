@@ -12,7 +12,7 @@ namespace TrafficTown2D.Level6
         public static Level6SafetyManager Instance { get; private set; }
 
         [Header("Scores")]
-        private int totalScore = 0;
+        private int totalScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         private float safetyScore = 100f;
         private float routeSafetyScore = 100f;
 
@@ -62,8 +62,22 @@ namespace TrafficTown2D.Level6
 
         public void AddScore(int delta)
         {
-            totalScore = Mathf.Max(0, totalScore + delta);
+            int step = delta > 0 ? 10 : (delta < 0 ? -10 : 0);
+            totalScore = Mathf.Clamp(totalScore + step, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             ScoreChanged?.Invoke(totalScore);
+        }
+
+        public void EnsureUnifiedCompletionCeiling(int completedMissions, int totalMissions)
+        {
+            if (completedMissions >= totalMissions)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (mistakesCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                if (totalScore < expectedCeiling)
+                {
+                    totalScore = expectedCeiling;
+                    ScoreChanged?.Invoke(totalScore);
+                }
+            }
         }
 
         public void RegisterSafeAction(int scoreBonus, string description)
@@ -109,8 +123,8 @@ namespace TrafficTown2D.Level6
             RouteSafetyChanged?.Invoke(RouteSafetyScore);
             safetyScore = Mathf.Max(0f, safetyScore - 10f);
             SafetyScoreChanged?.Invoke(SafetyScore);
-            AddScore(-20);
-            FeedbackTriggered?.Invoke($"[!] {reason} (-20 pts)");
+            AddScore(-10);
+            FeedbackTriggered?.Invoke($"[!] {reason} (-10 pts)");
         }
 
         public void RegisterMinorInfraction(string reason)
@@ -164,7 +178,7 @@ namespace TrafficTown2D.Level6
         public void RegisterWrongLaneTick(float dt)
         {
             wrongLaneAccTimer += dt;
-            if (wrongLaneAccTimer >= 0.9f)
+            if (wrongLaneAccTimer >= 2.5f)
             {
                 wrongLaneAccTimer = 0f;
                 mistakesCount++;
@@ -172,15 +186,15 @@ namespace TrafficTown2D.Level6
                 routeSafetyScore = Mathf.Max(0f, routeSafetyScore - 4f);
                 SafetyScoreChanged?.Invoke(SafetyScore);
                 RouteSafetyChanged?.Invoke(RouteSafetyScore);
-                AddScore(-8);
-                FeedbackTriggered?.Invoke("[!] Wrong Lane! Stay in your lane! (-8 pts)");
+                AddScore(-10);
+                FeedbackTriggered?.Invoke("Wrong Lane! Keep to your designated lane. (-10 pts)");
                 CheckSafetyFail("Safety Rating dropped to 0% from driving in the oncoming lane!");
             }
         }
 
         public void ResetWrongLaneTimer()
         {
-            wrongLaneAccTimer = 0.7f; // Warn quickly when drifting across centerline
+            wrongLaneAccTimer = 2.25f; // Warn quickly when drifting across centerline, then 2.5s cooldown
         }
 
         public void RegisterHazardLightsActivated()
@@ -291,11 +305,7 @@ namespace TrafficTown2D.Level6
 
         public int CalculateStars()
         {
-            float combined = (SafetyScore + RouteSafetyScore) * 0.5f;
-            if (collisionCount == 0 && combined >= 85f) return 3;
-            if (collisionCount <= 1 && combined >= 60f) return 2;
-            if (combined >= 40f) return 1;
-            return 0;
+            return TrafficTown2D.Gameplay.ScoreManager.EvaluateStars(totalScore);
         }
 
         public void ResetMissionScores()
@@ -312,7 +322,7 @@ namespace TrafficTown2D.Level6
 
         public void ResetAllScores()
         {
-            totalScore = 0;
+            totalScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
             safetyScore = 100f;
             routeSafetyScore = 100f;
             collisionCount = 0;

@@ -36,8 +36,10 @@ namespace TrafficTown2D.Level7
         private float steerInput = 0f;
         private bool isBraking = false;
         private bool isHandbraking = false;
+        private bool isReversing = false;
         private bool isControlEnabled = true;
         private float collisionCooldown = 0f;
+        private readonly VehicleReverseHelper reverseHelper = new VehicleReverseHelper();
 
         // Public Accessors
         public float ForwardSpeed => forwardSpeed;
@@ -126,7 +128,14 @@ namespace TrafficTown2D.Level7
             steerInput = 0f;
             isBraking = false;
             isHandbraking = false;
+            isReversing = false;
+            reverseHelper.Reset();
             if (rb != null) rb.linearVelocity = Vector2.zero;
+        }
+
+        private void OnDisable()
+        {
+            GameInputHelper.ClearActiveVehicleTelemetry();
         }
 
         private void Update()
@@ -136,13 +145,20 @@ namespace TrafficTown2D.Level7
             {
                 throttleInput = 0f;
                 steerInput = 0f;
+                isBraking = false;
+                isReversing = false;
                 UpdateBrakeLights();
+                reverseHelper.UpdateReverseLights(transform, false, false);
+                GameInputHelper.SetActiveVehicleTelemetry(false, CurrentSpeedKmh);
                 SpeedChanged?.Invoke(CurrentSpeedKmh, speedLimitKmh);
                 return;
             }
 
             ReadInput();
             UpdateBrakeLights();
+            bool reverseLightsOn = isReversing || forwardSpeed < -0.05f;
+            reverseHelper.UpdateReverseLights(transform, reverseLightsOn, false);
+            GameInputHelper.SetActiveVehicleTelemetry(reverseLightsOn, CurrentSpeedKmh);
             UpdateEngineAudio();
 
             if (collisionCooldown > 0f)
@@ -210,54 +226,34 @@ namespace TrafficTown2D.Level7
             float vHoriz = TrafficTown2D.Core.GameInputHelper.GetVirtualHorizontal();
             if (Mathf.Abs(vVert) > 0.01f) throttleInput = Mathf.Clamp(throttleInput + vVert, -1f, 1f);
             if (Mathf.Abs(vHoriz) > 0.01f) steerInput = Mathf.Clamp(steerInput - vHoriz, -1f, 1f);
-            if (TrafficTown2D.Core.GameInputHelper.IsVirtualBrakeHeld()) isHandbraking = true;
+            if (TrafficTown2D.Core.GameInputHelper.IsVirtualBrakeHeld())
+            {
+                throttleInput = -1f;
+            }
         }
 
         private void ApplyDrivingPhysics()
         {
-            if (isHandbraking)
-            {
-                isBraking = true;
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, brakingRate * 2.5f * Time.fixedDeltaTime);
-            }
-            else if (throttleInput > 0.05f)
-            {
-                isBraking = false;
-                forwardSpeed += acceleration * throttleInput * Time.fixedDeltaTime;
-                if (forwardSpeed > maxSpeed)
-                {
-                    forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxSpeed, naturalDrag * Time.fixedDeltaTime);
-                }
-            }
-            else if (throttleInput < -0.05f)
-            {
-                if (forwardSpeed > 0.1f)
-                {
-                    // Braking while rolling forward
-                    isBraking = true;
-                    forwardSpeed -= brakingRate * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    if (forwardSpeed < 0f) forwardSpeed = 0f;
-                }
-                else
-                {
-                    // Reverse
-                    isBraking = false;
-                    forwardSpeed -= (acceleration * 0.6f) * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    forwardSpeed = Mathf.Max(-maxReverseSpeed, forwardSpeed);
-                }
-            }
-            else
-            {
-                // Natural deceleration / coasting
-                isBraking = false;
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, naturalDrag * Time.fixedDeltaTime);
-            }
+            float reverseCap = Mathf.Min(maxReverseSpeed, VehicleReverseHelper.CarMaxReverseSpeedUnits);
+            reverseHelper.StepPhysics(
+                ref forwardSpeed,
+                throttleInput > 0.05f,
+                throttleInput < -0.05f,
+                isHandbraking,
+                maxSpeed,
+                reverseCap,
+                acceleration,
+                brakingRate,
+                naturalDrag,
+                Time.fixedDeltaTime,
+                out isBraking,
+                out isReversing);
 
-            // Steering: responsive from low speeds, inverts slightly when reversing
+            // Steering: responsive from low speeds, inverts when reversing
             if (Mathf.Abs(steerInput) > 0.05f)
             {
                 float speedFactor = Mathf.Clamp(Mathf.Abs(forwardSpeed) / 2.5f, 0.25f, 1f);
-                float direction = forwardSpeed >= -0.05f ? 1f : -1f;
+                float direction = reverseHelper.GetSteeringDirection(forwardSpeed);
                 float rotationChange = steerInput * steeringSpeed * speedFactor * direction * Time.fixedDeltaTime;
                 rb.rotation += rotationChange;
             }

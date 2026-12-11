@@ -161,6 +161,7 @@ namespace TrafficTown2D.Level6
         private void Start()
         {
             LevelIntroController.Ensure(transform);
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
             if (skidWarningText != null) skidWarningText.gameObject.SetActive(false);
             if (offRoadWarningText != null) offRoadWarningText.gameObject.SetActive(false);
             if (wrongLaneWarningText != null) wrongLaneWarningText.gameObject.SetActive(false);
@@ -584,16 +585,33 @@ namespace TrafficTown2D.Level6
             Time.timeScale = 0f;
 
             Level6SafetyManager sm = Level6SafetyManager.Instance;
-            int stars = (sm != null) ? sm.CalculateStars() : 3;
-            int score = (sm != null) ? sm.TotalScore : 500;
-
             int completedMissions = 0;
             for (int i = 0; i < 5; i++)
             {
                 if (missionStatus[i] == 1) completedMissions++;
             }
             int requiredMissions = 5;
-            bool canAdvance = completedMissions >= requiredMissions;
+            if (sm != null) sm.EnsureUnifiedCompletionCeiling(completedMissions, requiredMissions);
+            int score = (sm != null) ? sm.TotalScore : TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, requiredMissions);
+            if (stars >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(6, stars, score);
+            }
+            bool canAdvance = stars >= 2;
+
+            if (!canAdvance)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(stars, completedMissions, requiredMissions),
+                    OnCertificateReplayClicked,
+                    OnReturnToMenuClicked
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
 
             if (canAdvance)
             {
@@ -627,25 +645,24 @@ namespace TrafficTown2D.Level6
 
         public void ShowFeedback(string message)
         {
-            if (feedbackBanner == null || feedbackMessageText == null) return;
+            if (feedbackBanner == null || feedbackMessageText == null || string.IsNullOrEmpty(message)) return;
 
-            feedbackMessageText.text = message;
-            Image fbImg = feedbackBanner.GetComponent<Image>();
-            if (fbImg != null)
+            string up = message.ToUpperInvariant();
+            bool isWarn = up.Contains("WRONG LANE") || up.Contains("OFF-ROAD") || up.Contains("SKIDDING") || up.Contains("SLOW") || up.Contains("PENALTY") || up.Contains("COLLISION") || up.Contains("DANGER") || up.Contains("WAIT") || up.Contains("(-");
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner, feedbackGroup);
+            q.Enqueue(message, isWarn, (msg, warn) =>
             {
-                string up = message != null ? message.ToUpperInvariant() : "";
-                bool isWarn = up.Contains("WRONG LANE") || up.Contains("OFF-ROAD") || up.Contains("SKIDDING") || up.Contains("SLOW") || up.Contains("PENALTY") || up.Contains("COLLISION") || up.Contains("DANGER") || up.Contains("WAIT") || up.Contains("(-");
-                bool isPos = !isWarn && (up.Contains("SAFE") || up.Contains("CLEAN") || up.Contains("COMPLETE") || up.Contains("[OK]") || up.Contains("✓") || up.Contains("(+"));
-                fbImg.color = isWarn ? ThemeColors.LightCoral : (isPos ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
-                if (feedbackMessageText != null)
-                    feedbackMessageText.color = isWarn ? ThemeColors.LightTextDanger : (isPos ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
-                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarn ? ThemeColors.Crimson : (isPos ? ThemeColors.Emerald : ThemeColors.SkyBlue));
-            }
-            if (feedbackRoutine != null)
-            {
-                StopCoroutine(feedbackRoutine);
-            }
-            feedbackRoutine = StartCoroutine(FeedbackBannerRoutine());
+                feedbackMessageText.text = msg;
+                Image fbImg = feedbackBanner.GetComponent<Image>();
+                if (fbImg != null)
+                {
+                    string u = msg.ToUpperInvariant();
+                    bool isPos = !warn && (u.Contains("SAFE") || u.Contains("CLEAN") || u.Contains("COMPLETE") || u.Contains("[OK]") || u.Contains("✓") || u.Contains("(+"));
+                    fbImg.color = warn ? ThemeColors.LightCoral : (isPos ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                    feedbackMessageText.color = warn ? ThemeColors.LightTextDanger : (isPos ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, warn ? ThemeColors.Crimson : (isPos ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+                }
+            });
         }
 
         private IEnumerator FeedbackBannerRoutine()

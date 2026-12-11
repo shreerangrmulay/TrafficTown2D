@@ -29,13 +29,79 @@ namespace TrafficTown2D.Core
 
         private static void ApplyForScene(string sceneName)
         {
-            if (sceneName == "Level2")
+            if (sceneName == "Level1")
+            {
+                PatchPedestrianSignalAndSignsForFootpath(trafficLightX: 4.65f, crossingSignX: -2.55f, roadsideSignX: 6.4f, stopSignPos: new Vector3(3.55f, -2.65f, 0f));
+            }
+            else if (sceneName == "Level2")
             {
                 PatchLevel2Sidewalks();
+                PatchPedestrianSignalAndSignsForFootpath(trafficLightX: 3.6f, crossingSignX: -1.2f, roadsideSignX: float.NaN, stopSignPos: null);
             }
             else if (sceneName == "Level3")
             {
                 PatchLevel3IndianLHTAndJunction();
+            }
+        }
+
+        private static void PatchPedestrianSignalAndSignsForFootpath(float trafficLightX, float crossingSignX, float roadsideSignX, Vector3? stopSignPos)
+        {
+            GameObject tl = GameObject.Find("TrafficLight");
+            if (tl != null)
+            {
+                tl.transform.position = new Vector3(trafficLightX, 4.10f, tl.transform.position.z);
+                Transform post = tl.transform.Find("TrafficLightPost");
+                if (post != null)
+                {
+                    post.localPosition = new Vector3(0f, -1.45f, 0f);
+                    post.localScale = new Vector3(0.13f, 0.75f, 1f);
+                }
+                Transform tlBase = tl.transform.Find("TrafficLightBase");
+                if (tlBase != null)
+                {
+                    tlBase.localPosition = new Vector3(0f, -1.85f, 0f);
+                }
+            }
+
+            GameObject ps = GameObject.Find("PedestrianSignal");
+            if (ps != null)
+            {
+                ps.transform.position = new Vector3(-3.05f, 3.70f, ps.transform.position.z);
+                Transform post = ps.transform.Find("Post");
+                if (post != null)
+                {
+                    post.localPosition = new Vector3(0f, -1.05f, 0f);
+                    post.localScale = new Vector3(0.12f, 0.70f, 1f);
+                }
+                Transform psBase = ps.transform.Find("Base");
+                if (psBase != null)
+                {
+                    psBase.localPosition = new Vector3(0f, -1.42f, 0f);
+                }
+            }
+
+            GameObject crossingSign = GameObject.Find("CrossingSign");
+            if (crossingSign != null)
+            {
+                crossingSign.transform.localPosition = new Vector3(crossingSignX, 3.18f, 0f);
+            }
+
+            if (!float.IsNaN(roadsideSignX))
+            {
+                GameObject roadside = GameObject.Find("RoadsideCrossingSign");
+                if (roadside != null)
+                {
+                    roadside.transform.localPosition = new Vector3(roadsideSignX, 3.18f, 0f);
+                }
+            }
+
+            if (stopSignPos.HasValue)
+            {
+                GameObject stopSign = GameObject.Find("StopSign");
+                if (stopSign != null)
+                {
+                    stopSign.transform.localPosition = stopSignPos.Value;
+                }
             }
         }
 

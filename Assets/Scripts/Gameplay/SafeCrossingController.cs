@@ -249,6 +249,7 @@ namespace TrafficTown2D.Gameplay
                 usedCrossing = true;
                 crossingWasSafe = true;
                 crossedSafely = true;
+                countedCrossing = true;
                 levelUI?.UpdateLevel2Objectives(true, true, true);
                 scoreManager?.RewardSafeAction(30);
                 scoreManager?.RewardCompletion();
@@ -301,6 +302,7 @@ namespace TrafficTown2D.Gameplay
 
                 // Objective 3: "Reach the sidewalk"
                 reachedSidewalk = true;
+                countedCrossing = true;
                 scoreManager?.RewardCrossing();
                 scoreManager?.RewardCompletion();
                 levelUI?.UpdateLevel1Objectives(true, true, true);
@@ -315,14 +317,14 @@ namespace TrafficTown2D.Gameplay
         {
             if (failed || completed) return;
 
-            if (other.GetComponent<RoadZone>() != null)
+            if (other.GetComponent<RoadZone>() != null || other.gameObject.name == "RoadZone")
             {
                 enteredRoad = true;
                 inRoad = true;
                 HandleRoadEntry();
             }
 
-            if (other.GetComponent<SafeZone>() != null && enteredRoad && !completed)
+            if ((other.GetComponent<SafeZone>() != null || other.gameObject.name == "SafeZone") && enteredRoad && !completed)
             {
                 bool isWalk = (pedestrianSignal != null && pedestrianSignal.CurrentState == PedestrianSignalState.Walk) ||
                               (trafficLight != null && trafficLight.CurrentState == TrafficLightState.Red);
@@ -363,7 +365,7 @@ namespace TrafficTown2D.Gameplay
 
         private void OnTriggerExit2D(Collider2D other)
         {
-            if (other.GetComponent<RoadZone>() != null)
+            if (other.GetComponent<RoadZone>() != null || other.gameObject.name == "RoadZone")
             {
                 inRoad = false;
             }
@@ -701,7 +703,4 @@ namespace TrafficTown2D.Gameplay
             }
         }
     }
-
-    public sealed class RoadZone : MonoBehaviour { }
-    public sealed class SafeZone : MonoBehaviour { }
 }

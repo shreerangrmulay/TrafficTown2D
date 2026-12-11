@@ -21,11 +21,27 @@ namespace TrafficTown2D.Level3
         private bool isCrossing;
         private bool hasCrossed;
         private float stepTimer;
+        private float nextHitPenaltyTime;
 
         public bool IsCrossing => isCrossing;
         public bool HasCrossed => hasCrossed;
         public event Action CrossingStarted;
         public event Action CrossingCompleted;
+
+        private void Awake()
+        {
+            Collider2D col = GetComponent<Collider2D>();
+            if (col == null)
+            {
+                BoxCollider2D box = gameObject.AddComponent<BoxCollider2D>();
+                box.size = new Vector2(0.8f, 0.8f);
+                box.isTrigger = true;
+            }
+            else
+            {
+                col.isTrigger = true;
+            }
+        }
 
         private void Start()
         {
@@ -89,6 +105,37 @@ namespace TrafficTown2D.Level3
         public void SetVisualRoot(Transform root)
         {
             visualRoot = root;
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            HandlePlayerHit(other);
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            if (collision != null) HandlePlayerHit(collision.collider);
+        }
+
+        private void HandlePlayerHit(Collider2D other)
+        {
+            if (other == null) return;
+            if (!other.CompareTag("Player") && other.GetComponentInParent<Level3PlayerCar>() == null) return;
+            if (Time.unscaledTime < nextHitPenaltyTime) return;
+            nextHitPenaltyTime = Time.unscaledTime + 2.5f;
+
+            var l3Mgr = FindAnyObjectByType<Level3MissionManager>();
+            if (l3Mgr != null)
+            {
+                l3Mgr.DeductSafety(10, "Pedestrian Hit! Stop and yield to pedestrians on the crosswalk.");
+                return;
+            }
+
+            var l4Mgr = FindAnyObjectByType<TrafficTown2D.Level4.NightMissionManager>();
+            if (l4Mgr != null)
+            {
+                l4Mgr.ReportRuleViolation("Pedestrian Hit! Watch for pedestrians and yield at crosswalks.");
+            }
         }
     }
 }

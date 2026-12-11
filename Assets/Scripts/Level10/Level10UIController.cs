@@ -183,15 +183,8 @@ namespace TrafficTown2D.Level10
             }
 
             Transform pauseRoot = transform.Find("StickerPauseButton");
-            if (pauseRoot != null)
-            {
-                Button pauseBtn = pauseRoot.GetComponentInChildren<Button>(true);
-                if (pauseBtn != null)
-                {
-                    pauseBtn.onClick.RemoveAllListeners();
-                    pauseBtn.onClick.AddListener(TogglePause);
-                }
-            }
+            if (pauseRoot != null) pauseRoot.gameObject.SetActive(false);
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
         }
 
         private void BindEvents()
@@ -427,18 +420,20 @@ namespace TrafficTown2D.Level10
 
         public void ShowFeedbackToast(string message, bool isPositive)
         {
-            if (feedbackBanner == null || feedbackText == null) return;
-            feedbackText.text = message;
-            feedbackText.color = isPositive ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
-            if (feedbackBg != null)
+            if (feedbackBanner == null || feedbackText == null || string.IsNullOrEmpty(message)) return;
+
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner);
+            q.Enqueue(message, !isPositive, (msg, warn) =>
             {
-                feedbackBg.color = isPositive ? ThemeColors.LightMint : ThemeColors.LightCoral;
-                feedbackBg.raycastTarget = false;
-                StickerAssetFactory.ApplyPillOutline(feedbackBanner, isPositive ? ThemeColors.Emerald : ThemeColors.Crimson);
-            }
-            feedbackBanner.SetActive(true);
-            if (toastRoutine != null) StopCoroutine(toastRoutine);
-            toastRoutine = StartCoroutine(HideAfterRealtime(feedbackBanner, 3.2f));
+                bool pos = !warn;
+                feedbackText.text = msg;
+                feedbackText.color = pos ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+                if (feedbackBg != null)
+                {
+                    feedbackBg.color = pos ? ThemeColors.LightMint : ThemeColors.LightCoral;
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, pos ? ThemeColors.Emerald : ThemeColors.Crimson);
+                }
+            });
         }
 
         public void ShowSightlineCallout(string message, Color bgColor)
@@ -523,9 +518,20 @@ namespace TrafficTown2D.Level10
 
         public void ShowLevelCompleteModal()
         {
-            int score = Level10SafetyManager.Instance != null ? Level10SafetyManager.Instance.Score : 100;
-            int stars = Level10SafetyManager.Instance != null ? Level10SafetyManager.Instance.CalculateStarRating() : 3;
+            Level10SafetyManager.Instance?.EnsureUnifiedCompletionCeiling();
+            int score = Level10SafetyManager.Instance != null ? Level10SafetyManager.Instance.Score : TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore;
             int completed = Level10SafetyManager.Instance != null ? Level10SafetyManager.Instance.CompletedMissionsCount : 6;
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completed, 6);
+            if (stars >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(10, stars, score);
+            }
+
+            if (stars < 2)
+            {
+                ShowTryAgainModal(TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(stars, completed, 6));
+                return;
+            }
 
             Time.timeScale = 0f;
             GameManager.Instance?.SetState(GameState.LevelComplete);
@@ -591,18 +597,13 @@ namespace TrafficTown2D.Level10
         {
             Time.timeScale = 1f;
             Level10Audio.Instance?.StopAllLoops();
-            SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
-            if (sl != null && Application.CanStreamedLevelBeLoaded(SceneLoader.EleventhLevelSceneName))
+            if (Application.CanStreamedLevelBeLoaded(SceneLoader.EleventhLevelSceneName))
             {
-                sl.LoadLevelByNumber(11);
-            }
-            else if (Application.CanStreamedLevelBeLoaded(SceneLoader.EleventhLevelSceneName))
-            {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(SceneLoader.EleventhLevelSceneName);
+                SceneLoader.LoadSceneSafe(SceneLoader.EleventhLevelSceneName);
             }
             else if (Application.CanStreamedLevelBeLoaded(SceneLoader.QuizSceneName))
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(SceneLoader.QuizSceneName);
+                SceneLoader.LoadSceneSafe(SceneLoader.QuizSceneName);
             }
             else
             {
@@ -614,9 +615,7 @@ namespace TrafficTown2D.Level10
         {
             Time.timeScale = 1f;
             Level10Audio.Instance?.StopAllLoops();
-            SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
-            if (sl != null) sl.LoadMainMenu();
-            else UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            SceneLoader.LoadSceneSafe(SceneLoader.MainMenuSceneName);
         }
 
         private static IEnumerator HideAfterRealtime(GameObject target, float seconds)

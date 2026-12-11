@@ -7,7 +7,7 @@ namespace TrafficTown2D.Level5
     {
         public static Level5SafetyManager Instance { get; private set; }
 
-        private int score = 0;
+        private int score = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         private float safetyScore = 100f;
         private float trafficFlowScore = 100f;
         private int collisionCount = 0;
@@ -148,11 +148,19 @@ namespace TrafficTown2D.Level5
             FeedbackTriggered?.Invoke($"[!] {msg}");
         }
 
+        private float nextPedWarningTime;
+
         public void OnPedestrianWarning(string msg)
         {
             FeedbackTriggered?.Invoke($"[!] {msg}");
-            safetyScore = Mathf.Max(0f, safetyScore - 4f);
+            safetyScore = Mathf.Max(0f, safetyScore - 10f);
             SafetyScoreChanged?.Invoke(SafetyScore);
+            if (Time.unscaledTime >= nextPedWarningTime)
+            {
+                nextPedWarningTime = Time.unscaledTime + 2.5f;
+                mistakesCount++;
+                AddScore(-10);
+            }
         }
 
         private void OnEmergencyAlert(string msg)
@@ -162,13 +170,27 @@ namespace TrafficTown2D.Level5
 
         public void AddScore(int amount)
         {
-            score = Mathf.Max(0, score + amount);
+            int delta = amount > 0 ? 10 : (amount < 0 ? -10 : 0);
+            score = Mathf.Clamp(score + delta, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             ScoreChanged?.Invoke(score);
+        }
+
+        public void SetFinalMissionCompletionScore(int completedMissions, int totalMissions)
+        {
+            if (completedMissions >= totalMissions)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (mistakesCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                if (score < expectedCeiling)
+                {
+                    score = expectedCeiling;
+                    ScoreChanged?.Invoke(score);
+                }
+            }
         }
 
         public void ResetScores()
         {
-            score = 0;
+            score = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
             safetyScore = 100f;
             trafficFlowScore = 100f;
             collisionCount = 0;

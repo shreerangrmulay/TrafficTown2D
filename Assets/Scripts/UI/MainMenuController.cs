@@ -116,13 +116,18 @@ namespace TrafficTown2D.UI
             string sceneName = SceneLoader.GetLevelSceneName(levelNumber);
             if (sceneName != null)
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+                SceneLoader.LoadSceneSafe(sceneName);
             }
         }
 
         public void Learn()
         {
-            PlayLevel2();
+            OpenDidYouKnow();
+        }
+
+        public void OpenDidYouKnow()
+        {
+            DidYouKnowOverlay.Open();
         }
 
         public void Quiz()

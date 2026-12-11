@@ -246,7 +246,7 @@ namespace TrafficTown2D.Editor
         {
             GameObject signsGroup = ResetVisualGroup(parent, "TrafficSigns");
             CreateSignPost(signsGroup.transform, "StopSign", new Vector3(-2.2f, -2.8f, 0f), new Color(0.85f, 0.12f, 0.12f, 1f), "STOP", false);
-            CreateSignPost(signsGroup.transform, "CrossingSign", new Vector3(-1.2f, 2.6f, 0f), new Color(0.12f, 0.45f, 0.85f, 1f), "XING", true);
+            CreateSignPost(signsGroup.transform, "CrossingSign", new Vector3(-1.2f, 3.18f, 0f), new Color(0.12f, 0.45f, 0.85f, 1f), "XING", true);
             CreateSignPost(signsGroup.transform, "SpeedLimitSign", new Vector3(2.2f, -2.8f, 0f), Color.white, "30", false);
         }
 
@@ -282,7 +282,7 @@ namespace TrafficTown2D.Editor
         private static TrafficLightController CreateTrafficLight(Transform parent)
         {
             GameObject objectRoot = FindOrCreateChild(parent, "TrafficLight");
-            objectRoot.transform.position = new Vector3(3.6f, 2.45f, 0f);
+            objectRoot.transform.position = new Vector3(3.6f, 4.10f, 0f);
             RemoveUnexpectedTrafficLightChildren(objectRoot.transform);
 
             TrafficLightController controller = GetOrAdd(objectRoot, typeof(TrafficLightController)) as TrafficLightController;
@@ -318,8 +318,8 @@ namespace TrafficTown2D.Editor
 
         private static void CreateTrafficLightSupport(Transform parent)
         {
-            CreateWorldSprite(parent, "TrafficLightPost", new Vector3(0f, -1.78f, 0f), new Vector3(0.13f, 1.55f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 18, false);
-            CreateWorldSprite(parent, "TrafficLightBase", new Vector3(0f, -2.58f, 0f), new Vector3(0.72f, 0.13f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 18, false);
+            CreateWorldSprite(parent, "TrafficLightPost", new Vector3(0f, -1.45f, 0f), new Vector3(0.13f, 0.75f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 18, false);
+            CreateWorldSprite(parent, "TrafficLightBase", new Vector3(0f, -1.85f, 0f), new Vector3(0.72f, 0.13f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 18, false);
         }
 
         private static SpriteRenderer CreateTrafficLightLens(Transform parent, string name, string legacyName, Vector3 position, Color color, bool active)
@@ -406,13 +406,13 @@ namespace TrafficTown2D.Editor
         private static PedestrianSignalController CreatePedestrianSignal(Transform parent, TrafficLightController light)
         {
             GameObject root = FindOrCreateChild(parent, "PedestrianSignal");
-            root.transform.position = new Vector3(-3.05f, 2.25f, 0f);
+            root.transform.position = new Vector3(-3.05f, 3.70f, 0f);
             ClearChildren(root.transform);
             PedestrianSignalController signal = GetOrAdd(root, typeof(PedestrianSignalController)) as PedestrianSignalController;
             SetReference(signal, "trafficLight", light);
             CreateWorldSprite(root.transform, "Housing", new Vector3(0f, 0f, 0f), new Vector3(1.25f, 1.45f, 1f), new Color(0.06f, 0.065f, 0.07f, 1f), 18, false);
-            CreateWorldSprite(root.transform, "Post", new Vector3(0f, -1.2f, 0f), new Vector3(0.12f, 1.0f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 17, false);
-            CreateWorldSprite(root.transform, "Base", new Vector3(0f, -1.72f, 0f), new Vector3(0.72f, 0.12f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 17, false);
+            CreateWorldSprite(root.transform, "Post", new Vector3(0f, -1.05f, 0f), new Vector3(0.12f, 0.70f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 17, false);
+            CreateWorldSprite(root.transform, "Base", new Vector3(0f, -1.42f, 0f), new Vector3(0.72f, 0.12f, 1f), new Color(0.14f, 0.15f, 0.16f, 1f), 17, false);
             SpriteRenderer signalRenderer = CreateWorldSprite(root.transform, "Signal", new Vector3(0f, 0f, 0f), new Vector3(1.05f, 1.15f, 1f), new Color(0.19f, 0.05f, 0.04f, 1f), 19, false).GetComponent<SpriteRenderer>();
             SpriteRenderer walkRenderer = CreateWorldSprite(root.transform, "WalkLight", new Vector3(0f, 0.34f, 0f), new Vector3(0.85f, 0.34f, 1f), new Color(0.2f, 0.8f, 0.35f, 1f), 20, false).GetComponent<SpriteRenderer>();
             SpriteRenderer dontWalkRenderer = CreateWorldSprite(root.transform, "DontWalkLight", new Vector3(0f, -0.34f, 0f), new Vector3(0.85f, 0.34f, 1f), new Color(0.19f, 0.05f, 0.04f, 1f), 20, false).GetComponent<SpriteRenderer>();

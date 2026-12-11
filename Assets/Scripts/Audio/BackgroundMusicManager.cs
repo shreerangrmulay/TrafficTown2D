@@ -1,41 +1,68 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TrafficTown2D.Core;
 
 namespace TrafficTown2D.Audio
 {
     /// <summary>
-    /// Persistent singleton managing background music (BGM) across MainMenu, Quiz, and Levels 1-10.
-    /// Features dual-AudioSource 1.0s smooth crossfading, low non-intrusive baseline volume (0.25f),
-    /// and automatic non-invasive SFX ducking (drops to 0.07f over 0.15s, restores over 0.5s).
+    /// Persistent singleton managing background music (BGM) across MainMenu, Quiz, DidYouKnow, and Levels 1-14.
+    /// Features dual-AudioSource 1.0s smooth crossfading, user-configurable baseline volume (default 0.35f),
+    /// single-AudioListener enforcement, and automatic SFX ducking with an audible minimum floor.
     /// </summary>
     public class BackgroundMusicManager : MonoBehaviour
     {
         public static BackgroundMusicManager Instance { get; private set; }
 
-        private const float BaselineVolume = 0.25f;
-        private const float DuckedVolume = 0.07f;
-        private const float DuckDownDuration = 0.15f;
-        private const float RestoreDuration = 0.50f;
+        public const string MusicVolumePrefKey = "TT2D_MusicVolume";
+        public const string MasterSoundMutedPrefKey = "TT2D_MasterSoundMuted";
+        public const float DefaultMusicVolume = 0.35f;
+
+        private const float MinAudibleDuckFloor = 0.05f;
+        private const float DuckMultiplier = 0.25f;
+        private const float DuckDownDuration = 0.12f;
+        private const float RestoreDuration = 0.45f;
         private const float CrossfadeDuration = 1.0f;
         private const float SfxPollInterval = 0.10f;
+
+        public static event System.Action AudioSettingsChanged;
 
         private AudioSource bgmSourceA;
         private AudioSource bgmSourceB;
         private bool usingSourceA = true;
 
         private BgmTrackId? currentTrackId;
-        private float currentMasterVolume = BaselineVolume;
+        private float currentMasterVolume = DefaultMusicVolume;
         private float crossfadeAlpha = 1f;
         private bool isCrossfading;
         private float pollTimer;
+        private float explicitDuckTimer;
         private bool anySfxPlaying;
 
+        public float MusicVolume { get; private set; } = DefaultMusicVolume;
+        public bool IsMuted { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void AutoInitialize()
+        private static void AutoInitializeBeforeScene()
         {
-            if (Instance != null) return;
+            EnsureInstance();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AutoInitializeAfterScene()
+        {
+            BackgroundMusicManager mgr = EnsureInstance();
+            if (mgr != null)
+            {
+                mgr.EnsureSingleAudioListener();
+                mgr.UpdateTrackForScene(SceneManager.GetActiveScene().name);
+            }
+        }
+
+        public static BackgroundMusicManager EnsureInstance()
+        {
+            if (Instance != null) return Instance;
             GameObject go = new GameObject("BackgroundMusicManager");
-            go.AddComponent<BackgroundMusicManager>();
+            return go.AddComponent<BackgroundMusicManager>();
         }
 
         private void Awake()
@@ -48,14 +75,19 @@ namespace TrafficTown2D.Audio
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            LoadAudioPreferences();
             SetupAudioSources();
+            EnsureSingleAudioListener();
 
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            GameSettingsManager.SettingsChanged -= OnGameSettingsChanged;
+            GameSettingsManager.SettingsChanged += OnGameSettingsChanged;
         }
 
         private void Start()
         {
+            EnsureSingleAudioListener();
             UpdateTrackForScene(SceneManager.GetActiveScene().name);
         }
 
@@ -64,7 +96,117 @@ namespace TrafficTown2D.Audio
             if (Instance == this)
             {
                 SceneManager.sceneLoaded -= OnSceneLoaded;
+                GameSettingsManager.SettingsChanged -= OnGameSettingsChanged;
                 Instance = null;
+            }
+        }
+
+        private void LoadAudioPreferences()
+        {
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePrefKey, DefaultMusicVolume));
+            if (PlayerPrefs.HasKey(MasterSoundMutedPrefKey))
+            {
+                IsMuted = PlayerPrefs.GetInt(MasterSoundMutedPrefKey, 0) == 1;
+            }
+            else
+            {
+                IsMuted = !GameSettingsManager.MasterAudioEnabled;
+                PlayerPrefs.SetInt(MasterSoundMutedPrefKey, IsMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+
+            currentMasterVolume = IsMuted ? 0f : MusicVolume;
+            ApplyListenerMuteState();
+        }
+
+        private void OnGameSettingsChanged()
+        {
+            bool shouldBeMuted = !GameSettingsManager.MasterAudioEnabled;
+            if (IsMuted != shouldBeMuted)
+            {
+                IsMuted = shouldBeMuted;
+                PlayerPrefs.SetInt(MasterSoundMutedPrefKey, IsMuted ? 1 : 0);
+                PlayerPrefs.Save();
+                ApplyListenerMuteState();
+                AudioSettingsChanged?.Invoke();
+            }
+        }
+
+        public void SetMusicVolume(float volume)
+        {
+            float clamped = Mathf.Clamp01(volume);
+            if (Mathf.Approximately(MusicVolume, clamped)) return;
+            MusicVolume = clamped;
+            PlayerPrefs.SetFloat(MusicVolumePrefKey, clamped);
+            PlayerPrefs.Save();
+            AudioSettingsChanged?.Invoke();
+        }
+
+        public void SetMuted(bool muted)
+        {
+            if (IsMuted == muted && GameSettingsManager.MasterAudioEnabled == !muted) return;
+            IsMuted = muted;
+            PlayerPrefs.SetInt(MasterSoundMutedPrefKey, muted ? 1 : 0);
+            PlayerPrefs.Save();
+
+            if (GameSettingsManager.MasterAudioEnabled != !muted)
+            {
+                GameSettingsManager.MasterAudioEnabled = !muted;
+            }
+            else
+            {
+                ApplyListenerMuteState();
+            }
+
+            AudioSettingsChanged?.Invoke();
+        }
+
+        public void ToggleMuted()
+        {
+            SetMuted(!IsMuted);
+        }
+
+        /// <summary>Notifies the manager that a gameplay SFX is playing so music ducks smoothly without cutting out.</summary>
+        public void NotifySfxPlaying(float durationSeconds = 1.0f)
+        {
+            explicitDuckTimer = Mathf.Max(explicitDuckTimer, Mathf.Clamp(durationSeconds, 0.2f, 8.0f));
+            anySfxPlaying = true;
+        }
+
+        private void ApplyListenerMuteState()
+        {
+            AudioListener.pause = IsMuted;
+            AudioListener.volume = IsMuted ? 0f : 1f;
+        }
+
+        public void EnsureSingleAudioListener()
+        {
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (listeners == null || listeners.Length == 0)
+            {
+                Camera mainCam = Camera.main;
+                GameObject host = mainCam != null ? mainCam.gameObject : gameObject;
+                if (host.GetComponent<AudioListener>() == null)
+                {
+                    host.AddComponent<AudioListener>();
+                }
+                return;
+            }
+
+            if (listeners.Length > 1)
+            {
+                AudioListener keep = null;
+                Camera mainCam = Camera.main;
+                if (mainCam != null) keep = mainCam.GetComponent<AudioListener>();
+                if (keep == null) keep = listeners[0];
+
+                for (int i = 0; i < listeners.Length; i++)
+                {
+                    if (listeners[i] != null && listeners[i] != keep)
+                    {
+                        Destroy(listeners[i]);
+                    }
+                }
             }
         }
 
@@ -89,7 +231,16 @@ namespace TrafficTown2D.Audio
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            UpdateTrackForScene(scene.name);
+            try
+            {
+                EnsureSingleAudioListener();
+                ApplyListenerMuteState();
+                UpdateTrackForScene(scene.name);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+            }
         }
 
         /// <summary>Switches to the designated BGM track for a scene name (no-op if already playing that track).</summary>
@@ -185,17 +336,31 @@ namespace TrafficTown2D.Audio
         {
             float dt = Time.unscaledDeltaTime;
 
+            if (explicitDuckTimer > 0f)
+            {
+                explicitDuckTimer = Mathf.Max(0f, explicitDuckTimer - dt);
+            }
+
             pollTimer += dt;
             if (pollTimer >= SfxPollInterval)
             {
                 pollTimer = 0f;
-                anySfxPlaying = DetectActiveNonBgmSfx();
+                anySfxPlaying = explicitDuckTimer > 0f || DetectActiveNonBgmSfx();
+            }
+            else if (explicitDuckTimer > 0f)
+            {
+                anySfxPlaying = true;
             }
 
-            float targetGain = anySfxPlaying ? DuckedVolume : BaselineVolume;
-            float speed = anySfxPlaying
-                ? (BaselineVolume - DuckedVolume) / DuckDownDuration
-                : (BaselineVolume - DuckedVolume) / RestoreDuration;
+            float baselineTarget = IsMuted ? 0f : MusicVolume;
+            float duckedTarget = (IsMuted || MusicVolume <= 0.001f)
+                ? 0f
+                : Mathf.Min(MusicVolume, Mathf.Max(MinAudibleDuckFloor, MusicVolume * DuckMultiplier));
+
+            float targetGain = anySfxPlaying ? duckedTarget : baselineTarget;
+            float delta = Mathf.Abs(baselineTarget - duckedTarget);
+            float duration = anySfxPlaying ? DuckDownDuration : RestoreDuration;
+            float speed = Mathf.Max(0.25f, delta / Mathf.Max(0.05f, duration));
 
             currentMasterVolume = Mathf.MoveTowards(currentMasterVolume, targetGain, speed * dt);
 

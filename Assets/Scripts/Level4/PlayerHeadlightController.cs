@@ -70,11 +70,11 @@ namespace TrafficTown2D.Level4
             bool toggleHeadlights = false;
             bool toggleBeam = false;
 
-            // 1. Modern Input System
+            // 1. Modern Input System (L = Headlights, F = High/Low Beam; decoupled from H = Hazard)
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.hKey.wasPressedThisFrame) toggleHeadlights = true;
+                if (kb.lKey.wasPressedThisFrame) toggleHeadlights = true;
                 if (kb.fKey.wasPressedThisFrame) toggleBeam = true;
             }
 
@@ -83,7 +83,7 @@ namespace TrafficTown2D.Level4
             {
                 try
                 {
-                    if (Input.GetKeyDown(KeyCode.H)) toggleHeadlights = true;
+                    if (Input.GetKeyDown(KeyCode.L)) toggleHeadlights = true;
                     if (Input.GetKeyDown(KeyCode.F)) toggleBeam = true;
                 }
                 catch
@@ -92,7 +92,7 @@ namespace TrafficTown2D.Level4
                 }
             }
 
-            if (TrafficTown2D.Core.GameInputHelper.WasVirtualHDown()) toggleHeadlights = true;
+            if (TrafficTown2D.Core.GameInputHelper.WasVirtualLDown()) toggleHeadlights = true;
             if (TrafficTown2D.Core.GameInputHelper.WasVirtualFDown()) toggleBeam = true;
 
             if (toggleHeadlights)
@@ -148,22 +148,24 @@ namespace TrafficTown2D.Level4
             {
                 case HeadlightMode.Off:
                     SetLightsActive(false, 0f, 0f);
-                    SetBeamConesActive(false, Vector3.one, 0f);
+                    SetBeamConesActive(false, 0f, 0f, 0f);
                     SetBulbsColor(bulbOffColor);
                     break;
 
                 case HeadlightMode.LowBeam:
                     SetLightsActive(true, lowBeamRange, lowBeamIntensity, lowBeamOuterAngle);
-                    SetBeamConesActive(true, lowBeamConeScale, lowBeamConeAlpha);
+                    SetBeamConesActive(true, 2.5f, 10.0f, Mathf.Max(lowBeamConeAlpha, 0.58f));
                     SetBulbsColor(bulbOnColor);
                     break;
 
                 case HeadlightMode.HighBeam:
                     SetLightsActive(true, highBeamRange, highBeamIntensity, highBeamOuterAngle);
-                    SetBeamConesActive(true, highBeamConeScale, highBeamConeAlpha);
+                    SetBeamConesActive(true, 3.8f, 19.0f, Mathf.Max(highBeamConeAlpha, 0.78f));
                     SetBulbsColor(new Color(1f, 1f, 1f, 1f));
                     break;
             }
+
+            Level4Bootstrap.UpdateNightDarkness(currentMode);
         }
 
         private void SetLightsActive(bool active, float range, float intensity, float outerAngle = 50f)
@@ -205,31 +207,30 @@ namespace TrafficTown2D.Level4
             }
         }
 
-        private void SetBeamConesActive(bool active, Vector3 scale, float alpha)
+        private void SetBeamConesActive(bool active, float worldWidth, float worldLength, float alpha)
         {
-            if (leftBeamCone != null)
-            {
-                leftBeamCone.enabled = active;
-                if (active)
-                {
-                    leftBeamCone.transform.localScale = scale;
-                    Color c = beamWarmColor;
-                    c.a = alpha;
-                    leftBeamCone.color = c;
-                }
-            }
+            ConfigureSingleBeamCone(leftBeamCone, -0.62f, active, worldWidth, worldLength, alpha);
+            ConfigureSingleBeamCone(rightBeamCone, 0.62f, active, worldWidth, worldLength, alpha);
+        }
 
-            if (rightBeamCone != null)
-            {
-                rightBeamCone.enabled = active;
-                if (active)
-                {
-                    rightBeamCone.transform.localScale = scale;
-                    Color c = beamWarmColor;
-                    c.a = alpha;
-                    rightBeamCone.color = c;
-                }
-            }
+        private void ConfigureSingleBeamCone(SpriteRenderer cone, float xOffset, bool active, float worldWidth, float worldLength, float alpha)
+        {
+            if (cone == null) return;
+            cone.enabled = active;
+            if (!active) return;
+
+            cone.sortingOrder = 8; // Above NightDarknessOverlay (6) & road (-10..-1), below PlayerCar (10)
+            float spriteW = cone.sprite != null ? Mathf.Max(0.01f, cone.sprite.bounds.size.x) : 1f;
+            float spriteH = cone.sprite != null ? Mathf.Max(0.01f, cone.sprite.bounds.size.y) : 1f;
+
+            cone.transform.localRotation = Quaternion.identity;
+            cone.transform.localScale = new Vector3(worldWidth / spriteW, worldLength / spriteH, 1f);
+            // Narrow tip starts right at the front bumper (y = 1.55f) and projects strictly forward (+Y)
+            cone.transform.localPosition = new Vector3(xOffset, 1.55f + (worldLength * 0.5f), -0.01f);
+
+            Color c = beamWarmColor;
+            c.a = alpha;
+            cone.color = c;
         }
 
         private void SetBulbsColor(Color color)

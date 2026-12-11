@@ -1,9 +1,177 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityEngine;
 using TMPro;
 
 namespace TrafficTown2D.UI
 {
+    /// <summary>
+    /// Non-overwriting, tap-to-dismiss feedback banner queue shared across all 14 levels.
+    /// Guarantees 4.6s–5.8s readability per message with a smooth 0.35s fade-out.
+    /// </summary>
+    public sealed class FeedbackBannerQueue : MonoBehaviour, IPointerClickHandler
+    {
+        private struct Entry
+        {
+            public string message;
+            public bool isWarning;
+            public float duration;
+            public Action<string, bool> applyVisuals;
+        }
+
+        private readonly Queue<Entry> queue = new Queue<Entry>();
+        private Coroutine runner;
+        private CanvasGroup canvasGroup;
+        private GameObject panelRoot;
+        private string activeMessage;
+        private string lastQueuedMessage;
+        private bool dismissRequested;
+
+        public static FeedbackBannerQueue Attach(GameObject bannerGo, CanvasGroup group = null)
+        {
+            if (bannerGo == null) return null;
+            FeedbackBannerQueue q = bannerGo.GetComponent<FeedbackBannerQueue>();
+            if (q == null) q = bannerGo.AddComponent<FeedbackBannerQueue>();
+            q.panelRoot = bannerGo;
+            q.canvasGroup = group != null ? group : (bannerGo.GetComponent<CanvasGroup>() ?? bannerGo.AddComponent<CanvasGroup>());
+            Image img = bannerGo.GetComponent<Image>();
+            if (img != null) img.raycastTarget = true;
+            return q;
+        }
+
+        public static float ComputeReadableDuration(string message, bool isWarning)
+        {
+            if (string.IsNullOrEmpty(message)) return 4.8f;
+            int words = message.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            if (words >= 7 || message.Length >= 44) return 5.8f;
+            return isWarning ? 4.6f : 5.2f;
+        }
+
+        public void Enqueue(string message, bool isWarning, Action<string, bool> applyVisuals, float? customDuration = null)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+
+            if (isWarning)
+            {
+                // Preempt immediately: never queue red violation alerts behind older tips or missions
+                ClearAll();
+            }
+            else if ((runner != null && message == activeMessage) || (queue.Count > 0 && message == lastQueuedMessage))
+            {
+                return;
+            }
+            if (queue.Count >= 4)
+            {
+                queue.Dequeue();
+            }
+
+            lastQueuedMessage = message;
+            queue.Enqueue(new Entry
+            {
+                message = message,
+                isWarning = isWarning,
+                duration = customDuration ?? ComputeReadableDuration(message, isWarning),
+                applyVisuals = applyVisuals
+            });
+
+            if (panelRoot == null) panelRoot = gameObject;
+            if (!panelRoot.activeSelf) panelRoot.SetActive(true);
+            if (!gameObject.activeInHierarchy) return;
+
+            if (runner == null)
+            {
+                runner = StartCoroutine(ProcessQueueRoutine());
+            }
+        }
+
+        public static void ClearAllInScene()
+        {
+            FeedbackBannerQueue[] queues = UnityEngine.Object.FindObjectsByType<FeedbackBannerQueue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < queues.Length; i++)
+            {
+                if (queues[i] != null) queues[i].ClearAll();
+            }
+        }
+
+        public void ClearAll()
+        {
+            if (runner != null) StopCoroutine(runner);
+            runner = null;
+            queue.Clear();
+            activeMessage = null;
+            lastQueuedMessage = null;
+            dismissRequested = false;
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+                canvasGroup.blocksRaycasts = false;
+            }
+            if (panelRoot != null) panelRoot.SetActive(false);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            dismissRequested = true;
+        }
+
+        private IEnumerator ProcessQueueRoutine()
+        {
+            while (queue.Count > 0)
+            {
+                Entry item = queue.Dequeue();
+                activeMessage = item.message;
+                dismissRequested = false;
+
+                if (panelRoot != null && !panelRoot.activeSelf) panelRoot.SetActive(true);
+                item.applyVisuals?.Invoke(item.message, item.isWarning);
+
+                if (canvasGroup != null)
+                {
+                    canvasGroup.blocksRaycasts = true;
+                    float startA = canvasGroup.alpha;
+                    float t = 0f;
+                    while (t < 0.2f && !dismissRequested)
+                    {
+                        t += Time.unscaledDeltaTime;
+                        canvasGroup.alpha = Mathf.Lerp(startA, 1f, Mathf.Clamp01(t / 0.2f));
+                        yield return null;
+                    }
+                    canvasGroup.alpha = 1f;
+                }
+
+                float waitElapsed = 0f;
+                while (waitElapsed < item.duration && !dismissRequested)
+                {
+                    waitElapsed += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                if (queue.Count == 0 && canvasGroup != null)
+                {
+                    float fadeElapsed = 0f;
+                    float startA = canvasGroup.alpha;
+                    while (fadeElapsed < 0.35f)
+                    {
+                        fadeElapsed += Time.unscaledDeltaTime;
+                        canvasGroup.alpha = Mathf.Lerp(startA, 0f, Mathf.Clamp01(fadeElapsed / 0.35f));
+                        yield return null;
+                    }
+                    canvasGroup.alpha = 0f;
+                }
+            }
+
+            activeMessage = null;
+            lastQueuedMessage = null;
+            dismissRequested = false;
+            if (canvasGroup != null) canvasGroup.blocksRaycasts = false;
+            if (panelRoot != null) panelRoot.SetActive(false);
+            runner = null;
+        }
+    }
+
     public sealed class FeedbackController : MonoBehaviour
     {
         [SerializeField] private GameObject bannerPanel;
@@ -11,40 +179,45 @@ namespace TrafficTown2D.UI
         [SerializeField] private TMP_Text iconText;
         [SerializeField] private TMP_Text feedbackText;
         [SerializeField] private CanvasGroup canvasGroup;
-        [SerializeField] private float visibleSeconds = 2.4f;
-        [SerializeField] private float fadeSeconds = 0.18f;
+        [SerializeField] private float visibleSeconds = 5.2f;
+        [SerializeField] private float fadeSeconds = 0.35f;
 
-        private Coroutine feedbackRoutine;
+        private FeedbackBannerQueue bannerQueue;
         private GameObject targetPanel;
         private TMP_Text targetText;
-        private string lastShownMessage;
-        private float lastShownUnscaledTime = -10f;
 
         public void Show(string message)
         {
             if (string.IsNullOrEmpty(message)) return;
-            if (message == lastShownMessage && (Time.unscaledTime - lastShownUnscaledTime) < 1.2f && targetPanel != null && targetPanel.activeSelf)
-            {
-                return;
-            }
+            bool warning = !(IsPositive(message) && !message.Contains("(-")) && IsWarning(message);
+            Show(message, warning);
+        }
+
+        public void Show(string message, bool isWarning)
+        {
+            if (string.IsNullOrEmpty(message)) return;
 
             ResolveReferences();
             if (targetText == null) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
             if (!gameObject.activeInHierarchy) return;
 
-            lastShownMessage = message;
-            lastShownUnscaledTime = Time.unscaledTime;
+            if (bannerQueue == null)
+            {
+                bannerQueue = FeedbackBannerQueue.Attach(targetPanel, canvasGroup);
+            }
 
-            targetPanel.SetActive(true);
-            if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
+            bannerQueue.Enqueue(message, isWarning, ApplyBannerVisuals);
+        }
 
-            bool warning = IsWarning(message);
+        private void ApplyBannerVisuals(string message, bool warning)
+        {
             bool positive = !warning && IsPositive(message);
             Image bannerImg = targetPanel.GetComponent<Image>();
             if (bannerImg != null)
             {
                 bannerImg.color = warning ? ThemeColors.LightCoral : (positive ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                bannerImg.raycastTarget = true;
                 StickerAssetFactory.ApplyPillOutline(targetPanel, warning ? ThemeColors.Crimson : (positive ? ThemeColors.Emerald : ThemeColors.SkyBlue));
             }
             Color fg = warning ? ThemeColors.LightTextDanger : (positive ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
@@ -56,13 +229,11 @@ namespace TrafficTown2D.UI
 
             targetText.color = fg;
             targetText.text = message;
-            feedbackRoutine = StartCoroutine(ShowRoutine());
         }
 
         public void Clear()
         {
-            if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
-            feedbackRoutine = null;
+            bannerQueue?.ClearAll();
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
@@ -100,31 +271,6 @@ namespace TrafficTown2D.UI
                 canvasGroup = targetPanel.GetComponent<CanvasGroup>();
             }
             RestyleFeedbackBanner();
-        }
-
-        private System.Collections.IEnumerator ShowRoutine()
-        {
-            yield return FadeTo(1f);
-            yield return new WaitForSecondsRealtime(visibleSeconds);
-            yield return FadeTo(0f);
-            feedbackRoutine = null;
-            targetPanel.SetActive(false);
-        }
-
-        private System.Collections.IEnumerator FadeTo(float targetAlpha)
-        {
-            if (canvasGroup == null) yield break;
-
-            float startAlpha = canvasGroup.alpha;
-            float elapsed = 0f;
-            while (elapsed < fadeSeconds)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(elapsed / fadeSeconds));
-                yield return null;
-            }
-
-            canvasGroup.alpha = targetAlpha;
         }
 
         private static bool IsWarning(string message)

@@ -36,7 +36,7 @@ namespace TrafficTown2D.Level3
         // State
         private MissionConfig[] missions;
         private int currentMissionIndex = 1; // 1 to 5
-        private int totalScore = 100;
+        private int totalScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         private int safetyScore = 100;
         private int safeActionsCount = 0;
         private int violationsCount = 0;
@@ -73,6 +73,7 @@ namespace TrafficTown2D.Level3
 
         // Collision cooldown
         private float collisionCooldown;
+        private float nextFinalSpeedPenaltyTime;
 
         // Controlled mission transition flags
         private Coroutine activeTransitionRoutine;
@@ -144,9 +145,17 @@ namespace TrafficTown2D.Level3
 
             if (collisionCooldown > 0f) collisionCooldown -= Time.deltaTime;
 
-            // Failsafe finish line check: if player has crossed the finish line gantry, complete immediately!
+            // Failsafe finish line check: mark Mission 5 before completing!
             if (playerY >= finishLineY)
             {
+                if (!mission5Completed)
+                {
+                    mission5Completed = true;
+                    bool safe = (violationsCount - violationsAtMission5Start) == 0;
+                    missionStatus[4] = safe ? 1 : 2;
+                    if (safe) totalScore = Mathf.Clamp(totalScore + 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                    uiController.SetMissionGoalStatus(missionStatus[4]);
+                }
                 CompleteLevel();
                 return;
             }
@@ -489,6 +498,12 @@ namespace TrafficTown2D.Level3
                 uiController.ShowFeedback("FINAL CITY DRIVE: Obey 30 km/h speed limit and reach the finish line!", false);
             }
 
+            if (finalZoneEntered && playerSpeed > 32f && Time.unscaledTime >= nextFinalSpeedPenaltyTime)
+            {
+                nextFinalSpeedPenaltyTime = Time.unscaledTime + 2.5f;
+                DeductSafety(10, $"OVERSPEEDING ({Mathf.RoundToInt(playerSpeed)} km/h)! Final City Drive limit is 30 km/h!");
+            }
+
             if (!finalPedestrianTriggered && playerY >= 110f && finalPedestrian != null)
             {
                 finalPedestrianTriggered = true;
@@ -523,7 +538,7 @@ namespace TrafficTown2D.Level3
 
             if (rewardPoints > 0)
             {
-                totalScore = Mathf.Clamp(totalScore + rewardPoints, 0, 500);
+                totalScore = Mathf.Clamp(totalScore + rewardPoints, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
                 uiController.UpdateScoreAndSafety(totalScore, safetyScore);
                 uiController.ShowFeedback($"MISSION {prevIndex} COMPLETE! +{rewardPoints} PTS", false);
             }
@@ -553,7 +568,7 @@ namespace TrafficTown2D.Level3
         public void AwardSafety(int points, string message)
         {
             safeActionsCount++;
-            totalScore = Mathf.Clamp(totalScore + points, 0, 500);
+            totalScore = Mathf.Clamp(totalScore + 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             safetyScore = Mathf.Clamp(safetyScore + 10, 0, 100);
             uiController.UpdateScoreAndSafety(totalScore, safetyScore);
             uiController.ShowFeedback(message, false);
@@ -562,8 +577,8 @@ namespace TrafficTown2D.Level3
         public void DeductSafety(int points, string message)
         {
             violationsCount++;
-            totalScore = Mathf.Max(0, totalScore - points);
-            safetyScore = Mathf.Max(0, safetyScore - points);
+            totalScore = Mathf.Clamp(totalScore - 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            safetyScore = Mathf.Max(0, safetyScore - 10);
             uiController.UpdateScoreAndSafety(totalScore, safetyScore);
             uiController.ShowFeedback(message, true);
         }
@@ -571,6 +586,14 @@ namespace TrafficTown2D.Level3
         private void HandleCarCollision(Collision2D collision)
         {
             if (isLevelCompleted || collisionCooldown > 0f) return;
+            if (collision != null && collision.collider != null)
+            {
+                Level3TopDownVehicle otherVehicle = collision.collider.GetComponentInParent<Level3TopDownVehicle>();
+                if (otherVehicle != null && otherVehicle.Category == VehicleCategory.Ambulance)
+                {
+                    return; // Ambulance handles its own single -10 penalty with 2.5s cooldown
+                }
+            }
             collisionCooldown = 1.8f;
 
             if (cameraFollow != null)
@@ -592,19 +615,25 @@ namespace TrafficTown2D.Level3
                 playerCar.SetControlEnabled(false);
             }
 
-            totalScore = Mathf.Clamp(totalScore + 30, 0, 500); // Finish line bonus
-            uiController.UpdateScoreAndSafety(totalScore, safetyScore);
-
             int completedCount = 0;
             for (int i = 0; i < 5; i++)
             {
                 if (missionStatus[i] == 1) completedCount++;
             }
-            bool canAdvance = completedCount >= 5;
+
+            if (completedCount >= 5)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (violationsCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                totalScore = expectedCeiling;
+            }
+            totalScore = Mathf.Clamp(totalScore, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            uiController.UpdateScoreAndSafety(totalScore, safetyScore);
+
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedCount, 5);
+            bool canAdvance = stars >= 1;
 
             if (canAdvance)
             {
-                int stars = (safetyScore >= 80 && violationsCount <= 1) ? 3 : (safetyScore >= 50 ? 2 : 1);
                 if (stars > PlayerPrefs.GetInt("Level_3_Stars", 0)) PlayerPrefs.SetInt("Level_3_Stars", stars);
                 if (totalScore > PlayerPrefs.GetInt("Level_3_Score", 0)) PlayerPrefs.SetInt("Level_3_Score", totalScore);
                 PlayerPrefs.SetInt("Level_3_Completed", 1);

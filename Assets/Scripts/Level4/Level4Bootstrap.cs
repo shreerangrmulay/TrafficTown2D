@@ -48,9 +48,68 @@ namespace TrafficTown2D.Level4
 
         public static void EnsureLevel4CameraAndInput()
         {
-            EnsureCamera();
+            Camera cam = EnsureCamera();
+            EnsureNightDarknessOverlay(cam);
             PatchLevel4IndianLeftLaneAndIntersection();
             LevelIntroController.HealRuntimeCanvasAndInput(null);
+        }
+
+        private static SpriteRenderer nightDarknessOverlay;
+        private static Sprite runtimeSquareSprite;
+
+        private static Sprite GetOrCreateRuntimeSquareSprite()
+        {
+            if (runtimeSquareSprite != null) return runtimeSquareSprite;
+            Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
+            tex.Apply();
+            runtimeSquareSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);
+            return runtimeSquareSprite;
+        }
+
+        private static void EnsureNightDarknessOverlay(Camera cam)
+        {
+            if (cam == null) return;
+            Transform existing = cam.transform.Find("NightDarknessOverlay");
+            GameObject overlayObj = existing != null ? existing.gameObject : new GameObject("NightDarknessOverlay");
+            if (existing == null)
+            {
+                overlayObj.transform.SetParent(cam.transform, false);
+            }
+            overlayObj.transform.localPosition = new Vector3(0f, 0f, 5f);
+            overlayObj.transform.localRotation = Quaternion.identity;
+            overlayObj.transform.localScale = new Vector3(70f, 45f, 1f);
+
+            SpriteRenderer sr = overlayObj.GetComponent<SpriteRenderer>();
+            if (sr == null) sr = overlayObj.AddComponent<SpriteRenderer>();
+            if (sr.sprite == null) sr.sprite = GetOrCreateRuntimeSquareSprite();
+            sr.sortingOrder = 6; // Above road/curbs/crosswalks (-10..-1), below headlight BeamCones (8) & PlayerCar (10)
+            nightDarknessOverlay = sr;
+
+            PlayerHeadlightController hl = Object.FindAnyObjectByType<PlayerHeadlightController>(FindObjectsInactive.Include);
+            UpdateNightDarkness(hl != null ? hl.CurrentMode : HeadlightMode.Off);
+        }
+
+        public static void UpdateNightDarkness(HeadlightMode mode)
+        {
+            if (nightDarknessOverlay == null)
+            {
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    Transform t = cam.transform.Find("NightDarknessOverlay");
+                    if (t != null) nightDarknessOverlay = t.GetComponent<SpriteRenderer>();
+                }
+            }
+            if (nightDarknessOverlay == null) return;
+
+            float alpha = mode switch
+            {
+                HeadlightMode.HighBeam => 0.24f,
+                HeadlightMode.LowBeam => 0.36f,
+                _ => 0.60f
+            };
+            nightDarknessOverlay.color = new Color(0.02f, 0.03f, 0.09f, alpha);
         }
 
         private static void PatchLevel4IndianLeftLaneAndIntersection()

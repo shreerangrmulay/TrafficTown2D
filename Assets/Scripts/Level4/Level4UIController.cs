@@ -290,17 +290,17 @@ namespace TrafficTown2D.Level4
             switch (mode)
             {
                 case HeadlightMode.Off:
-                    headlightBadgeText.text = "LIGHTS OFF [H]";
+                    headlightBadgeText.text = "LIGHTS OFF [L]";
                     headlightBadgeText.color = ThemeColors.LightTextDanger;
                     if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightCoral;
                     break;
                 case HeadlightMode.LowBeam:
-                    headlightBadgeText.text = "LOW BEAM [H]";
+                    headlightBadgeText.text = "LOW BEAM [L]";
                     headlightBadgeText.color = ThemeColors.LightTextPositive;
                     if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightMint;
                     break;
                 case HeadlightMode.HighBeam:
-                    headlightBadgeText.text = "HIGH BEAM [H]";
+                    headlightBadgeText.text = "HIGH BEAM [L]";
                     headlightBadgeText.color = ThemeColors.LightTextViolet;
                     if (headlightBadgeBackground != null) headlightBadgeBackground.color = ThemeColors.LightLavender;
                     break;
@@ -325,13 +325,22 @@ namespace TrafficTown2D.Level4
 
         public void ShowFeedback(string message, bool isPositive)
         {
+            if (feedbackBanner == null || string.IsNullOrEmpty(message)) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
             if (!gameObject.activeInHierarchy) return;
-            if (feedbackRoutine != null)
+
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner, feedbackGroup);
+            q.Enqueue(message, !isPositive, (msg, warn) =>
             {
-                StopCoroutine(feedbackRoutine);
-            }
-            feedbackRoutine = StartCoroutine(ShowFeedbackRoutine(message, isPositive));
+                bool pos = !warn;
+                RestyleFeedbackBanner(pos);
+                if (feedbackIconText != null)
+                {
+                    feedbackIconText.text = pos ? "OK" : "!";
+                    feedbackIconText.color = pos ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+                }
+                if (feedbackMessageText != null) feedbackMessageText.text = msg;
+            });
         }
 
         private IEnumerator ShowFeedbackRoutine(string message, bool isPositive)
@@ -424,7 +433,24 @@ namespace TrafficTown2D.Level4
             Time.timeScale = 0f;
             if (completionPanel != null) completionPanel.SetActive(false);
 
-            int starCount = safetyScore >= 85 ? 3 : safetyScore >= 60 ? 2 : 1;
+            int starCount = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            if (starCount >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(4, starCount, totalScore);
+            }
+            if (starCount < 2)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(starCount, completedMissions, totalMissions),
+                    OnRetryClicked,
+                    OnBackToMenuClicked
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
+
             GameObject winModal = StickerHUDHelper.CreateWinModal(
                 transform.parent ?? transform,
                 totalScore,

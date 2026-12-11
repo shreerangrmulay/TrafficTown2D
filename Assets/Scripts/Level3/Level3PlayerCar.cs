@@ -48,6 +48,10 @@ namespace TrafficTown2D.Level3
         private bool isBraking;
         private bool isOffRoad;
         private float collisionCooldown;
+        private float nextWrongLanePenaltyTime;
+        private float signaledOvertakeTimer;
+        private readonly VehicleReverseHelper reverseHelper = new VehicleReverseHelper();
+        private bool isReversing;
 
         [Header("Controls")]
         [SerializeField] private bool isControlEnabled = true;
@@ -83,7 +87,15 @@ namespace TrafficTown2D.Level3
             forwardSpeed = 0f;
             throttleInput = 0f;
             steerInput = 0f;
+            isBraking = false;
+            isReversing = false;
+            reverseHelper.Reset();
             if (rb != null) rb.linearVelocity = Vector2.zero;
+        }
+
+        private void OnDisable()
+        {
+            GameInputHelper.ClearActiveVehicleTelemetry();
         }
 
         [Header("Indicators & Signals")]
@@ -148,13 +160,20 @@ namespace TrafficTown2D.Level3
             {
                 throttleInput = 0f;
                 steerInput = 0f;
+                isBraking = false;
+                isReversing = false;
                 UpdateBrakeLights();
+                reverseHelper.UpdateReverseLights(transform, false, false);
+                GameInputHelper.SetActiveVehicleTelemetry(false, CurrentSpeedKmh);
                 SpeedChanged?.Invoke(CurrentSpeedKmh, currentSpeedLimitKmh);
                 return;
             }
 
             ReadInput();
             UpdateBrakeLights();
+            bool reverseLightsOn = isReversing || forwardSpeed < -0.05f;
+            reverseHelper.UpdateReverseLights(transform, reverseLightsOn, false);
+            GameInputHelper.SetActiveVehicleTelemetry(reverseLightsOn, CurrentSpeedKmh);
             UpdateEngineAudio();
 
             if (collisionCooldown > 0f)
@@ -162,7 +181,68 @@ namespace TrafficTown2D.Level3
                 collisionCooldown -= Time.deltaTime;
             }
 
+            CheckWrongLaneDriving();
             SpeedChanged?.Invoke(CurrentSpeedKmh, currentSpeedLimitKmh);
+        }
+
+        private void CheckWrongLaneDriving()
+        {
+            if (Mathf.Abs(forwardSpeed) < 0.35f)
+            {
+                signaledOvertakeTimer = 0f;
+                return;
+            }
+
+            // Indian LHT two-way road centered at X = 0: right-hand lane (X > 0.45f) is oncoming traffic.
+            // Allow brief signaled right-side overtake (max 3.0s) if right blinker is active.
+            if (transform.position.x > 0.45f)
+            {
+                if (RightSignalActive)
+                {
+                    signaledOvertakeTimer += Time.deltaTime;
+                    if (signaledOvertakeTimer < 3.0f) return;
+                }
+
+                if (Time.unscaledTime >= nextWrongLanePenaltyTime)
+                {
+                    nextWrongLanePenaltyTime = Time.unscaledTime + 2.5f;
+                    ReportWrongLaneViolation("Wrong Lane! Keep to your designated lane.");
+                }
+            }
+            else
+            {
+                signaledOvertakeTimer = 0f;
+            }
+        }
+
+        private static void ReportWrongLaneViolation(string message)
+        {
+            var levelUI = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.UI.LevelUIController>();
+            if (levelUI != null)
+            {
+                levelUI.ReportRuleViolation(message, 10);
+                return;
+            }
+
+            var l3Mgr = UnityEngine.Object.FindAnyObjectByType<Level3MissionManager>();
+            if (l3Mgr != null)
+            {
+                l3Mgr.DeductSafety(10, message);
+                return;
+            }
+
+            var l4Mgr = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level4.NightMissionManager>();
+            if (l4Mgr != null)
+            {
+                l4Mgr.ReportRuleViolation(message);
+                return;
+            }
+
+            var l3UI = UnityEngine.Object.FindAnyObjectByType<Level3UIController>();
+            if (l3UI != null) { l3UI.ShowFeedback(message, true); return; }
+
+            var l4UI = UnityEngine.Object.FindAnyObjectByType<TrafficTown2D.Level4.Level4UIController>();
+            if (l4UI != null) { l4UI.ShowFeedback(message, false); }
         }
 
         private void FixedUpdate()
@@ -216,7 +296,7 @@ namespace TrafficTown2D.Level3
             if (Mathf.Abs(vHoriz) > 0.01f) steerInput = Mathf.Clamp(steerInput - vHoriz, -1f, 1f);
             if (TrafficTown2D.Core.GameInputHelper.IsVirtualBrakeHeld())
             {
-                throttleInput = forwardSpeed > 0.15f ? -1f : 0f;
+                throttleInput = -1f;
             }
         }
 
@@ -229,46 +309,27 @@ namespace TrafficTown2D.Level3
                 effectiveMaxSpeed = Mathf.Min(maxSpeed * 0.45f, 3.5f);
             }
 
-            // Acceleration & Braking
-            if (throttleInput > 0.05f)
-            {
-                isBraking = false;
-                forwardSpeed += acceleration * throttleInput * Time.fixedDeltaTime;
-                if (forwardSpeed > effectiveMaxSpeed)
-                {
-                    forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, naturalDrag * Time.fixedDeltaTime);
-                }
-            }
-            else if (throttleInput < -0.05f)
-            {
-                if (forwardSpeed > 0.1f)
-                {
-                    // Braking
-                    isBraking = true;
-                    forwardSpeed -= brakingRate * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    if (forwardSpeed < 0f) forwardSpeed = 0f;
-                }
-                else
-                {
-                    // Reverse
-                    isBraking = false;
-                    forwardSpeed -= (acceleration * 0.6f) * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    forwardSpeed = Mathf.Max(forwardSpeed, -maxReverseSpeed);
-                }
-            }
-            else
-            {
-                // Coasting / Friction
-                isBraking = false;
-                float drag = isOffRoad ? naturalDrag * 2.5f : naturalDrag;
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, drag * Time.fixedDeltaTime);
-            }
+            float drag = isOffRoad ? naturalDrag * 2.5f : naturalDrag;
+            float reverseCap = Mathf.Min(maxReverseSpeed, VehicleReverseHelper.CarMaxReverseSpeedUnits);
+            reverseHelper.StepPhysics(
+                ref forwardSpeed,
+                throttleInput > 0.05f,
+                throttleInput < -0.05f,
+                false,
+                effectiveMaxSpeed,
+                reverseCap,
+                acceleration,
+                brakingRate,
+                drag,
+                Time.fixedDeltaTime,
+                out isBraking,
+                out isReversing);
 
-            // Steering (scales smoothly with forward speed, inverts slightly when reversing)
+            // Steering (scales smoothly with forward speed, inverts when reversing)
             if (Mathf.Abs(steerInput) > 0.05f && Mathf.Abs(forwardSpeed) > 0.08f)
             {
                 float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 3f);
-                float direction = forwardSpeed >= 0f ? 1f : -1f;
+                float direction = reverseHelper.GetSteeringDirection(forwardSpeed);
                 float rotationChange = steerInput * steeringSpeed * speedFactor * direction * Time.fixedDeltaTime;
                 rb.rotation += rotationChange;
             }
@@ -316,6 +377,21 @@ namespace TrafficTown2D.Level3
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
+            if (collision != null && collision.collider != null)
+            {
+                Level3TopDownVehicle otherVehicle = collision.collider.GetComponentInParent<Level3TopDownVehicle>();
+                if (otherVehicle != null && otherVehicle.Category == VehicleCategory.Ambulance)
+                {
+                    // Controlled stop on ambulance contact so player car does not slide across stop lines/crosswalks
+                    forwardSpeed = 0f;
+                    if (rb != null)
+                    {
+                        rb.linearVelocity = Vector2.zero;
+                        rb.angularVelocity = 0f;
+                    }
+                }
+            }
+
             if (collisionCooldown > 0f) return;
             collisionCooldown = 0.8f;
 

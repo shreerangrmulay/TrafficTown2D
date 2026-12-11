@@ -13,8 +13,8 @@ namespace TrafficTown2D.Level3
         public string objective;
         public float speedLimit = 40f;
         public int reward = 30;
-        public int speedingPenalty = 20;
-        public int mistakePenalty = 25;
+        public int speedingPenalty = 10;
+        public int mistakePenalty = 10;
     }
 
     [Serializable]

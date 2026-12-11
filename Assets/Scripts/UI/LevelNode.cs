@@ -105,12 +105,16 @@ namespace TrafficTown2D.UI
             {
                 if (titleLabelText == null) titleLabelText = whiteChipObject.transform.Find("NameLabel")?.GetComponent<TMP_Text>();
                 Transform starsRow = whiteChipObject.transform.Find("StarsRow");
-                if (starsRow != null && (starImages == null || starImages.Length == 0 || starImages[0] == null))
+                if (starsRow != null)
                 {
-                    starImages = new Image[3];
-                    for (int s = 0; s < 3; s++)
+                    starsRow.gameObject.SetActive(true);
+                    if (starImages == null || starImages.Length < 3 || starImages[0] == null || starImages[1] == null || starImages[2] == null)
                     {
-                        starImages[s] = starsRow.Find($"Star_{s}")?.GetComponent<Image>();
+                        starImages = new Image[3];
+                        for (int s = 0; s < 3; s++)
+                        {
+                            starImages[s] = starsRow.Find($"Star_{s}")?.GetComponent<Image>();
+                        }
                     }
                 }
             }
@@ -332,6 +336,8 @@ namespace TrafficTown2D.UI
             }
 
             int starsToShow = Mathf.Clamp(earnedStars, 0, 3);
+            Color goldStar = new Color32(0xFF, 0xD7, 0x00, 0xFF); // #FFD700
+            Color emptyStar = new Color32(0xCB, 0xD5, 0xE1, 0xFF); // #CBD5E1
             for (int i = 0; i < starImages.Length; i++)
             {
                 if (starImages[i] == null) continue;
@@ -339,13 +345,14 @@ namespace TrafficTown2D.UI
 
                 if (!isLocked && i < starsToShow)
                 {
-                    starImages[i].color = ThemeColors.WarmGold;
+                    starImages[i].color = goldStar;
                     if (starFilledSprite != null) starImages[i].sprite = starFilledSprite;
                 }
                 else
                 {
-                    starImages[i].color = ThemeColors.MenuLockedBlush;
+                    starImages[i].color = emptyStar;
                     if (starEmptySprite != null) starImages[i].sprite = starEmptySprite;
+                    else if (starFilledSprite != null) starImages[i].sprite = starFilledSprite;
                 }
             }
         }

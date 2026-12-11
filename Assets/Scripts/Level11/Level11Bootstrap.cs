@@ -43,7 +43,8 @@ namespace TrafficTown2D.Level11
         {
             if (scene.name == "Level11")
             {
-                EnsureLevel11Scene();
+                try { EnsureLevel11Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
@@ -62,8 +63,24 @@ namespace TrafficTown2D.Level11
             EnsureLevel11Scene();
         }
 
+        private static bool isEnsuringScene;
+
         /// <summary>Builds or ensures the complete Level 11 scene hierarchy.</summary>
         public static void EnsureLevel11Scene()
+        {
+            if (isEnsuringScene) return;
+            isEnsuringScene = true;
+            try
+            {
+                EnsureLevel11SceneInternal();
+            }
+            finally
+            {
+                isEnsuringScene = false;
+            }
+        }
+
+        private static void EnsureLevel11SceneInternal()
         {
             GameObject existingEnv = GameObject.Find("Environment");
             bool alreadyBuilt = existingEnv != null
@@ -624,6 +641,10 @@ namespace TrafficTown2D.Level11
             Navigation rnav = rb.navigation; rnav.mode = Navigation.Mode.None; rb.navigation = rnav;
             TMP_Text rTxt = CreateUIText(rightChip.transform, "Label", "RIGHT [E] >", 11f, TextAlignmentOptions.Center, ThemeColors.LightTextInk, FontStyles.Bold);
             StickerHUDHelper.SetFullScreen(rTxt.rectTransform);
+
+            helmetBtn.SetActive(false);
+            leftChip.SetActive(false);
+            rightChip.SetActive(false);
 
             endQuizModal = null;
         }

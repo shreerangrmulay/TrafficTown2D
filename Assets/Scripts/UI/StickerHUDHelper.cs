@@ -1,4 +1,6 @@
 using System;
+using TrafficTown2D.Core;
+using TrafficTown2D.Audio;
 
 
 
@@ -311,6 +313,7 @@ namespace TrafficTown2D.UI
 
 
         #endregion
+
 
 
 
@@ -852,6 +855,7 @@ namespace TrafficTown2D.UI
 
 
 
+
         #region Top-Left Mission / Objective Card
 
 
@@ -966,9 +970,9 @@ namespace TrafficTown2D.UI
 
 
 
-            float cardWidth = 292f;
+            float cardWidth = 348f;
             int count = (objectives != null && objectives.Length > 0) ? objectives.Length : 0;
-            float listHeight = count <= 1 ? 42f : (count == 2 ? 48f : (count == 3 ? 63f : (count * 17f)));
+            float listHeight = count <= 1 ? 56f : (count == 2 ? 78f : (count == 3 ? 98f : (count * 28f + 4f)));
             float cardHeight = 66f + listHeight;
             TMP_FontAsset font = GetFont();
 
@@ -1022,6 +1026,41 @@ namespace TrafficTown2D.UI
             pillTmp.alignment = TextAlignmentOptions.Center;
             pillTmp.color = ThemeColors.LightTextViolet;
             pillTmp.raycastTarget = false;
+
+            // 3b. Live In-Game Star Rating Chip (top-right of Mission Card)
+            int completedMissions = 0;
+            if (goalStatuses != null)
+            {
+                for (int i = 0; i < goalStatuses.Length; i++)
+                {
+                    if (goalStatuses[i] == 1) completedMissions++;
+                }
+            }
+            int totalMissionsForStars = (goalStatuses != null && goalStatuses.Length > 0) ? goalStatuses.Length : Mathf.Max(1, count);
+            int liveStars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissionsForStars);
+
+            GameObject liveStarChip = FindOrCreate(faceGo.transform, "LiveStarChip");
+            RectTransform lscr = liveStarChip.GetComponent<RectTransform>();
+            SetRect(lscr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -10f), new Vector2(82f, 20f));
+            lscr.pivot = new Vector2(1f, 1f);
+            Image lscImg = liveStarChip.GetComponent<Image>() ?? liveStarChip.AddComponent<Image>();
+            lscImg.sprite = StickerAssetFactory.GetChip();
+            lscImg.color = ThemeColors.LightButter;
+            lscImg.type = Image.Type.Sliced;
+            lscImg.raycastTarget = false;
+            StickerAssetFactory.ApplyChipOutline(liveStarChip, ThemeColors.Amber);
+
+            float[] starOffsets = { -22f, 0f, 22f };
+            for (int s = 0; s < 3; s++)
+            {
+                GameObject sGo = FindOrCreate(liveStarChip.transform, $"Star_{s}");
+                RectTransform sRt = sGo.GetComponent<RectTransform>();
+                SetRect(sRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(starOffsets[s], 0f), new Vector2(13f, 13f));
+                Image starImg = sGo.GetComponent<Image>() ?? sGo.AddComponent<Image>();
+                starImg.sprite = MenuAssetProvider.GetStarFilled();
+                starImg.color = s < liveStars ? ThemeColors.WarmGold : new Color32(0xCB, 0xD5, 0xE1, 0xFF);
+                starImg.raycastTarget = false;
+            }
 
             // 4. Title (compact 14.5px bold Deep Slate Ink #1E293B)
             GameObject titleGo = FindOrCreate(faceGo.transform, "Title");
@@ -1114,10 +1153,13 @@ namespace TrafficTown2D.UI
                     if (font != null) txtTmp.font = font;
                     txtTmp.text = objectives[0];
                     txtTmp.fontSize = 11.5f;
+                    txtTmp.fontSizeMin = 9.5f;
+                    txtTmp.fontSizeMax = 11.5f;
+                    txtTmp.enableAutoSizing = true;
                     txtTmp.lineSpacing = 1.1f;
                     txtTmp.margin = Vector4.zero;
                     txtTmp.enableWordWrapping = true;
-                    txtTmp.overflowMode = TextOverflowModes.Truncate;
+                    txtTmp.overflowMode = TextOverflowModes.Overflow;
                     txtTmp.fontStyle = FontStyles.Normal;
                     txtTmp.alignment = TextAlignmentOptions.TopLeft;
                     txtTmp.color = ThemeColors.LightTextInk;
@@ -1125,11 +1167,11 @@ namespace TrafficTown2D.UI
                 }
                 else
                 {
-                    // 2 to 4 objectives: compact stacked rows
-                    float itemHeight = count == 2 ? 26f : (count == 3 ? 21f : 17f);
-                    float stepY = count == 2 ? -32f : (count == 3 ? -23f : -18f);
+                    // 2 to 5 objectives: wrapped rows with generous height so text never clips mid-word
+                    float itemHeight = count == 2 ? 36f : (count == 3 ? 30f : 26f);
+                    float stepY = count == 2 ? -40f : (count == 3 ? -33f : -28f);
                     float boxSize = count <= 2 ? 18f : (count == 3 ? 16f : 14f);
-                    float fontSize = count == 2 ? 12.5f : (count == 3 ? 11.5f : 10.5f);
+                    float fontSize = count == 2 ? 12f : (count == 3 ? 11f : 10.5f);
 
                     for (int i = 0; i < count; i++)
                     {
@@ -1191,10 +1233,13 @@ namespace TrafficTown2D.UI
                         if (font != null) txtTmp.font = font;
                         txtTmp.text = objectives[i];
                         txtTmp.fontSize = fontSize;
+                        txtTmp.fontSizeMin = 9f;
+                        txtTmp.fontSizeMax = fontSize;
+                        txtTmp.enableAutoSizing = true;
                         txtTmp.fontStyle = FontStyles.Normal;
                         txtTmp.margin = Vector4.zero;
                         txtTmp.enableWordWrapping = true;
-                        txtTmp.overflowMode = TextOverflowModes.Truncate;
+                        txtTmp.overflowMode = TextOverflowModes.Overflow;
                         txtTmp.alignment = TextAlignmentOptions.MidlineLeft;
                         txtTmp.color = ThemeColors.LightTextInk;
                         txtTmp.raycastTarget = false;
@@ -1210,12 +1255,67 @@ namespace TrafficTown2D.UI
                 }
             }
 
+            string sig = $"{pillText}|{titleText}|{string.Join("|", objectives ?? System.Array.Empty<string>())}";
+            MissionCardPulseHighlighter pulse = cardRoot.GetComponent<MissionCardPulseHighlighter>() ?? cardRoot.AddComponent<MissionCardPulseHighlighter>();
+            pulse.NotifySignature(sig, cardRt, faceGo);
+
             return cardRt;
+        }
+
+        private sealed class MissionCardPulseHighlighter : MonoBehaviour
+        {
+            private string lastSignature;
+            private Coroutine pulseRoutine;
+
+            public void NotifySignature(string sig, RectTransform cardRt, GameObject faceGo)
+            {
+                if (string.IsNullOrEmpty(sig)) return;
+                if (lastSignature == null)
+                {
+                    lastSignature = sig;
+                    return;
+                }
+                if (lastSignature == sig) return;
+
+                lastSignature = sig;
+                if (!gameObject.activeInHierarchy || cardRt == null) return;
+                if (pulseRoutine != null) StopCoroutine(pulseRoutine);
+                pulseRoutine = StartCoroutine(PulseRoutine(cardRt, faceGo));
+            }
+
+            private System.Collections.IEnumerator PulseRoutine(RectTransform cardRt, GameObject faceGo)
+            {
+                const float duration = 1.2f;
+                float elapsed = 0f;
+                Color goldGlow = new Color32(0xFA, 0xCC, 0x15, 0xFF);
+                Color pinkGlow = new Color32(0xEC, 0x48, 0x99, 0xFF);
+
+                while (elapsed < duration)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    float t = Mathf.Clamp01(elapsed / duration);
+                    float bounce = Mathf.Sin(t * Mathf.PI);
+                    float s = 1f + 0.06f * bounce;
+                    if (cardRt != null) cardRt.localScale = new Vector3(s, s, 1f);
+
+                    if (faceGo != null)
+                    {
+                        Color glow = Color.Lerp(goldGlow, pinkGlow, 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 3f));
+                        StickerAssetFactory.ApplyCardOutline(faceGo, glow);
+                    }
+                    yield return null;
+                }
+
+                if (cardRt != null) cardRt.localScale = Vector3.one;
+                if (faceGo != null) StickerAssetFactory.ApplyCardOutline(faceGo, ThemeColors.SkyBlue);
+                pulseRoutine = null;
+            }
         }
 
 
 
         #endregion
+
 
 
 
@@ -1241,7 +1341,7 @@ namespace TrafficTown2D.UI
 
             GameObject cardRoot = FindOrCreate(parent, "StickerScoreCard");
             RectTransform cardRt = cardRoot.GetComponent<RectTransform>();
-            SetRect(cardRt, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-72f, -16f), new Vector2(226f, 48f));
+            SetRect(cardRt, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-96f, -16f), new Vector2(226f, 48f));
             cardRt.pivot = new Vector2(1f, 1f);
 
             // 1. Shadow
@@ -1352,6 +1452,7 @@ namespace TrafficTown2D.UI
 
 
 
+
         #region Pause Button
 
 
@@ -1381,29 +1482,25 @@ namespace TrafficTown2D.UI
 
 
             GameObject pauseRoot = FindOrCreate(parent, "PauseButton");
-
-
+            if (parent != null)
+            {
+                Canvas parentCanvas = parent.GetComponentInParent<Canvas>();
+                if (parentCanvas != null)
+                {
+                    GraphicRaycaster gr = parentCanvas.GetComponent<GraphicRaycaster>() ?? parentCanvas.gameObject.AddComponent<GraphicRaycaster>();
+                    gr.enabled = true;
+                }
+            }
 
             RectTransform pr = pauseRoot.GetComponent<RectTransform>();
-
-
-
-            SetRect(pr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(48f, 48f));
-
-
-
+            SetRect(pr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -16f), new Vector2(72f, 72f));
             pr.pivot = new Vector2(1f, 1f);
-
-
-
-
-
-
+            pauseRoot.transform.SetAsLastSibling();
 
             // Shadow
             GameObject shadowGo = FindOrCreate(pauseRoot.transform, "Shadow");
             RectTransform sr = shadowGo.GetComponent<RectTransform>();
-            SetRect(sr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(48f, 48f));
+            SetRect(sr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -5f), new Vector2(72f, 72f));
             Image sImg = shadowGo.GetComponent<Image>() ?? shadowGo.AddComponent<Image>();
             sImg.sprite = StickerAssetFactory.GetCircleShadow();
             sImg.color = ThemeColors.LightCardShadow;
@@ -1413,7 +1510,7 @@ namespace TrafficTown2D.UI
             // Face (Creamy Pearl White with 2px Pastel Rose outline)
             GameObject faceGo = FindOrCreate(pauseRoot.transform, "Face");
             RectTransform fr = faceGo.GetComponent<RectTransform>();
-            SetRect(fr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+            SetRect(fr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(72f, 72f));
             Image fImg = faceGo.GetComponent<Image>() ?? faceGo.AddComponent<Image>();
             fImg.sprite = StickerAssetFactory.GetCircle();
             fImg.color = ThemeColors.LightCardCream;
@@ -1425,7 +1522,7 @@ namespace TrafficTown2D.UI
             TMP_Text iconTmp = iconGo.GetComponent<TMP_Text>() ?? iconGo.AddComponent<TextMeshProUGUI>();
             SetFullScreen(iconTmp.rectTransform);
             iconTmp.text = "II";
-            iconTmp.fontSize = 18;
+            iconTmp.fontSize = 24;
             iconTmp.fontStyle = FontStyles.Bold;
             iconTmp.alignment = TextAlignmentOptions.Center;
             iconTmp.color = ThemeColors.LightTextInk;
@@ -1447,6 +1544,9 @@ namespace TrafficTown2D.UI
 
             StickerButton sticker = faceGo.GetComponent<StickerButton>() ?? faceGo.AddComponent<StickerButton>();
             sticker.Configure(sr, fr, 5f, ThemeColors.LightCardCream, ThemeColors.LightTextInk);
+
+            PauseButtonGuardian guardian = pauseRoot.GetComponent<PauseButtonGuardian>() ?? pauseRoot.AddComponent<PauseButtonGuardian>();
+            guardian.Configure(onClick);
             return btn;
 
 
@@ -1460,6 +1560,7 @@ namespace TrafficTown2D.UI
 
 
         #endregion
+
 
 
 
@@ -1496,6 +1597,15 @@ namespace TrafficTown2D.UI
 
 
             if (hints == null || hints.Length == 0) return;
+
+#if UNITY_ANDROID
+            if (Application.isMobilePlatform || Application.platform == RuntimePlatform.Android)
+            {
+                Transform existingHints = parent != null ? parent.Find("KeyCapHintsRow") : null;
+                if (existingHints != null) existingHints.gameObject.SetActive(false);
+                return;
+            }
+#endif
 
 
 
@@ -1667,6 +1777,7 @@ namespace TrafficTown2D.UI
 
 
 
+
         #region Speech Bubble / Toast
 
 
@@ -1751,6 +1862,7 @@ namespace TrafficTown2D.UI
 
 
         #endregion
+
 
 
 
@@ -1886,6 +1998,7 @@ namespace TrafficTown2D.UI
 
 
 
+
         #region Bottom-Right Speedometer Card
 
 
@@ -1915,10 +2028,12 @@ namespace TrafficTown2D.UI
 
 
             GameObject cardRoot = FindOrCreate(parent, "StickerSpeedometerCard");
-
-
-
             RectTransform cardRt = cardRoot.GetComponent<RectTransform>();
+            if (SemicircularSpeedometerUI.ShouldShowForScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name))
+            {
+                cardRoot.SetActive(false);
+                return cardRt;
+            }
 
 
 
@@ -2045,6 +2160,7 @@ namespace TrafficTown2D.UI
 
 
 
+
         #region Bottom-Left Night Status Card
 
 
@@ -2073,10 +2189,11 @@ namespace TrafficTown2D.UI
 
 
 
-            // Compact Night Status pill-card positioned cleanly above Bottom-Left Speedometer (y = 100px)
+            // Compact Night Status pill-card positioned cleanly above Bottom-Left Speedometer (y >= 100px, preserving mobile lift)
             GameObject cardRoot = FindOrCreate(parent, "StickerNightStatusCard");
             RectTransform cardRt = cardRoot.GetComponent<RectTransform>();
-            SetRect(cardRt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 100f), new Vector2(212f, 44f));
+            float preservedY = cardRt.anchoredPosition.y > 100f ? cardRt.anchoredPosition.y : 100f;
+            SetRect(cardRt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, preservedY), new Vector2(212f, 44f));
             cardRt.pivot = new Vector2(0f, 0f);
 
             // Shadow
@@ -2138,7 +2255,7 @@ namespace TrafficTown2D.UI
             TMP_Text capTmp = capGo.GetComponentInChildren<TMP_Text>() ?? new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
             capTmp.transform.SetParent(capGo.transform, false);
             SetFullScreen(capTmp.rectTransform);
-            capTmp.text = "H";
+            capTmp.text = "L";
             capTmp.fontSize = 11f;
             capTmp.fontStyle = FontStyles.Bold;
             capTmp.alignment = TextAlignmentOptions.Center;
@@ -2227,6 +2344,7 @@ namespace TrafficTown2D.UI
 
 
         #endregion
+
 
 
 
@@ -2592,91 +2710,38 @@ namespace TrafficTown2D.UI
 
 
         public static GameObject CreatePauseModal(Transform parent, Action onResume, Action onRestart, Action onMenu)
-
-
-
         {
-
-
-
-            var (modalRoot, cardFace) = CreateModalBase(parent, "StickerPauseModal", 215f, 320f);
-
-
-
-
-
-
+            GameInputHelper.ResetAllVirtualInputs();
+            var (modalRoot, cardFace) = CreateModalBase(parent, "StickerPauseModal", 395f, 360f);
 
             // Title: "PAUSED"
-
-
-
             GameObject titleGo = FindOrCreate(cardFace.transform, "Title");
-
-
-
             RectTransform tr = titleGo.GetComponent<RectTransform>();
-
-
-
-            SetRect(tr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(280f, 26f));
-
-
-
+            SetRect(tr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(300f, 28f));
             tr.pivot = new Vector2(0.5f, 0.5f);
 
-
-
             TMP_Text tTmp = titleGo.GetComponent<TMP_Text>() ?? titleGo.AddComponent<TextMeshProUGUI>();
-
-
-
             tTmp.text = "PAUSED";
-
-
-
             tTmp.fontSize = 22;
-
-
-
             tTmp.fontStyle = FontStyles.Bold;
-
-
-
             tTmp.alignment = TextAlignmentOptions.Center;
             tTmp.color = ThemeColors.LightTextInk;
             tTmp.raycastTarget = false;
 
+            // Embedded Audio Controls (Music Volume slider + -/+ + Sound ON/OFF)
+            BuildAudioSettingsSection(cardFace.transform, "PauseAudio", -52f, 300f);
 
+            // Stacked compact buttons (280px wide) — always restore Time.timeScale & clear touch holds:
+            Action safeResume = () => { Time.timeScale = 1f; GameInputHelper.ResetAllVirtualInputs(); onResume?.Invoke(); };
+            Action safeRestart = () => { Time.timeScale = 1f; GameInputHelper.ResetAllVirtualInputs(); onRestart?.Invoke(); };
+            Action safeMenu = () => { Time.timeScale = 1f; GameInputHelper.ResetAllVirtualInputs(); onMenu?.Invoke(); };
 
-
-
-
-
-            // Stacked compact buttons (260px wide):
-
-
-
-            CreatePrimaryButton(cardFace.transform, "ResumeButton", "RESUME", new Vector2(0f, -66f), onResume, new Vector2(260f, 38f), 15f);
-
-
-
-            CreateSecondaryButton(cardFace.transform, "RestartButton", "RESTART LEVEL", null, new Vector2(0f, -112f), onRestart, new Vector2(260f, 36f), 13.5f);
-
-
-
-            CreateSecondaryButton(cardFace.transform, "MenuButton", "BACK TO MENU", null, new Vector2(0f, -156f), onMenu, new Vector2(260f, 36f), 13.5f);
-
-
-
-
-
-
+            CreatePrimaryButton(cardFace.transform, "ResumeButton", "RESUME", new Vector2(0f, -196f), safeResume, new Vector2(280f, 38f), 15f);
+            CreateSecondaryButton(cardFace.transform, "SettingsButton", "SETTINGS", null, new Vector2(0f, -244f), () => ShowSettingsModal(parent), new Vector2(280f, 36f), 13.5f);
+            CreateSecondaryButton(cardFace.transform, "RestartButton", "RESTART LEVEL", null, new Vector2(0f, -288f), safeRestart, new Vector2(280f, 36f), 13.5f);
+            CreateSecondaryButton(cardFace.transform, "MenuButton", "BACK TO MENU", null, new Vector2(0f, -334f), safeMenu, new Vector2(280f, 36f), 13.5f);
 
             return modalRoot;
-
-
-
         }
 
 
@@ -2699,12 +2764,17 @@ namespace TrafficTown2D.UI
 
         {
 
-            int requiredMissions = totalMissions;
-            bool canAdvance = completedMissions >= requiredMissions;
+            stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            bool canAdvance = stars >= 2;
 
             if (!canAdvance)
             {
-                string failMsg = $"You completed {completedMissions} of {totalMissions} missions.\nAll {totalMissions} missions must be completed to advance to the next level!\nPlease try again.";
+                int currentLevel = TrafficTown2D.Core.SceneLoader.GetCurrentLevelNumber();
+                if (stars >= 1 && currentLevel > 0)
+                {
+                    TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(currentLevel, stars, score);
+                }
+                string failMsg = TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(stars, completedMissions, totalMissions);
                 return CreateFailModal(parent, failMsg, onRetry, onMenu);
             }
 
@@ -2742,7 +2812,7 @@ namespace TrafficTown2D.UI
 
 
 
-            tTmp.text = "LEVEL COMPLETE!";
+            tTmp.text = stars >= 3 ? "LEVEL COMPLETE!" : (stars == 2 ? "GOOD JOB! (2 STARS)" : "PASSED! (1 STAR)");
 
 
 
@@ -2849,149 +2919,55 @@ namespace TrafficTown2D.UI
 
 
         public static GameObject CreateFailModal(Transform parent, string hint, Action onRetry, Action onMenu)
-
-
-
         {
+            const float cardWidth = 420f;
+            const float tipWidth = 376f;
+            const float tipTextWidth = 336f; // 376 - 20px left - 20px right padding
+            const float tipTopOffset = 58f;
+            const float minTipHeight = 108f;
 
+            string safeHint = string.IsNullOrEmpty(hint) ? "Remember to follow road safety rules!" : hint;
 
-
-            var (modalRoot, cardFace) = CreateModalBase(parent, "StickerFailModal", 245f, 360f);
-
-
-
-
-
-
+            var (modalRoot, cardFace) = CreateModalBase(parent, "StickerFailModal", 290f, cardWidth);
 
             // 1. Stop Red Badge "TRY AGAIN"
-
-
-
             GameObject badgeGo = FindOrCreate(cardFace.transform, "FailBadge");
-
-
-
             RectTransform br = badgeGo.GetComponent<RectTransform>();
-
-
-
-            SetRect(br, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(120f, 24f));
-
-
-
+            SetRect(br, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(128f, 24f));
             br.pivot = new Vector2(0.5f, 0.5f);
-
-
-
             Image bImg = badgeGo.GetComponent<Image>() ?? badgeGo.AddComponent<Image>();
-
-
-
             bImg.sprite = StickerAssetFactory.GetPill();
-
-
-
             bImg.color = ThemeColors.StopRed;
-
-
-
             bImg.type = Image.Type.Sliced;
-
-
-
             bImg.raycastTarget = false;
 
-
-
-
-
-
-
             TMP_Text bTmp = badgeGo.GetComponentInChildren<TMP_Text>() ?? new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
-
-
-
             bTmp.transform.SetParent(badgeGo.transform, false);
-
-
-
             SetFullScreen(bTmp.rectTransform);
-
-
-
             bTmp.text = "TRY AGAIN";
-
-
-
             bTmp.fontSize = 12.5f;
-
-
-
             bTmp.fontStyle = FontStyles.Bold;
-
-
-
             bTmp.alignment = TextAlignmentOptions.Center;
-
-
-
             bTmp.color = ThemeColors.White;
-
-
-
             bTmp.raycastTarget = false;
 
-
-
-
-
-
-
             // 2. Subtitle Header: "ROAD SAFETY TIP"
-
-
-
             GameObject titleGo = FindOrCreate(cardFace.transform, "FailTitle");
-
-
-
             RectTransform tr = titleGo.GetComponent<RectTransform>();
-
-
-
-            SetRect(tr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(320f, 20f));
-
-
-
+            SetRect(tr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -43f), new Vector2(360f, 22f));
             tr.pivot = new Vector2(0.5f, 0.5f);
-
-
-
             TMP_Text trTmp = titleGo.GetComponent<TMP_Text>() ?? titleGo.AddComponent<TextMeshProUGUI>();
-
-
-
             trTmp.text = "ROAD SAFETY TIP";
-
-
-
-            trTmp.fontSize = 14.5f;
-
-
-
+            trTmp.fontSize = 15f;
             trTmp.fontStyle = FontStyles.Bold;
-
-
-
             trTmp.alignment = TextAlignmentOptions.Center;
             trTmp.color = ThemeColors.LightTextDanger;
             trTmp.raycastTarget = false;
 
-            // 3. Pastel Sky Tip Container Card with 2px Sky Blue outline
+            // 3. Pastel Sky Tip Container Card with 2px Sky Blue outline & VerticalLayoutGroup padding
             GameObject tipCardGo = FindOrCreate(cardFace.transform, "TipCard");
             RectTransform tcr = tipCardGo.GetComponent<RectTransform>();
-            SetRect(tcr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(320f, 78f));
+            SetRect(tcr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -tipTopOffset), new Vector2(tipWidth, minTipHeight));
             tcr.pivot = new Vector2(0.5f, 1f);
             Image tcImg = tipCardGo.GetComponent<Image>() ?? tipCardGo.AddComponent<Image>();
             tcImg.sprite = StickerAssetFactory.GetCard();
@@ -3000,47 +2976,67 @@ namespace TrafficTown2D.UI
             tcImg.raycastTarget = false;
             StickerAssetFactory.ApplyCardOutline(tipCardGo, ThemeColors.SkyBlue);
 
-            // Hint Text inside Tip Card
+            VerticalLayoutGroup tipVlg = tipCardGo.GetComponent<VerticalLayoutGroup>() ?? tipCardGo.AddComponent<VerticalLayoutGroup>();
+            tipVlg.padding = new RectOffset(20, 20, 16, 16);
+            tipVlg.spacing = 6f;
+            tipVlg.childAlignment = TextAnchor.MiddleCenter;
+            tipVlg.childControlWidth = true;
+            tipVlg.childControlHeight = true;
+            tipVlg.childForceExpandWidth = true;
+            tipVlg.childForceExpandHeight = false;
+
+            // Hint Text inside Tip Card with wrapping, auto-size safety net, and explicit margins
             GameObject hintGo = FindOrCreate(tipCardGo.transform, "HintText");
             RectTransform hr = hintGo.GetComponent<RectTransform>();
-            SetRect(hr, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-24f, -14f));
+            SetRect(hr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(tipTextWidth, minTipHeight - 32f));
             hr.pivot = new Vector2(0.5f, 0.5f);
             TMP_Text hTmp = hintGo.GetComponent<TMP_Text>() ?? hintGo.AddComponent<TextMeshProUGUI>();
-            hTmp.text = string.IsNullOrEmpty(hint) ? "Remember to follow road safety rules!" : hint;
-            hTmp.fontSize = 12.5f;
-            hTmp.lineSpacing = 1.1f;
+            hTmp.text = safeHint;
+            hTmp.fontSize = 14.5f;
+            hTmp.enableAutoSizing = true;
+            hTmp.fontSizeMin = 12f;
+            hTmp.fontSizeMax = 15.5f;
+            hTmp.lineSpacing = 1.12f;
+            hTmp.textWrappingMode = TextWrappingModes.Normal;
+            hTmp.overflowMode = TextOverflowModes.Overflow;
             hTmp.fontStyle = FontStyles.Normal;
-            hTmp.enableWordWrapping = true;
             hTmp.alignment = TextAlignmentOptions.Center;
             hTmp.color = ThemeColors.LightTextInk;
             hTmp.raycastTarget = false;
 
+            // Compute exact wrapped text height so the sky-blue box and outer card grow cleanly to fit
+            hTmp.ForceMeshUpdate();
+            float preferredTextHeight = hTmp.GetPreferredValues(safeHint, tipTextWidth, 0f).y;
+            float tipHeight = Mathf.Clamp(Mathf.Ceil(preferredTextHeight) + 34f, minTipHeight, 280f);
+            tcr.sizeDelta = new Vector2(tipWidth, tipHeight);
+            hr.sizeDelta = new Vector2(tipTextWidth, tipHeight - 32f);
 
+            LayoutElement hintLe = hintGo.GetComponent<LayoutElement>() ?? hintGo.AddComponent<LayoutElement>();
+            hintLe.minHeight = tipHeight - 32f;
+            hintLe.preferredHeight = tipHeight - 32f;
 
+            // Resize outer Card, Shadow, and Face to match dynamic tip height + bottom button row
+            float buttonCenterY = -(tipTopOffset + tipHeight + 34f);
+            float cardHeight = tipTopOffset + tipHeight + 74f;
+            Transform cardTr = cardFace.parent;
+            if (cardTr != null)
+            {
+                RectTransform cardRt = cardTr.GetComponent<RectTransform>();
+                if (cardRt != null) cardRt.sizeDelta = new Vector2(cardWidth, cardHeight);
+                Transform shadowTr = cardTr.Find("Shadow");
+                if (shadowTr != null)
+                {
+                    RectTransform shadowRt = shadowTr.GetComponent<RectTransform>();
+                    if (shadowRt != null) shadowRt.sizeDelta = new Vector2(cardWidth, cardHeight);
+                }
+            }
+            cardFace.sizeDelta = new Vector2(cardWidth, cardHeight);
 
-
-
-
-            // 4. Side-by-side RETRY (Purple) and BACK TO MENU (White) buttons
-
-
-
-            CreatePrimaryButton(cardFace.transform, "RetryButton", "RETRY", new Vector2(-78f, -180f), onRetry, new Vector2(146f, 38f), 14f);
-
-
-
-            CreateSecondaryButton(cardFace.transform, "MenuButton", "BACK TO MENU", null, new Vector2(78f, -180f), onMenu, new Vector2(146f, 38f), 12.5f);
-
-
-
-
-
-
+            // 4. Side-by-side RETRY (Purple) and BACK TO MENU (White) buttons cleanly below TipCard
+            CreatePrimaryButton(cardFace.transform, "RetryButton", "RETRY", new Vector2(-88f, buttonCenterY), onRetry, new Vector2(162f, 40f), 14f);
+            CreateSecondaryButton(cardFace.transform, "MenuButton", "BACK TO MENU", null, new Vector2(88f, buttonCenterY), onMenu, new Vector2(162f, 40f), 12.5f);
 
             return modalRoot;
-
-
-
         }
 
 
@@ -3051,59 +3047,40 @@ namespace TrafficTown2D.UI
 
         #endregion
 
+
         #region Compact Two-Wheeler Side & Speedometer Alignment
 
         public static void AlignBikeSideWidgets(Transform parent)
         {
             if (parent == null) return;
 
-            void PlaceBottomRight(string name, Vector2 pos, Vector2 size, float fontSize, Color bgColor, Color outlineColor, Color textColor)
+            string[] legacyBikeWidgets =
             {
-                Transform t = parent.Find(name);
-                if (t == null) return;
-                if (t is RectTransform rt)
+                "HudLeftIndicatorChip", "HudRightIndicatorChip", "HudHelmetButton", "HudHornButton",
+                "BikeSpeedoShadow", "BikeSpeedoCard", "BikeLimitSign"
+            };
+            for (int i = 0; i < legacyBikeWidgets.Length; i++)
+            {
+                Transform t = parent.Find(legacyBikeWidgets[i]);
+                if (t != null && t.gameObject.activeSelf) t.gameObject.SetActive(false);
+            }
+
+            Canvas[] canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int c = 0; c < canvases.Length; c++)
+            {
+                if (canvases[c] == null) continue;
+                Transform cTr = canvases[c].transform;
+                for (int i = 0; i < legacyBikeWidgets.Length; i++)
                 {
-                    SetRect(rt, new Vector2(1f, 0f), new Vector2(1f, 0f), pos, size);
-                    rt.pivot = new Vector2(1f, 0f);
-                }
-                Image img = t.GetComponent<Image>();
-                if (img != null)
-                {
-                    img.sprite = StickerAssetFactory.GetPill();
-                    img.type = Image.Type.Sliced;
-                    img.color = bgColor;
-                }
-                StickerAssetFactory.ApplyPillOutline(t.gameObject, outlineColor);
-                TMP_Text lbl = t.GetComponentInChildren<TMP_Text>(true);
-                if (lbl != null)
-                {
-                    lbl.fontSize = fontSize;
-                    lbl.color = textColor;
+                    Transform t = cTr.Find(legacyBikeWidgets[i]);
+                    if (t != null && t.gameObject.activeSelf) t.gameObject.SetActive(false);
                 }
             }
 
-            PlaceBottomRight("HudLeftIndicatorChip", new Vector2(-124f, 16f), new Vector2(102f, 34f), 11f, ThemeColors.LightCardCream, ThemeColors.SkyBlue, ThemeColors.LightTextInk);
-            PlaceBottomRight("HudRightIndicatorChip", new Vector2(-16f, 16f), new Vector2(102f, 34f), 11f, ThemeColors.LightCardCream, ThemeColors.SkyBlue, ThemeColors.LightTextInk);
-            Transform helmetT = parent.Find("HudHelmetButton");
-            TMP_Text helmetLbl = helmetT != null ? helmetT.GetComponentInChildren<TMP_Text>(true) : null;
-            bool helmetAlreadyOn = helmetLbl != null && helmetLbl.text != null && helmetLbl.text.Contains("ON");
-            if (helmetAlreadyOn)
-                PlaceBottomRight("HudHelmetButton", new Vector2(-16f, 56f), new Vector2(128f, 26f), 10.5f, ThemeColors.LightMint, ThemeColors.Emerald, ThemeColors.LightTextPositive);
-            else
-                PlaceBottomRight("HudHelmetButton", new Vector2(-16f, 56f), new Vector2(210f, 34f), 11.5f, ThemeColors.LightCoral, ThemeColors.Crimson, ThemeColors.LightTextDanger);
-            PlaceBottomRight("HudHornButton", new Vector2(-16f, 96f), new Vector2(210f, 34f), 11.5f, ThemeColors.LightButter, ThemeColors.Amber, ThemeColors.LightTextWarning);
-
-            Transform spShadow = parent.Find("BikeSpeedoShadow");
-            if (spShadow is RectTransform spsRt)
+            if (false)
             {
-                SetRect(spsRt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(196f, 76f));
-                spsRt.pivot = new Vector2(0f, 0f);
-                Image shImg = spShadow.GetComponent<Image>();
-                if (shImg != null) shImg.color = ThemeColors.LightCardShadow;
-            }
-
-            Transform spCard = parent.Find("BikeSpeedoCard");
-            if (spCard is RectTransform spRt)
+                Transform spCard = parent.Find("BikeSpeedoCard");
+                if (spCard is RectTransform spRt)
             {
                 SetRect(spRt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 16f), new Vector2(196f, 76f));
                 spRt.pivot = new Vector2(0f, 0f);
@@ -3180,6 +3157,7 @@ namespace TrafficTown2D.UI
                     if (limTxt != null) { limTxt.fontSize = 18f; limTxt.color = ThemeColors.Ink; }
                 }
             }
+            }
 
             ScrubYellowBoxes(parent);
         }
@@ -3251,6 +3229,7 @@ namespace TrafficTown2D.UI
         }
 
         #endregion
+
 
         #region Consistent Theme Scrubbing
 
@@ -3484,10 +3463,996 @@ namespace TrafficTown2D.UI
 
         #endregion
 
+        #region Settings Modal (Main Menu & Pause Menu)
+
+        public static GameObject ShowSettingsModal(Transform parent)
+        {
+            if (parent == null) return null;
+
+            Color warmWhite = new Color32(0xFF, 0xF8, 0xFA, 0xFF);
+            Color blushSub = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color roseBorder = new Color32(0xF4, 0x72, 0xB6, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+            Color textLight = Color.white;
+            Color mutedPlum = new Color32(0x83, 0x4E, 0x67, 0xFF);
+
+            GameObject modalRoot = FindOrCreate(parent, "StickerSettingsModal");
+            SetFullScreen(modalRoot.GetComponent<RectTransform>());
+            Image bg = modalRoot.GetComponent<Image>() ?? modalRoot.AddComponent<Image>();
+            bg.sprite = null;
+            bg.color = new Color32(0x2A, 0x14, 0x38, 0x5A);
+            bg.raycastTarget = true;
+
+            float cardW = 560f;
+            float cardH = 690f;
+
+            GameObject cardGo = FindOrCreate(modalRoot.transform, "Card");
+            RectTransform cr = cardGo.GetComponent<RectTransform>();
+            SetRect(cr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cardW, cardH));
+            cr.pivot = new Vector2(0.5f, 0.5f);
+            float availH = (parent is RectTransform prt && prt.rect.height > 100f) ? prt.rect.height : Screen.height;
+            float uiScale = Mathf.Clamp((availH * 0.88f) / cardH, 0.95f, 1.45f);
+            cr.localScale = new Vector3(uiScale, uiScale, 1f);
+
+            GameObject shadowGo = FindOrCreate(cardGo.transform, "Shadow");
+            SetRect(shadowGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(cardW, cardH));
+            Image sImg = shadowGo.GetComponent<Image>() ?? shadowGo.AddComponent<Image>();
+            sImg.sprite = StickerAssetFactory.GetCardShadow();
+            sImg.color = new Color32(0xF4, 0x72, 0xB6, 0x66);
+            sImg.type = Image.Type.Sliced;
+            sImg.raycastTarget = false;
+            shadowGo.transform.SetAsFirstSibling();
+
+            GameObject faceGo = FindOrCreate(cardGo.transform, "Face");
+            SetRect(faceGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cardW, cardH));
+            Image fImg = faceGo.GetComponent<Image>() ?? faceGo.AddComponent<Image>();
+            fImg.sprite = StickerAssetFactory.GetCard();
+            fImg.color = warmWhite;
+            fImg.type = Image.Type.Sliced;
+            fImg.raycastTarget = true;
+            StickerAssetFactory.ApplyCardOutline(faceGo, roseBorder);
+
+            TMP_Text title = CreateSettingsText(faceGo.transform, "Title", "SETTINGS", 32f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Center, new Vector2(0f, -34f), new Vector2(490f, 42f));
+            title.raycastTarget = false;
+
+            // 1. HUD Control Type
+            CreateSettingsText(faceGo.transform, "ModeLabel", "HUD CONTROL MODE", 15f, FontStyles.Bold, mutedPlum, TextAlignmentOptions.Left, new Vector2(-120f, -88f), new Vector2(260f, 26f));
+
+            Button btnModeButtons = CreateSettingsButton(faceGo.transform, "BtnModeButtons", "DIRECTION BUTTONS", new Vector2(-125f, -132f), new Vector2(236f, 54f), 15.5f);
+            Button btnModeWheel = CreateSettingsButton(faceGo.transform, "BtnModeWheel", "STEERING WHEEL", new Vector2(125f, -132f), new Vector2(236f, 54f), 15.5f);
+
+            // 2. Control Side Swap
+            CreateSettingsText(faceGo.transform, "SideLabel", "CONTROL SIDE LAYOUT", 15f, FontStyles.Bold, mutedPlum, TextAlignmentOptions.Left, new Vector2(-120f, -188f), new Vector2(260f, 26f));
+            Button btnSwapSides = CreateSettingsButton(faceGo.transform, "BtnSwapSides", "STANDARD (STEER LEFT | PEDALS RIGHT)", new Vector2(0f, -232f), new Vector2(486f, 54f), 15.5f);
+
+            // 3. Audio Controls (Game Sound ON/OFF + Music Volume Slider & -/+)
+            BuildAudioSettingsSection(faceGo.transform, "SettingsAudio", -274f, 486f);
+
+            // 4. Steering Sensitivity Slider
+            CreateSettingsText(faceGo.transform, "SensLabel", "STEERING SENSITIVITY", 15f, FontStyles.Bold, mutedPlum, TextAlignmentOptions.Left, new Vector2(-120f, -432f), new Vector2(260f, 26f));
+            TMP_Text sensValueText = CreateSettingsText(faceGo.transform, "SensValue", "1.0x", 18f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Right, new Vector2(180f, -432f), new Vector2(120f, 26f));
+
+            Slider sensSlider = CreateSettingsSlider(faceGo.transform, "SensSlider", new Vector2(0f, -472f), new Vector2(480f, 32f), blushSub, roseMagenta);
+            sensSlider.minValue = 0.5f;
+            sensSlider.maxValue = 2.0f;
+            sensSlider.SetValueWithoutNotify(GameSettingsManager.SteeringSensitivity);
+
+            Action refreshVisuals = () =>
+            {
+                bool isButtons = GameSettingsManager.ControlMode == HUDControlMode.DirectionButtons;
+                StyleSettingsToggle(btnModeButtons, isButtons, roseMagenta, textLight, blushSub, deepPlum);
+                StyleSettingsToggle(btnModeWheel, !isButtons, roseMagenta, textLight, blushSub, deepPlum);
+
+                bool swapped = GameSettingsManager.SwapControlSides;
+                btnSwapSides.GetComponentInChildren<TMP_Text>(true).text = swapped
+                    ? "SWAPPED (PEDALS LEFT | STEER RIGHT)"
+                    : "STANDARD (STEER LEFT | PEDALS RIGHT)";
+                StyleSettingsToggle(btnSwapSides, swapped, roseMagenta, textLight, blushSub, deepPlum);
+
+                sensValueText.text = $"{GameSettingsManager.SteeringSensitivity:F1}x";
+            };
+
+            btnModeButtons.onClick.RemoveAllListeners();
+            btnModeButtons.onClick.AddListener(() => { GameSettingsManager.ControlMode = HUDControlMode.DirectionButtons; refreshVisuals(); });
+
+            btnModeWheel.onClick.RemoveAllListeners();
+            btnModeWheel.onClick.AddListener(() => { GameSettingsManager.ControlMode = HUDControlMode.SteeringWheel; refreshVisuals(); });
+
+            btnSwapSides.onClick.RemoveAllListeners();
+            btnSwapSides.onClick.AddListener(() => { GameSettingsManager.SwapControlSides = !GameSettingsManager.SwapControlSides; refreshVisuals(); });
+
+            sensSlider.onValueChanged.RemoveAllListeners();
+            sensSlider.onValueChanged.AddListener(v =>
+            {
+                GameSettingsManager.SteeringSensitivity = v;
+                sensValueText.text = $"{v:F1}x";
+            });
+
+            Button customizeHudBtn = CreateSettingsButton(faceGo.transform, "BtnCustomizeHud", "CUSTOMIZE HUD LAYOUT", new Vector2(0f, -542f), new Vector2(486f, 56f), 16.5f);
+            StyleSettingsToggle(customizeHudBtn, true, new Color32(0xFF, 0xD1, 0xDC, 0xFF), deepPlum, blushSub, deepPlum);
+            customizeHudBtn.onClick.RemoveAllListeners();
+            customizeHudBtn.onClick.AddListener(() => HUDLayoutEditorOverlay.Open(parent));
+
+            Button closeBtn = CreateSettingsButton(faceGo.transform, "BtnCloseSettings", "DONE", new Vector2(0f, -620f), new Vector2(240f, 56f), 17.5f);
+            StyleSettingsToggle(closeBtn, true, roseMagenta, textLight, blushSub, deepPlum);
+            closeBtn.onClick.RemoveAllListeners();
+            closeBtn.onClick.AddListener(() => modalRoot.SetActive(false));
+
+            refreshVisuals();
+            modalRoot.SetActive(true);
+            modalRoot.transform.SetAsLastSibling();
+            return modalRoot;
+        }
+
+        private static GameObject BuildAudioSettingsSection(Transform parent, string namePrefix, float topY, float width)
+        {
+            BackgroundMusicManager mgr = BackgroundMusicManager.EnsureInstance();
+
+            Color blushCard = new Color32(0xFF, 0xF0, 0xF5, 0xFF);
+            Color blushTrack = new Color32(0xFF, 0xD1, 0xDC, 0xFF);
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color roseBorder = new Color32(0xF4, 0x72, 0xB6, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+            Color mutedPlum = new Color32(0x83, 0x4E, 0x67, 0xFF);
+
+            const float sectionHeight = 108f;
+            GameObject box = FindOrCreate(parent, namePrefix + "Section");
+            RectTransform boxRt = box.GetComponent<RectTransform>();
+            SetRect(boxRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, topY - sectionHeight * 0.5f), new Vector2(width, sectionHeight));
+            boxRt.pivot = new Vector2(0.5f, 0.5f);
+
+            Image boxImg = box.GetComponent<Image>() ?? box.AddComponent<Image>();
+            boxImg.sprite = StickerAssetFactory.GetCard();
+            boxImg.type = Image.Type.Sliced;
+            boxImg.color = blushCard;
+            boxImg.raycastTarget = false;
+            StickerAssetFactory.ApplyCardOutline(box, roseBorder);
+
+            float halfW = width * 0.5f;
+            float padX = 14f;
+
+            // Row 1: GAME SOUND label + SOUND: ON / OFF button
+            CreateSettingsText(box.transform, "SoundLabel", "GAME SOUND", 13.5f, FontStyles.Bold, mutedPlum, TextAlignmentOptions.Left,
+                new Vector2(-halfW + padX + 75f, -22f), new Vector2(150f, 24f));
+
+            float soundBtnW = Mathf.Min(160f, width * 0.44f);
+            Button btnSound = CreateSettingsButton(box.transform, "BtnSoundToggle", "SOUND: ON",
+                new Vector2(halfW - padX - soundBtnW * 0.5f, -22f), new Vector2(soundBtnW, 30f), 13f);
+
+            // Row 2: MUSIC VOLUME label + percentage readout
+            CreateSettingsText(box.transform, "MusicLabel", "MUSIC VOLUME", 13.5f, FontStyles.Bold, mutedPlum, TextAlignmentOptions.Left,
+                new Vector2(-halfW + padX + 80f, -52f), new Vector2(160f, 22f));
+
+            TMP_Text volPctText = CreateSettingsText(box.transform, "MusicPct", "35%", 15f, FontStyles.Bold, roseMagenta, TextAlignmentOptions.Right,
+                new Vector2(halfW - padX - 40f, -52f), new Vector2(80f, 22f));
+
+            // Row 3: [-] button, Slider, [+] button
+            float stepBtnW = 36f;
+            Button btnVolDown = CreateSettingsButton(box.transform, "BtnVolDown", "-",
+                new Vector2(-halfW + padX + stepBtnW * 0.5f, -82f), new Vector2(stepBtnW, 28f), 17f);
+            StyleSettingsToggle(btnVolDown, false, roseMagenta, Color.white, Color.white, deepPlum);
+
+            Button btnVolUp = CreateSettingsButton(box.transform, "BtnVolUp", "+",
+                new Vector2(halfW - padX - stepBtnW * 0.5f, -82f), new Vector2(stepBtnW, 28f), 17f);
+            StyleSettingsToggle(btnVolUp, false, roseMagenta, Color.white, Color.white, deepPlum);
+
+            float sliderW = Mathf.Max(100f, width - (padX * 2f) - (stepBtnW * 2f) - 20f);
+            Slider volSlider = CreateSettingsSlider(box.transform, "MusicSlider", new Vector2(0f, -82f), new Vector2(sliderW, 26f), blushTrack, roseMagenta);
+            volSlider.minValue = 0f;
+            volSlider.maxValue = 1f;
+
+            Action refreshAudioUI = () =>
+            {
+                BackgroundMusicManager active = BackgroundMusicManager.EnsureInstance();
+                bool muted = active != null ? active.IsMuted : !GameSettingsManager.MasterAudioEnabled;
+                float vol = active != null ? active.MusicVolume : BackgroundMusicManager.DefaultMusicVolume;
+
+                TMP_Text sLbl = btnSound.GetComponentInChildren<TMP_Text>(true);
+                if (sLbl != null) sLbl.text = muted ? "SOUND: OFF" : "SOUND: ON";
+                StyleSettingsToggle(btnSound, !muted, ThemeColors.Emerald, Color.white, ThemeColors.Crimson, Color.white);
+
+                volSlider.SetValueWithoutNotify(vol);
+                volPctText.text = $"{Mathf.RoundToInt(vol * 100f)}%";
+            };
+
+            btnSound.onClick.RemoveAllListeners();
+            btnSound.onClick.AddListener(() =>
+            {
+                BackgroundMusicManager.EnsureInstance()?.ToggleMuted();
+                refreshAudioUI();
+            });
+
+            btnVolDown.onClick.RemoveAllListeners();
+            btnVolDown.onClick.AddListener(() =>
+            {
+                BackgroundMusicManager active = BackgroundMusicManager.EnsureInstance();
+                if (active != null) active.SetMusicVolume(active.MusicVolume - 0.10f);
+                refreshAudioUI();
+            });
+
+            btnVolUp.onClick.RemoveAllListeners();
+            btnVolUp.onClick.AddListener(() =>
+            {
+                BackgroundMusicManager active = BackgroundMusicManager.EnsureInstance();
+                if (active != null) active.SetMusicVolume(active.MusicVolume + 0.10f);
+                refreshAudioUI();
+            });
+
+            volSlider.onValueChanged.RemoveAllListeners();
+            volSlider.onValueChanged.AddListener(v =>
+            {
+                BackgroundMusicManager.EnsureInstance()?.SetMusicVolume(v);
+                volPctText.text = $"{Mathf.RoundToInt(v * 100f)}%";
+            });
+
+            AudioSettingsSectionSync sync = box.GetComponent<AudioSettingsSectionSync>() ?? box.AddComponent<AudioSettingsSectionSync>();
+            sync.Bind(refreshAudioUI);
+            refreshAudioUI();
+            return box;
+        }
+
+        private sealed class AudioSettingsSectionSync : MonoBehaviour
+        {
+            private Action refreshAction;
+
+            public void Bind(Action refresh)
+            {
+                refreshAction = refresh;
+            }
+
+            private void OnEnable()
+            {
+                BackgroundMusicManager.AudioSettingsChanged -= HandleChanged;
+                BackgroundMusicManager.AudioSettingsChanged += HandleChanged;
+                refreshAction?.Invoke();
+            }
+
+            private void OnDisable()
+            {
+                BackgroundMusicManager.AudioSettingsChanged -= HandleChanged;
+            }
+
+            private void HandleChanged()
+            {
+                refreshAction?.Invoke();
+            }
+        }
+
+        private static TMP_Text CreateSettingsText(Transform parent, string name, string text, float size, FontStyles style, Color color, TextAlignmentOptions align, Vector2 pos, Vector2 sizeDelta)
+        {
+            GameObject go = FindOrCreate(parent, name);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            SetRect(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, sizeDelta);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            TMP_Text tmp = go.GetComponent<TMP_Text>() ?? go.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.raycastTarget = false;
+            TMP_FontAsset font = GetFont();
+            if (font != null) tmp.font = font;
+            return tmp;
+        }
+
+        private static Button CreateSettingsButton(Transform parent, string name, string label, Vector2 pos, Vector2 sizeDelta, float fontSize)
+        {
+            GameObject go = FindOrCreate(parent, name);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            SetRect(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, sizeDelta);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            Image img = go.GetComponent<Image>() ?? go.AddComponent<Image>();
+            img.sprite = StickerAssetFactory.GetPill();
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = true;
+
+            Button btn = go.GetComponent<Button>() ?? go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.ColorTint;
+
+            GameObject lblGo = FindOrCreate(go.transform, "Label");
+            SetFullScreen(lblGo.GetComponent<RectTransform>());
+            TMP_Text tmp = lblGo.GetComponent<TMP_Text>() ?? lblGo.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.raycastTarget = false;
+            TMP_FontAsset font = GetFont();
+            if (font != null) tmp.font = font;
+
+            return btn;
+        }
+
+        private static void StyleSettingsToggle(Button btn, bool active, Color activeBg, Color activeFg, Color idleBg, Color idleFg)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img != null) img.color = active ? activeBg : idleBg;
+            TMP_Text txt = btn.GetComponentInChildren<TMP_Text>(true);
+            if (txt != null) txt.color = active ? activeFg : idleFg;
+            StickerAssetFactory.ApplyPillOutline(btn.gameObject, active ? activeBg : new Color32(0x47, 0x55, 0x69, 0xFF));
+        }
+
+        private static Slider CreateSettingsSlider(Transform parent, string name, Vector2 pos, Vector2 sizeDelta, Color trackCol, Color accentCol)
+        {
+            GameObject go = FindOrCreate(parent, name);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            SetRect(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), pos, sizeDelta);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            GameObject bgGo = FindOrCreate(go.transform, "Background");
+            RectTransform bgRt = bgGo.GetComponent<RectTransform>();
+            SetRect(bgRt, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(0f, 10f));
+            Image bgImg = bgGo.GetComponent<Image>() ?? bgGo.AddComponent<Image>();
+            bgImg.sprite = StickerAssetFactory.GetPill();
+            bgImg.type = Image.Type.Sliced;
+            bgImg.color = trackCol;
+
+            GameObject fillArea = FindOrCreate(go.transform, "Fill Area");
+            SetFullScreen(fillArea.GetComponent<RectTransform>());
+            GameObject fillGo = FindOrCreate(fillArea.transform, "Fill");
+            RectTransform fillRt = fillGo.GetComponent<RectTransform>();
+            SetRect(fillRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 10f));
+            Image fillImg = fillGo.GetComponent<Image>() ?? fillGo.AddComponent<Image>();
+            fillImg.sprite = StickerAssetFactory.GetPill();
+            fillImg.type = Image.Type.Sliced;
+            fillImg.color = accentCol;
+
+            GameObject handleArea = FindOrCreate(go.transform, "Handle Slide Area");
+            SetFullScreen(handleArea.GetComponent<RectTransform>());
+            GameObject handleGo = FindOrCreate(handleArea.transform, "Handle");
+            RectTransform hRt = handleGo.GetComponent<RectTransform>();
+            SetRect(hRt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+            Image hImg = handleGo.GetComponent<Image>() ?? handleGo.AddComponent<Image>();
+            hImg.sprite = StickerAssetFactory.GetCircle();
+            hImg.color = accentCol;
+
+            Slider slider = go.GetComponent<Slider>() ?? go.AddComponent<Slider>();
+            slider.fillRect = fillRt;
+            slider.handleRect = hRt;
+            slider.targetGraphic = hImg;
+            slider.direction = Slider.Direction.LeftToRight;
+            return slider;
+        }
+
+        #endregion
+
     }
 
+    /// <summary>
+    /// Draggable, scalable preview item inside the interactive HUD Layout Editor.
+    /// </summary>
+    public sealed class HUDLayoutEditorItem : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IDragHandler
+    {
+        public HUDControlId ControlId { get; private set; }
+        public RectTransform Rect { get; private set; }
+        public GameObject SelectionRing { get; private set; }
 
+        private RectTransform canvasRoot;
+        private Canvas parentCanvas;
+        private System.Action<HUDLayoutEditorItem> onSelected;
+        private System.Func<bool> isSnapEnabled;
+        private System.Action<HUDControlId, Vector2> onMoved;
+        private Vector2 dragPointerOffset;
 
+        public void Init(
+            HUDControlId id,
+            RectTransform rootCanvas,
+            Canvas canvas,
+            GameObject ring,
+            System.Action<HUDLayoutEditorItem> selectCb,
+            System.Func<bool> snapCb,
+            System.Action<HUDControlId, Vector2> movedCb)
+        {
+            ControlId = id;
+            Rect = GetComponent<RectTransform>();
+            canvasRoot = rootCanvas;
+            parentCanvas = canvas;
+            SelectionRing = ring;
+            onSelected = selectCb;
+            isSnapEnabled = snapCb;
+            onMoved = movedCb;
+        }
+
+        public void SetSelected(bool selected)
+        {
+            if (SelectionRing != null) SelectionRing.SetActive(selected);
+        }
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            onSelected?.Invoke(this);
+            if (Rect == null || canvasRoot == null) return;
+            Camera cam = (parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay) ? parentCanvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRoot, eventData.position, cam, out Vector2 localPt))
+            {
+                Vector2 bottomLeftPt = localPt + new Vector2(canvasRoot.rect.width * canvasRoot.pivot.x, canvasRoot.rect.height * canvasRoot.pivot.y);
+                dragPointerOffset = Rect.anchoredPosition - bottomLeftPt;
+            }
+        }
+
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            if (Rect == null || canvasRoot == null) return;
+            Camera cam = (parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay) ? parentCanvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRoot, eventData.position, cam, out Vector2 localPt))
+            {
+                Vector2 bottomLeftPt = localPt + new Vector2(canvasRoot.rect.width * canvasRoot.pivot.x, canvasRoot.rect.height * canvasRoot.pivot.y);
+                Vector2 target = bottomLeftPt + dragPointerOffset;
+
+                if (isSnapEnabled != null && isSnapEnabled())
+                {
+                    target.x = Mathf.Round(target.x / 20f) * 20f;
+                    target.y = Mathf.Round(target.y / 20f) * 20f;
+                }
+
+                Rect canvasRect = canvasRoot.rect;
+                Vector2 baseSize = HUDLayoutManager.GetDefaultSize(ControlId);
+                float sc = Rect.localScale.x;
+                Vector2 clamped = HUDLayoutManager.ClampToSafeCanvasRect(target, baseSize, sc, canvasRect);
+                Rect.anchoredPosition = clamped;
+
+                Vector2 norm = new Vector2(
+                    Mathf.Clamp01(clamped.x / Mathf.Max(1f, canvasRect.width)),
+                    Mathf.Clamp01(clamped.y / Mathf.Max(1f, canvasRect.height)));
+                onMoved?.Invoke(ControlId, norm);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Full-screen interactive HUD Layout Editor launched from Settings.
+    /// Allows players to drag-to-reposition and scale (75%-150%) all driving controls
+    /// independently for Arrow Buttons and Steering Wheel modes.
+    /// </summary>
+    public sealed class HUDLayoutEditorOverlay : MonoBehaviour
+    {
+        private static HUDLayoutEditorOverlay activeInstance;
+
+        private Canvas editorCanvas;
+        private RectTransform rootRt;
+        private GameObject gridContainer;
+        private GameObject confirmResetModal;
+
+        private TMP_Text selectedLabel;
+        private TMP_Text scaleValueText;
+        private Slider scaleSlider;
+        private Button btnSnapGrid;
+        private Button btnModeArrows;
+        private Button btnModeWheel;
+
+        private HUDControlMode previewMode;
+        private bool snapGridEnabled = true;
+        private HUDControlId selectedControl = HUDControlId.Gas;
+
+        private readonly Dictionary<HUDControlId, HUDLayoutEditorItem> items = new Dictionary<HUDControlId, HUDLayoutEditorItem>();
+        private readonly Dictionary<HUDControlMode, Dictionary<HUDControlId, HUDControlLayoutData>> workingData =
+            new Dictionary<HUDControlMode, Dictionary<HUDControlId, HUDControlLayoutData>>();
+
+        public static void Open(Transform ignoredParent = null)
+        {
+            if (activeInstance != null)
+            {
+                activeInstance.gameObject.SetActive(true);
+                activeInstance.LoadWorkingState();
+                activeInstance.RebuildPreviewItems();
+                return;
+            }
+
+            GameObject go = new GameObject("HUDLayoutEditorOverlay");
+            activeInstance = go.AddComponent<HUDLayoutEditorOverlay>();
+            activeInstance.BuildUI();
+            activeInstance.LoadWorkingState();
+            activeInstance.RebuildPreviewItems();
+        }
+
+        private void OnDestroy()
+        {
+            if (activeInstance == this) activeInstance = null;
+        }
+
+        private void LoadWorkingState()
+        {
+            bool swapped = GameSettingsManager.SwapControlSides;
+            previewMode = GameSettingsManager.ControlMode;
+
+            workingData[HUDControlMode.DirectionButtons] = new Dictionary<HUDControlId, HUDControlLayoutData>();
+            workingData[HUDControlMode.SteeringWheel] = new Dictionary<HUDControlId, HUDControlLayoutData>();
+
+            foreach (HUDControlId id in System.Enum.GetValues(typeof(HUDControlId)))
+            {
+                workingData[HUDControlMode.DirectionButtons][id] = HUDLayoutManager.LoadControl(HUDControlMode.DirectionButtons, id, swapped);
+                workingData[HUDControlMode.SteeringWheel][id] = HUDLayoutManager.LoadControl(HUDControlMode.SteeringWheel, id, swapped);
+            }
+        }
+
+        private void BuildUI()
+        {
+            editorCanvas = gameObject.AddComponent<Canvas>();
+            editorCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            editorCanvas.sortingOrder = 600;
+
+            CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            gameObject.AddComponent<GraphicRaycaster>();
+            rootRt = GetComponent<RectTransform>();
+
+            // 1. Semi-transparent backdrop + Road Preview
+            GameObject bg = CreatePanel(transform, "Backdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color32(0x0A, 0x10, 0x1E, 0xEC), true);
+            GameObject road = CreatePanel(bg.transform, "RoadPreview", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(540f, 0f), new Color32(0x1E, 0x29, 0x3B, 0xFF), false);
+            CreatePanel(road.transform, "RoadEdgeL", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(8f, 0f), new Vector2(8f, 0f), new Color32(0x94, 0xA3, 0xB8, 0xAA), false);
+            CreatePanel(road.transform, "RoadEdgeR", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-8f, 0f), new Vector2(8f, 0f), new Color32(0x94, 0xA3, 0xB8, 0xAA), false);
+            for (float y = 60f; y <= 1020f; y += 110f)
+            {
+                GameObject dash = CreatePanel(road.transform, $"Dash_{y}", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(10f, 58f), new Color32(0xFA, 0xCC, 0x15, 0xCC), false);
+                dash.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            // 2. Alignment Snap Grid
+            gridContainer = new GameObject("SnapGrid", typeof(RectTransform));
+            gridContainer.transform.SetParent(transform, false);
+            RectTransform gridRt = gridContainer.GetComponent<RectTransform>();
+            gridRt.anchorMin = Vector2.zero;
+            gridRt.anchorMax = Vector2.one;
+            gridRt.offsetMin = Vector2.zero;
+            gridRt.offsetMax = Vector2.zero;
+            for (int x = 160; x < 1920; x += 160)
+            {
+                GameObject line = CreatePanel(gridContainer.transform, $"VGrid_{x}", Vector2.zero, new Vector2(0f, 1f), new Vector2(x, 0f), new Vector2(1.5f, 0f), new Color(1f, 1f, 1f, 0.08f), false);
+                line.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            }
+            for (int y = 120; y < 1080; y += 120)
+            {
+                GameObject line = CreatePanel(gridContainer.transform, $"HGrid_{y}", Vector2.zero, new Vector2(1f, 0f), new Vector2(0f, y), new Vector2(0f, 1.5f), new Color(1f, 1f, 1f, 0.08f), false);
+                line.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            }
+
+            // 3. Bottom-Center Speedometer Reference Outline
+            GameObject speedoRef = CreatePanel(transform, "SpeedoRefOutline", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(210f, 82f), new Color(0.12f, 0.16f, 0.28f, 0.45f), false);
+            speedoRef.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            StickerAssetFactory.ApplyCardOutline(speedoRef, new Color32(0x94, 0xA3, 0xB8, 0xAA));
+            TMP_Text speedoTxt = CreateLabel(speedoRef.transform, "SPEEDOMETER\n0 KM/H (REF)", 16f, new Color32(0xCB, 0xD5, 0xE1, 0xCC));
+            speedoTxt.alignment = TextAlignmentOptions.Center;
+
+            // 4. Draggable Preview Layer
+            CreateAllPreviewItems();
+
+            // 5. Top-Center Floating Toolbar
+            BuildToolbar();
+
+            // 6. Reset Confirmation Modal (hidden by default)
+            BuildResetConfirmModal();
+        }
+
+        private void CreateAllPreviewItems()
+        {
+            Sprite gasSpr = RuntimeSpriteLoader.LoadSprite("Assets/Sprites/UI/AcceleratorPedal.png");
+            Sprite brakeSpr = RuntimeSpriteLoader.LoadSprite("Assets/Sprites/UI/BrakePedal.png");
+            Sprite wheelSpr = RuntimeSpriteLoader.LoadSprite("Assets/Sprites/UI/SteeringWheel.png");
+
+            CreatePreviewItem(HUDControlId.SteerLeft, "<", 42f, null, new Color32(0xE2, 0xE8, 0xF0, 0xEE), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.SteerRight, ">", 42f, null, new Color32(0xE2, 0xE8, 0xF0, 0xEE), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.SteeringWheel, wheelSpr != null ? "" : "WHEEL", 22f, wheelSpr, Color.white, new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.Gas, gasSpr != null ? "" : "GAS", 22f, gasSpr, gasSpr != null ? Color.white : new Color32(0x86, 0xEF, 0xAC, 0xEE), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.Brake, brakeSpr != null ? "" : "BRAKE\nREV", 17f, brakeSpr, brakeSpr != null ? Color.white : new Color32(0xFC, 0xA5, 0xA5, 0xEE), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.LeftIndicator, "LEFT\n(Q)", 16f, null, new Color32(0xBA, 0xE6, 0xFD, 0xEB), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.RightIndicator, "RIGHT\n(E)", 16f, null, new Color32(0xBA, 0xE6, 0xFD, 0xEB), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.HazardLights, "HAZARD\n(H/L)", 15f, null, new Color32(0xFE, 0xF0, 0x8A, 0xEB), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+            CreatePreviewItem(HUDControlId.Horn, "HORN\n(G/B)", 15f, null, new Color32(0xFE, 0xF0, 0x8A, 0xEB), new Color32(0x0F, 0x17, 0x2A, 0xFF));
+        }
+
+        private void CreatePreviewItem(HUDControlId id, string label, float fontSize, Sprite customSprite, Color bgCol, Color textCol)
+        {
+            Vector2 size = HUDLayoutManager.GetDefaultSize(id);
+            GameObject go = new GameObject($"EditorItem_{id}", typeof(RectTransform), typeof(Image), typeof(HUDLayoutEditorItem));
+            go.transform.SetParent(transform, false);
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.zero;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+
+            Image img = go.GetComponent<Image>();
+            img.sprite = customSprite != null ? customSprite : StickerAssetFactory.GetPill();
+            img.type = customSprite != null ? Image.Type.Simple : Image.Type.Sliced;
+            img.preserveAspect = customSprite != null;
+            img.color = bgCol;
+            img.raycastTarget = true;
+
+            if (!string.IsNullOrEmpty(label))
+            {
+                TMP_Text lbl = CreateLabel(go.transform, label, fontSize, textCol);
+                lbl.alignment = TextAlignmentOptions.Center;
+            }
+
+            // Glowing Gold Selection Ring
+            GameObject ring = new GameObject("SelectionRing", typeof(RectTransform), typeof(Image));
+            ring.transform.SetParent(go.transform, false);
+            RectTransform ringRt = ring.GetComponent<RectTransform>();
+            ringRt.anchorMin = Vector2.zero;
+            ringRt.anchorMax = Vector2.one;
+            ringRt.offsetMin = new Vector2(-8f, -8f);
+            ringRt.offsetMax = new Vector2(8f, 8f);
+            Image ringImg = ring.GetComponent<Image>();
+            ringImg.sprite = StickerAssetFactory.GetPill();
+            ringImg.type = Image.Type.Sliced;
+            ringImg.color = new Color(0.98f, 0.80f, 0.08f, 0.22f);
+            ringImg.raycastTarget = false;
+            StickerAssetFactory.ApplyPillOutline(ring, new Color32(0xFA, 0xCC, 0x15, 0xFF));
+            ring.SetActive(false);
+
+            HUDLayoutEditorItem item = go.GetComponent<HUDLayoutEditorItem>();
+            item.Init(id, rootRt, editorCanvas, ring, SelectItem, () => snapGridEnabled, OnItemMoved);
+            items[id] = item;
+        }
+
+        private void BuildToolbar()
+        {
+            Color warmWhite = new Color32(0xFF, 0xF8, 0xFA, 0xFA);
+            Color blushSub = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color roseBorder = new Color32(0xF4, 0x72, 0xB6, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+            Color mutedPlum = new Color32(0x83, 0x4E, 0x67, 0xFF);
+
+            GameObject bar = CreatePanel(transform, "FloatingToolbar", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(880f, 166f), warmWhite, true);
+            bar.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);
+            Image barImg = bar.GetComponent<Image>();
+            barImg.sprite = StickerAssetFactory.GetCard();
+            barImg.type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyCardOutline(bar, roseBorder);
+
+            // Row 1: Selected Label + Size Slider + Snap Grid
+            selectedLabel = CreateLabel(bar.transform, "Selected: Gas Pedal", 20f, roseMagenta, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -26f), new Vector2(320f, 32f));
+            selectedLabel.alignment = TextAlignmentOptions.Left;
+            selectedLabel.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+
+            TMP_Text sizeTitle = CreateLabel(bar.transform, "SIZE:", 16f, deepPlum, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-100f, -26f), new Vector2(64f, 28f));
+            sizeTitle.alignment = TextAlignmentOptions.Right;
+
+            scaleSlider = CreateToolbarSlider(bar.transform, new Vector2(36f, -26f), new Vector2(200f, 26f), blushSub, roseMagenta);
+            scaleSlider.minValue = HUDLayoutManager.MinScale;
+            scaleSlider.maxValue = HUDLayoutManager.MaxScale;
+            scaleSlider.onValueChanged.AddListener(OnScaleSliderChanged);
+
+            scaleValueText = CreateLabel(bar.transform, "100%", 18f, roseMagenta, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(180f, -26f), new Vector2(72f, 28f));
+            scaleValueText.alignment = TextAlignmentOptions.Left;
+
+            btnSnapGrid = CreateToolbarButton(bar.transform, "BtnSnapGrid", "GRID: ON", new Vector2(335f, -26f), new Vector2(150f, 36f), 15f, roseMagenta, Color.white);
+            btnSnapGrid.onClick.AddListener(() =>
+            {
+                snapGridEnabled = !snapGridEnabled;
+                RefreshToolbarStyle();
+            });
+
+            // Row 2: Mode Preview Toggle
+            CreateLabel(bar.transform, "PREVIEW MODE:", 15f, mutedPlum, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -78f), new Vector2(150f, 28f)).GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+            btnModeArrows = CreateToolbarButton(bar.transform, "BtnPreviewArrows", "ARROW BUTTONS", new Vector2(-115f, -78f), new Vector2(210f, 38f), 15f, roseMagenta, Color.white);
+            btnModeWheel = CreateToolbarButton(bar.transform, "BtnPreviewWheel", "STEERING WHEEL", new Vector2(115f, -78f), new Vector2(210f, 38f), 15f, blushSub, deepPlum);
+            btnModeArrows.onClick.AddListener(() => SwitchPreviewMode(HUDControlMode.DirectionButtons));
+            btnModeWheel.onClick.AddListener(() => SwitchPreviewMode(HUDControlMode.SteeringWheel));
+
+            // Row 3: Save & Close, Reset Default, Cancel
+            Button btnSave = CreateToolbarButton(bar.transform, "BtnSaveClose", "SAVE & CLOSE", new Vector2(-220f, -132f), new Vector2(210f, 42f), 16f, ThemeColors.Emerald, Color.white);
+            Button btnReset = CreateToolbarButton(bar.transform, "BtnResetDef", "RESET DEFAULT", new Vector2(0f, -132f), new Vector2(200f, 42f), 16f, new Color32(0xFF, 0xD1, 0xDC, 0xFF), deepPlum);
+            Button btnCancel = CreateToolbarButton(bar.transform, "BtnCancel", "CANCEL", new Vector2(220f, -132f), new Vector2(180f, 42f), 16f, blushSub, deepPlum);
+
+            btnSave.onClick.AddListener(SaveAndClose);
+            btnReset.onClick.AddListener(() => { if (confirmResetModal != null) confirmResetModal.SetActive(true); });
+            btnCancel.onClick.AddListener(CancelAndClose);
+        }
+
+        private void BuildResetConfirmModal()
+        {
+            confirmResetModal = CreatePanel(transform, "ResetConfirmModal", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color32(0x2A, 0x14, 0x38, 0x66), true);
+            GameObject card = CreatePanel(confirmResetModal.transform, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460f, 210f), new Color32(0xFF, 0xF8, 0xFA, 0xFF), true);
+            card.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
+            card.GetComponent<Image>().sprite = StickerAssetFactory.GetCard();
+            card.GetComponent<Image>().type = Image.Type.Sliced;
+            StickerAssetFactory.ApplyCardOutline(card, new Color32(0xF4, 0x72, 0xB6, 0xFF));
+
+            TMP_Text msg = CreateLabel(card.transform, "Reset all controls in this mode\nback to default positions & 100% size?", 19f, new Color32(0x2A, 0x14, 0x38, 0xFF), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(420f, 76f));
+            msg.alignment = TextAlignmentOptions.Center;
+
+            Button yesBtn = CreateToolbarButton(card.transform, "BtnConfirmReset", "YES, RESET", new Vector2(-102f, -154f), new Vector2(175f, 44f), 16f, ThemeColors.Crimson, Color.white);
+            Button noBtn = CreateToolbarButton(card.transform, "BtnCancelReset", "KEEP LAYOUT", new Vector2(102f, -154f), new Vector2(175f, 44f), 16f, new Color32(0xFF, 0xE4, 0xEC, 0xFF), new Color32(0x2A, 0x14, 0x38, 0xFF));
+
+            yesBtn.onClick.AddListener(() =>
+            {
+                ResetCurrentModeToDefaults();
+                confirmResetModal.SetActive(false);
+            });
+            noBtn.onClick.AddListener(() => confirmResetModal.SetActive(false));
+            confirmResetModal.SetActive(false);
+        }
+
+        private void SwitchPreviewMode(HUDControlMode newMode)
+        {
+            if (previewMode == newMode) return;
+            previewMode = newMode;
+            RebuildPreviewItems();
+        }
+
+        private void RebuildPreviewItems()
+        {
+            Canvas.ForceUpdateCanvases();
+            Rect canvasRect = rootRt != null ? rootRt.rect : new Rect(0f, 0f, 1920f, 1080f);
+            if (canvasRect.width < 10f) canvasRect = new Rect(0f, 0f, 1920f, 1080f);
+
+            bool useWheel = previewMode == HUDControlMode.SteeringWheel;
+            var modeDict = workingData[previewMode];
+
+            foreach (var kv in items)
+            {
+                HUDControlId id = kv.Key;
+                HUDLayoutEditorItem item = kv.Value;
+                bool visible = id switch
+                {
+                    HUDControlId.SteerLeft => !useWheel,
+                    HUDControlId.SteerRight => !useWheel,
+                    HUDControlId.SteeringWheel => useWheel,
+                    _ => true
+                };
+
+                item.gameObject.SetActive(visible);
+                if (!visible) continue;
+
+                HUDControlLayoutData data = modeDict[id];
+                item.Rect.localScale = Vector3.one * data.scale;
+                Vector2 rawPos = new Vector2(data.position.x * canvasRect.width, data.position.y * canvasRect.height);
+                item.Rect.anchoredPosition = HUDLayoutManager.ClampToSafeCanvasRect(rawPos, HUDLayoutManager.GetDefaultSize(id), data.scale, canvasRect);
+            }
+
+            if (!items[selectedControl].gameObject.activeSelf)
+            {
+                selectedControl = useWheel ? HUDControlId.SteeringWheel : HUDControlId.SteerLeft;
+            }
+            SelectItem(items[selectedControl]);
+            RefreshToolbarStyle();
+        }
+
+        private void SelectItem(HUDLayoutEditorItem item)
+        {
+            if (item == null) return;
+            selectedControl = item.ControlId;
+            foreach (var kv in items)
+            {
+                kv.Value.SetSelected(kv.Key == selectedControl);
+            }
+
+            if (selectedLabel != null)
+            {
+                selectedLabel.text = $"Selected: {HUDLayoutManager.GetDisplayName(selectedControl)}";
+            }
+
+            float sc = workingData[previewMode][selectedControl].scale;
+            if (scaleSlider != null) scaleSlider.SetValueWithoutNotify(sc);
+            if (scaleValueText != null) scaleValueText.text = $"{Mathf.RoundToInt(sc * 100f)}%";
+        }
+
+        private void OnItemMoved(HUDControlId id, Vector2 normPos)
+        {
+            var dict = workingData[previewMode];
+            HUDControlLayoutData d = dict[id];
+            d.hasCustomPos = true;
+            d.position = normPos;
+            dict[id] = d;
+        }
+
+        private void OnScaleSliderChanged(float newScale)
+        {
+            newScale = Mathf.Clamp(newScale, HUDLayoutManager.MinScale, HUDLayoutManager.MaxScale);
+            var dict = workingData[previewMode];
+            HUDControlLayoutData d = dict[selectedControl];
+            d.scale = newScale;
+            dict[selectedControl] = d;
+
+            if (items.TryGetValue(selectedControl, out HUDLayoutEditorItem item) && item != null)
+            {
+                item.Rect.localScale = Vector3.one * newScale;
+                Rect canvasRect = rootRt != null ? rootRt.rect : new Rect(0f, 0f, 1920f, 1080f);
+                item.Rect.anchoredPosition = HUDLayoutManager.ClampToSafeCanvasRect(item.Rect.anchoredPosition, HUDLayoutManager.GetDefaultSize(selectedControl), newScale, canvasRect);
+            }
+
+            if (scaleValueText != null) scaleValueText.text = $"{Mathf.RoundToInt(newScale * 100f)}%";
+        }
+
+        private void ResetCurrentModeToDefaults()
+        {
+            bool swapped = GameSettingsManager.SwapControlSides;
+            HUDLayoutManager.ResetMode(previewMode);
+            var dict = workingData[previewMode];
+            foreach (HUDControlId id in System.Enum.GetValues(typeof(HUDControlId)))
+            {
+                dict[id] = new HUDControlLayoutData
+                {
+                    hasCustomPos = false,
+                    position = HUDLayoutManager.GetDefaultPosition(id, swapped),
+                    scale = HUDLayoutManager.DefaultScale
+                };
+            }
+            RebuildPreviewItems();
+            if (MobileTouchControlsManager.Instance != null)
+            {
+                MobileTouchControlsManager.Instance.RefreshCustomLayout();
+            }
+        }
+
+        private void SaveAndClose()
+        {
+            foreach (var modeKv in workingData)
+            {
+                foreach (var ctrlKv in modeKv.Value)
+                {
+                    HUDLayoutManager.SaveControl(modeKv.Key, ctrlKv.Key, ctrlKv.Value);
+                }
+            }
+            PlayerPrefs.Save();
+
+            if (MobileTouchControlsManager.Instance != null)
+            {
+                MobileTouchControlsManager.Instance.RefreshCustomLayout();
+            }
+            gameObject.SetActive(false);
+        }
+
+        private void CancelAndClose()
+        {
+            gameObject.SetActive(false);
+        }
+
+        private void RefreshToolbarStyle()
+        {
+            Color roseMagenta = new Color32(0xEC, 0x48, 0x99, 0xFF);
+            Color deepPlum = new Color32(0x2A, 0x14, 0x38, 0xFF);
+            Color blushSub = new Color32(0xFF, 0xE4, 0xEC, 0xFF);
+
+            if (gridContainer != null) gridContainer.SetActive(snapGridEnabled);
+            if (btnSnapGrid != null)
+            {
+                btnSnapGrid.GetComponentInChildren<TMP_Text>(true).text = snapGridEnabled ? "GRID: ON" : "GRID: OFF";
+                StyleSettingsToggle(btnSnapGrid, snapGridEnabled, roseMagenta, Color.white, blushSub, deepPlum);
+            }
+
+            bool isArrows = previewMode == HUDControlMode.DirectionButtons;
+            StyleSettingsToggle(btnModeArrows, isArrows, roseMagenta, Color.white, blushSub, deepPlum);
+            StyleSettingsToggle(btnModeWheel, !isArrows, roseMagenta, Color.white, blushSub, deepPlum);
+        }
+
+        private static GameObject CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size, Color color, bool raycast)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            Image img = go.GetComponent<Image>();
+            img.color = color;
+            img.raycastTarget = raycast;
+            return go;
+        }
+
+        private static TMP_Text CreateLabel(Transform parent, string text, float fontSize, Color color, Vector2? anchorMin = null, Vector2? anchorMax = null, Vector2? pos = null, Vector2? size = null)
+        {
+            GameObject go = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            if (anchorMin.HasValue && anchorMax.HasValue)
+            {
+                rt.anchorMin = anchorMin.Value;
+                rt.anchorMax = anchorMax.Value;
+                rt.anchoredPosition = pos ?? Vector2.zero;
+                rt.sizeDelta = size ?? new Vector2(180f, 30f);
+            }
+            else
+            {
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = new Vector2(4f, 4f);
+                rt.offsetMax = new Vector2(-4f, -4f);
+            }
+
+            TMP_Text tmp = go.GetComponent<TMP_Text>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = color;
+            tmp.raycastTarget = false;
+            TMP_FontAsset font = StickerHUDHelper.GetFont();
+            if (font != null) tmp.font = font;
+            return tmp;
+        }
+
+        private static Button CreateToolbarButton(Transform parent, string name, string label, Vector2 pos, Vector2 size, float fontSize, Color bgCol, Color fgCol)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            Image img = go.GetComponent<Image>();
+            img.sprite = StickerAssetFactory.GetPill();
+            img.type = Image.Type.Sliced;
+            img.color = bgCol;
+
+            Button btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+            TMP_Text txt = CreateLabel(go.transform, label, fontSize, fgCol);
+            txt.alignment = TextAlignmentOptions.Center;
+            return btn;
+        }
+
+        private static Slider CreateToolbarSlider(Transform parent, Vector2 pos, Vector2 size, Color trackCol, Color accentCol)
+        {
+            GameObject go = new GameObject("ScaleSlider", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            GameObject bgGo = CreatePanel(go.transform, "Background", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(0f, 10f), trackCol, true);
+            bgGo.GetComponent<Image>().sprite = StickerAssetFactory.GetPill();
+            bgGo.GetComponent<Image>().type = Image.Type.Sliced;
+
+            GameObject fillArea = new GameObject("Fill Area", typeof(RectTransform));
+            fillArea.transform.SetParent(go.transform, false);
+            RectTransform faRt = fillArea.GetComponent<RectTransform>();
+            faRt.anchorMin = Vector2.zero;
+            faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = Vector2.zero;
+            faRt.offsetMax = Vector2.zero;
+
+            GameObject fillGo = CreatePanel(fillArea.transform, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 10f), accentCol, false);
+            fillGo.GetComponent<Image>().sprite = StickerAssetFactory.GetPill();
+            fillGo.GetComponent<Image>().type = Image.Type.Sliced;
+
+            GameObject handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(go.transform, false);
+            RectTransform haRt = handleArea.GetComponent<RectTransform>();
+            haRt.anchorMin = Vector2.zero;
+            haRt.anchorMax = Vector2.one;
+            haRt.offsetMin = Vector2.zero;
+            haRt.offsetMax = Vector2.zero;
+
+            GameObject handleGo = CreatePanel(handleArea.transform, "Handle", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(26f, 26f), accentCol, true);
+            handleGo.GetComponent<Image>().sprite = StickerAssetFactory.GetCircle();
+
+            Slider slider = go.AddComponent<Slider>();
+            slider.fillRect = fillGo.GetComponent<RectTransform>();
+            slider.handleRect = handleGo.GetComponent<RectTransform>();
+            slider.targetGraphic = handleGo.GetComponent<Image>();
+            slider.direction = Slider.Direction.LeftToRight;
+            return slider;
+        }
+
+        private static void StyleSettingsToggle(Button btn, bool active, Color activeBg, Color activeFg, Color idleBg, Color idleFg)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img != null) img.color = active ? activeBg : idleBg;
+            TMP_Text txt = btn.GetComponentInChildren<TMP_Text>(true);
+            if (txt != null) txt.color = active ? activeFg : idleFg;
+            StickerAssetFactory.ApplyPillOutline(btn.gameObject, active ? activeBg : new Color32(0x47, 0x55, 0x69, 0xFF));
+        }
+    }
 }
 
 

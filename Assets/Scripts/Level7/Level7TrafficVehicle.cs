@@ -41,13 +41,14 @@ namespace TrafficTown2D.Level7
         {
             if (waypoints == null || waypoints.Length == 0) return;
 
-            // Check if blocked by red light
-            if (linkedLight != null && linkedLight.CurrentState == SignalColorState.Red)
+            // Check if blocked by red or yellow light (only if stop line is ahead, so mid-intersection cars clear smoothly)
+            if (linkedLight != null && linkedLight.CurrentState != SignalColorState.Green)
             {
-                float distToStopLine = Vector2.Distance(transform.position, lightStopLine);
-                if (distToStopLine < lightCheckRadius)
+                Vector2 toStop = (Vector2)(lightStopLine - transform.position);
+                float aheadDist = Vector2.Dot(toStop, transform.up);
+                if (aheadDist > 0.35f && aheadDist < lightCheckRadius)
                 {
-                    return; // Wait at red light
+                    return; // Wait behind stop line
                 }
             }
 

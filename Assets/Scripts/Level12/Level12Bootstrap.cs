@@ -42,7 +42,8 @@ namespace TrafficTown2D.Level12
         {
             if (scene.name == SceneName)
             {
-                EnsureLevel12Scene();
+                try { EnsureLevel12Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
@@ -52,11 +53,28 @@ namespace TrafficTown2D.Level12
             Scene active = SceneManager.GetActiveScene();
             if (active.name == SceneName)
             {
-                EnsureLevel12Scene();
+                try { EnsureLevel12Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
+        private static bool isEnsuringScene;
+
         public static void EnsureLevel12Scene()
+        {
+            if (isEnsuringScene) return;
+            isEnsuringScene = true;
+            try
+            {
+                EnsureLevel12SceneInternal();
+            }
+            finally
+            {
+                isEnsuringScene = false;
+            }
+        }
+
+        private static void EnsureLevel12SceneInternal()
         {
             if (GameObject.Find(VersionMarkerName) != null)
             {
@@ -163,6 +181,8 @@ namespace TrafficTown2D.Level12
                 GameObject existing = GameObject.Find(staleNames[i]);
                 if (existing != null)
                 {
+                    existing.name = "__Disposed_" + existing.name;
+                    existing.SetActive(false);
                     if (Application.isPlaying) Destroy(existing);
                     else DestroyImmediate(existing);
                 }
@@ -743,6 +763,10 @@ namespace TrafficTown2D.Level12
             Navigation rnav = rb.navigation; rnav.mode = Navigation.Mode.None; rb.navigation = rnav;
             TMP_Text rTxt = CreateUIText(rightChip.transform, "Label", "RIGHT [E] >", 11f, TextAlignmentOptions.Center, ThemeColors.LightTextInk, FontStyles.Bold);
             SetStretchFull(rTxt.rectTransform, 4f, 2f);
+
+            helmetBtn.SetActive(false);
+            leftChip.SetActive(false);
+            rightChip.SetActive(false);
         }
 
         private static void CreateSolidBoundary(Transform parent, string name, Vector2 center, Vector2 size)

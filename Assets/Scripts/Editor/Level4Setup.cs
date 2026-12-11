@@ -954,7 +954,7 @@ namespace TrafficTown2D.Editor
             GameObject hlPill = CreateUIPanel(nightStatusCard.transform, "HeadlightPill", new Color(0.85f, 0.2f, 0.2f, 0.9f), roundedPanelSprite);
             SetRect(hlPill.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(200f, 28f));
             Image hlPillBg = hlPill.GetComponent<Image>();
-            TMP_Text hlPillText = CreateUIText(hlPill.transform, "Label", "[X] LIGHTS OFF [H]", 12, TextAlignmentOptions.Center, new Vector2(190f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            TMP_Text hlPillText = CreateUIText(hlPill.transform, "Label", "[X] LIGHTS OFF [L]", 12, TextAlignmentOptions.Center, new Vector2(190f, 24f), Vector2.zero, new Vector2(0.5f, 0.5f));
             hlPillText.color = Color.white;
             hlPillText.fontStyle = FontStyles.Bold;
 

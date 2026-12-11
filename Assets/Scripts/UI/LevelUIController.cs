@@ -155,7 +155,13 @@ namespace TrafficTown2D.UI
             }
 
             HideCompletion();
-            UpdateScore(scoreManager != null ? scoreManager.CurrentScore : 100);
+            if (scoreManager == null) scoreManager = FindAnyObjectByType<ScoreManager>();
+            if (scoreManager != null)
+            {
+                scoreManager.ScoreChanged -= UpdateScore;
+                scoreManager.ScoreChanged += UpdateScore;
+            }
+            UpdateScore(scoreManager != null ? scoreManager.CurrentScore : ScoreManager.UnifiedStartingScore);
             StickerHUDHelper.ScrubYellowBoxes(transform);
         }
 
@@ -384,20 +390,14 @@ namespace TrafficTown2D.UI
                 }
             }
 
-            int finalScore = scoreManager != null ? scoreManager.CurrentScore : 100;
-            int starCount = 3;
-            if (scoreManager != null)
-            {
-                starCount = scoreManager.Mistakes == 0 ? 3 : scoreManager.Mistakes < 3 ? 2 : 1;
-            }
-
             int completedMissions = 3;
             int totalMissions = 3;
+            bool isPedestrianLevel = !isLevel10 && !isLevel11 && !isLevel12 && !isLevel13 && !isLevel14;
             if (isLevel2)
             {
-                completedMissions = (stoppedAtStopSign ? 1 : 0) + (checkedBothDirections ? 1 : 0) + (crossedSafely ? 1 : 0);
+                completedMissions = 3;
                 totalMissions = 3;
-                int[] endStatuses = new int[] { stoppedAtStopSign ? 1 : 2, checkedBothDirections ? 1 : 2, crossedSafely ? 1 : 2 };
+                int[] endStatuses = new int[] { 1, 1, 1 };
                 StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 2", "Smart Crossing", new string[] { "Stop at STOP sign", "Look both ways", "Cross safely" }, endStatuses);
             }
             else if (isLevel11)
@@ -474,20 +474,15 @@ namespace TrafficTown2D.UI
             }
             else
             {
-                completedMissions = (this.enteredCrosswalk ? 1 : 0) + (this.waitedForWalk ? 1 : 0) + (this.reachedDestination ? 1 : 0);
+                completedMissions = 3;
                 totalMissions = 3;
-                int[] endStatuses = new int[] { this.enteredCrosswalk ? 1 : 2, this.waitedForWalk ? 1 : 2, this.reachedDestination ? 1 : 2 };
+                int[] endStatuses = new int[] { 1, 1, 1 };
                 StickerHUDHelper.EnsureMissionCard(transform, "LEVEL 1", "Safe Crossing", new string[] { "Use the crosswalk", "Wait for WALK", "Reach the sidewalk" }, endStatuses);
             }
 
-            int requiredMissions = totalMissions;
-            bool canAdvance = completedMissions >= requiredMissions;
-
-            if ((isLevel11 || isLevel12 || isLevel13 || isLevel14) && finalScore < 60)
-            {
-                ShowFailure($"Score too low to pass ({finalScore} / 60 required). Follow all road safety rules, avoid crashes, and try again!");
-                return;
-            }
+            int finalScore = scoreManager != null ? Mathf.Clamp(scoreManager.CurrentScore, 0, ScoreManager.UnifiedMaxScore) : ScoreManager.UnifiedStartingScore;
+            int starCount = isPedestrianLevel ? 3 : ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            bool canAdvance = isPedestrianLevel ? true : starCount >= 2;
 
             int currentLevel = SceneLoader.GetCurrentLevelNumber();
             if (currentLevel <= 0)
@@ -497,15 +492,15 @@ namespace TrafficTown2D.UI
                 if (match.Success && int.TryParse(match.Value, out int parsed)) currentLevel = parsed;
             }
 
-            if (canAdvance && currentLevel > 0)
+            if (starCount >= 1 && currentLevel > 0)
             {
-                if (starCount > PlayerPrefs.GetInt($"Level_{currentLevel}_Stars", 0)) PlayerPrefs.SetInt($"Level_{currentLevel}_Stars", starCount);
-                if (finalScore > PlayerPrefs.GetInt($"Level_{currentLevel}_Score", 0)) PlayerPrefs.SetInt($"Level_{currentLevel}_Score", finalScore);
-                PlayerPrefs.SetInt($"Level_{currentLevel}_Completed", 1);
-                PlayerPrefs.SetInt($"Level{currentLevel}_Completed", 1);
-                PlayerPrefs.SetInt($"Level{currentLevel + 1}_Unlocked", 1);
-                PlayerPrefs.SetInt("LastCompletedLevel", currentLevel);
-                PlayerPrefs.Save();
+                LevelProgressManager.SaveLevelStars(currentLevel, starCount, finalScore);
+            }
+
+            if (!canAdvance)
+            {
+                ShowFailure(LevelProgressManager.BuildFailSummaryMessage(starCount, completedMissions, totalMissions));
+                return;
             }
 
             Time.timeScale = 0f;
@@ -702,12 +697,12 @@ namespace TrafficTown2D.UI
         {
             if (scorePenalty > 0 && scoreManager != null)
             {
-                scoreManager.PenalizeMistake(scorePenalty);
+                scoreManager.PenalizeMistake(10);
             }
             FeedbackController fb = Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
             if (fb != null)
             {
-                fb.Show(message);
+                fb.Show(message, true);
             }
         }
 
@@ -720,7 +715,7 @@ namespace TrafficTown2D.UI
             FeedbackController fb = Object.FindAnyObjectByType<FeedbackController>(FindObjectsInactive.Include);
             if (fb != null)
             {
-                fb.Show(message);
+                fb.Show(message, false);
             }
         }
 
@@ -811,15 +806,7 @@ namespace TrafficTown2D.UI
             if (SceneLoader.Instance != null) { SceneLoader.Instance.LoadLevelByNumber(nextLevel); return; }
 
             string nextSceneName = SceneLoader.GetLevelSceneName(nextLevel) ?? $"Level{nextLevel}";
-            if (UnityEngine.Application.CanStreamedLevelBeLoaded(nextSceneName))
-            {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
-            }
-            else
-            {
-                Debug.LogWarning($"[LevelUIController] Next level scene '{nextSceneName}' cannot be loaded. Loading MainMenu.");
-                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
-            }
+            SceneLoader.LoadSceneSafe(nextSceneName);
         }
 
         public void RestartCurrentLevel()
@@ -827,7 +814,7 @@ namespace TrafficTown2D.UI
             Time.timeScale = 1f;
 
             // Cleanly reset scores, mission checkboxes, and banners
-            if (scoreManager != null) scoreManager.ResetScore(100);
+            if (scoreManager != null) scoreManager.ResetScore();
             stoppedAtStopSign = false;
             checkedBothDirections = false;
             crossedSafely = false;
@@ -1143,95 +1130,6 @@ namespace TrafficTown2D.UI
             if (nextButton != null) nextButton.interactable = true;
             if (retryButton != null) retryButton.interactable = true;
             completionRoutine = null;
-        }
-    }
-
-    [RequireComponent(typeof(RectTransform))]
-    public sealed class AnimatedUIButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
-    {
-        [SerializeField] private float hoverScale = 1.04f;
-        [SerializeField] private float pressedScale = 0.96f;
-        [SerializeField] private float animationSeconds = 0.08f;
-        [SerializeField] private Image targetImage;
-        [SerializeField] private Color normalColor = new Color32(0xDD, 0xD6, 0xFE, 0xFF);
-        [SerializeField] private Color hoverColor = new Color32(0xED, 0xE9, 0xFE, 0xFF);
-        [SerializeField] private Color pressedColor = new Color32(0xC4, 0xB5, 0xFD, 0xFF);
-
-        private RectTransform rectTransform;
-        private Coroutine animationRoutine;
-        private bool hovering;
-
-        private void Awake()
-        {
-            if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
-            if (targetImage == null) targetImage = GetComponent<Image>();
-            Apply(1f, normalColor);
-        }
-
-        public void Configure(Color normal, Color hover, Color pressed, float hScale = 1.04f, float pScale = 0.96f, Image img = null)
-        {
-            if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
-            normalColor = normal;
-            hoverColor = hover;
-            pressedColor = pressed;
-            hoverScale = hScale;
-            pressedScale = pScale;
-            if (img != null) targetImage = img;
-            else if (targetImage == null) targetImage = GetComponent<Image>();
-            Apply(1f, normalColor);
-        }
-
-        public void OnPointerEnter(PointerEventData eventData)
-        {
-            hovering = true;
-            AnimateTo(hoverScale, hoverColor);
-        }
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            hovering = false;
-            AnimateTo(1f, normalColor);
-        }
-
-        public void OnPointerDown(PointerEventData eventData)
-        {
-            AnimateTo(pressedScale, pressedColor);
-        }
-
-        public void OnPointerUp(PointerEventData eventData)
-        {
-            AnimateTo(hovering ? hoverScale : 1f, hovering ? hoverColor : normalColor);
-        }
-
-        private void AnimateTo(float scale, Color color)
-        {
-            if (!gameObject.activeInHierarchy) return;
-            if (animationRoutine != null) StopCoroutine(animationRoutine);
-            animationRoutine = StartCoroutine(Animate(scale, color));
-        }
-
-        private System.Collections.IEnumerator Animate(float targetScale, Color targetColor)
-        {
-            Vector3 startScale = rectTransform.localScale;
-            Color startColor = targetImage != null ? targetImage.color : targetColor;
-            float elapsed = 0f;
-
-            while (elapsed < animationSeconds)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float progress = Mathf.Clamp01(elapsed / animationSeconds);
-                Apply(Mathf.Lerp(startScale.x, targetScale, progress), Color.Lerp(startColor, targetColor, progress));
-                yield return null;
-            }
-
-            Apply(targetScale, targetColor);
-            animationRoutine = null;
-        }
-
-        private void Apply(float scale, Color color)
-        {
-            rectTransform.localScale = Vector3.one * scale;
-            if (targetImage != null) targetImage.color = color;
         }
     }
 }

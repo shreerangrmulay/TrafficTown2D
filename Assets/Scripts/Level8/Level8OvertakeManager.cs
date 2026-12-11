@@ -22,7 +22,7 @@ namespace TrafficTown2D.Level8
         [SerializeField] private Level8UIController uiController;
 
         [Header("Scoring & Telemetry")]
-        [SerializeField] private int currentScore = 100;
+        [SerializeField] private int currentScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         [SerializeField] private int safetyPercentage = 100;
         [SerializeField] private int completedOvertakes = 0;
         [SerializeField] private int safeWaitDecisions = 0;
@@ -131,11 +131,11 @@ namespace TrafficTown2D.Level8
         #region Scoring & Decisions
         public void AddScore(int points, string reason)
         {
-            currentScore += points;
+            currentScore = Mathf.Clamp(currentScore + 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             UpdateUI();
             if (!string.IsNullOrEmpty(reason) && uiController != null)
             {
-                uiController.ShowFeedback($"+{points} {reason}", false);
+                uiController.ShowFeedback($"+10 {reason}", false);
             }
         }
 
@@ -154,13 +154,13 @@ namespace TrafficTown2D.Level8
         public void RecordMistake(int penalty, string reason)
         {
             mistakesCount++;
-            currentScore = Mathf.Max(0, currentScore - penalty);
+            currentScore = Mathf.Clamp(currentScore - 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             safetyPercentage = Mathf.Max(20, safetyPercentage - 15);
             UpdateUI();
 
             if (uiController != null)
             {
-                uiController.ShowFeedback($"[-{penalty}] {reason}", true);
+                uiController.ShowFeedback($"[-10] {reason}", true);
             }
         }
 
@@ -321,7 +321,14 @@ namespace TrafficTown2D.Level8
             }
             int totalMissions = missionController != null ? missionController.TotalMissions : 5;
             int requiredMissions = totalMissions;
-            bool canAdvance = completedMissions >= requiredMissions && safetyPercentage >= 40;
+            if (completedMissions >= requiredMissions)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (mistakesCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                currentScore = expectedCeiling;
+            }
+            currentScore = Mathf.Clamp(currentScore, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            bool canAdvance = stars >= 1;
 
             if (canAdvance)
             {
@@ -353,7 +360,7 @@ namespace TrafficTown2D.Level8
 
         public void RestartLevel()
         {
-            currentScore = 100;
+            currentScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
             safetyPercentage = 100;
             completedOvertakes = 0;
             safeWaitDecisions = 0;

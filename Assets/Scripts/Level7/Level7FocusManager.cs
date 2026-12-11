@@ -11,7 +11,7 @@ namespace TrafficTown2D.Level7
         [Header("State Values")]
         [SerializeField, Range(0f, 100f)] private float focus = 100f;
         [SerializeField, Range(0f, 100f)] private float safetyScore = 100f;
-        [SerializeField] private int score = 100;
+        [SerializeField] private int score = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
 
         [Header("Counters")]
         [SerializeField] private int distractionsIgnored = 0;
@@ -111,8 +111,12 @@ namespace TrafficTown2D.Level7
             FeedbackTriggered?.Invoke($"[OK] {reason}", true);
         }
 
+        public int TrafficViolations { get; private set; }
+        public int TotalViolations => UnsafeInteractions + TrafficViolations;
+
         public void RecordViolation(string reason, int penaltyScore = 30, float safetyLoss = 10f)
         {
+            TrafficViolations++;
             DeductScore(penaltyScore);
             DeductSafety(safetyLoss);
             DeductFocus(8f);
@@ -147,15 +151,17 @@ namespace TrafficTown2D.Level7
 
         private void AddScore(int amount)
         {
-            score += amount;
-            if (globalScoreManager != null) globalScoreManager.RewardSafeAction(amount);
+            int delta = amount > 0 ? 10 : 0;
+            score = Mathf.Clamp(score + delta, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            if (globalScoreManager != null && delta > 0) globalScoreManager.RewardSafeAction(delta);
             ScoreChanged?.Invoke(score);
         }
 
         private void DeductScore(int amount)
         {
-            score = Mathf.Max(0, score - amount);
-            if (globalScoreManager != null) globalScoreManager.PenalizeMistake(amount);
+            int penalty = amount > 0 ? 10 : 0;
+            score = Mathf.Clamp(score - penalty, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            if (globalScoreManager != null && penalty > 0) globalScoreManager.PenalizeMistake(penalty);
             ScoreChanged?.Invoke(score);
         }
 

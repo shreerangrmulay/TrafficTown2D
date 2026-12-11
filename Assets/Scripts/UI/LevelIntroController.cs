@@ -38,7 +38,14 @@ namespace TrafficTown2D.UI
 
         private static void OnSceneLoadedHeal(Scene scene, LoadSceneMode mode)
         {
-            HealActiveScene(scene.name);
+            try
+            {
+                HealActiveScene(scene.name);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -554,8 +561,8 @@ namespace TrafficTown2D.UI
                 case 4:
                     SetTexts("NIGHT DRIVING",
                         "<b>GOAL:</b> Master driving in darkness using vehicle lights correctly.\n" +
-                        "<b>CONTROLS:</b> <b>[W/S]</b> Drive • <b>[A/D]</b> Steer • <b>[H]</b> Headlights • <b>[F]</b> High Beams\n" +
-                        "• Turn headlights <b>ON [H]</b> immediately when driving at night.\n" +
+                        "<b>CONTROLS:</b> <b>[W/S]</b> Drive • <b>[A/D]</b> Steer • <b>[L]</b> Headlights • <b>[F]</b> High Beams • <b>[H]</b> Hazard\n" +
+                        "• Turn headlights <b>ON [L]</b> immediately when driving at night.\n" +
                         "• Dip high beams to low with <b>[F]</b> when oncoming traffic nears.\n" +
                         "• Watch closely for dark pedestrians and pull over for sirens!");
                     break;

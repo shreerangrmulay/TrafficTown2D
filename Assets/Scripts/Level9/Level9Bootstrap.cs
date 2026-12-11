@@ -88,7 +88,14 @@ namespace TrafficTown2D.Level9
 
             {
 
-                EnsureLevel9Scene();
+                try
+                {
+                    EnsureLevel9Scene();
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
 
             }
 
@@ -142,7 +149,7 @@ namespace TrafficTown2D.Level9
 
             if (isRoadOutdated)
             {
-                if (existingRoad != null) UnityEngine.Object.DestroyImmediate(existingRoad.gameObject);
+                if (existingRoad != null) SafeDestroy(existingRoad.gameObject);
                 BuildCompleteRoadNetwork(env.transform);
             }
 
@@ -370,7 +377,7 @@ namespace TrafficTown2D.Level9
 
                 {
 
-                    UnityEngine.Object.DestroyImmediate(g);
+                    SafeDestroy(g);
 
                 }
 
@@ -390,7 +397,7 @@ namespace TrafficTown2D.Level9
 
                 {
 
-                    UnityEngine.Object.DestroyImmediate(rn.gameObject);
+                    SafeDestroy(rn.gameObject);
 
                 }
 
@@ -406,11 +413,11 @@ namespace TrafficTown2D.Level9
 
                 Transform sc = oldCanvas.transform.Find("ScoreCard");
 
-                if (sc != null) UnityEngine.Object.DestroyImmediate(sc.gameObject);
+                if (sc != null) SafeDestroy(sc.gameObject);
 
                 Transform scShadow = oldCanvas.transform.Find("ScoreCard_Shadow");
 
-                if (scShadow != null) UnityEngine.Object.DestroyImmediate(scShadow.gameObject);
+                if (scShadow != null) SafeDestroy(scShadow.gameObject);
 
                 Transform pb = oldCanvas.transform.Find("PauseButton");
 
@@ -418,7 +425,7 @@ namespace TrafficTown2D.Level9
 
                 {
 
-                    UnityEngine.Object.DestroyImmediate(pb.gameObject);
+                    SafeDestroy(pb.gameObject);
 
                 }
 
@@ -432,7 +439,7 @@ namespace TrafficTown2D.Level9
 
             {
 
-                UnityEngine.Object.DestroyImmediate(oldGameplay);
+                SafeDestroy(oldGameplay);
 
             }
 
@@ -444,7 +451,7 @@ namespace TrafficTown2D.Level9
 
             {
 
-                UnityEngine.Object.DestroyImmediate(oldPlayer);
+                SafeDestroy(oldPlayer);
 
             }
 
@@ -753,10 +760,9 @@ namespace TrafficTown2D.Level9
 
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
 
-            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-            Material mat = new Material(sh);
+            Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
 
-            mr.material = mat;
+            if (mat != null) mr.material = mat;
 
             mr.sortingOrder = sortingOrder;
 
@@ -904,8 +910,8 @@ namespace TrafficTown2D.Level9
                 go.transform.SetParent(group.transform, false);
                 MeshFilter mf = go.AddComponent<MeshFilter>();
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
-                Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-                mr.material = new Material(sh);
+                Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
+                if (mat != null) mr.material = mat;
                 mr.sortingOrder = 1;
 
                 const int steps = 14;
@@ -1437,7 +1443,7 @@ namespace TrafficTown2D.Level9
                 RoundaboutTrafficVehicle[] existingVehicles = existingTraffic.GetComponentsInChildren<RoundaboutTrafficVehicle>();
                 if (existingVehicles.Length < 16 || existingTraffic.Find("R1_TrafficCar_2") == null || existingTraffic.Find("R2_TrafficCar_5") == null)
                 {
-                    UnityEngine.Object.DestroyImmediate(existingTraffic.gameObject);
+                    SafeDestroy(existingTraffic.gameObject);
                 }
                 else
                 {
@@ -1710,7 +1716,7 @@ namespace TrafficTown2D.Level9
 
             {
 
-                UnityEngine.Object.DestroyImmediate(oldHUD.gameObject);
+                SafeDestroy(oldHUD.gameObject);
 
             }
 
@@ -1726,7 +1732,7 @@ namespace TrafficTown2D.Level9
 
                 if (child.name != "Environment" && child.name != "EventSystem")
 
-                    UnityEngine.Object.DestroyImmediate(child.gameObject);
+                    SafeDestroy(child.gameObject);
 
             }
 
@@ -2438,15 +2444,19 @@ private static void EnsureIntroPanel(Level3PlayerCar playerCar)
 
 
         public static GameObject FindOrCreate(string name)
-
         {
-
             GameObject go = GameObject.Find(name);
-
             if (go == null) go = new GameObject(name);
-
             return go;
+        }
 
+        private static void SafeDestroy(GameObject go)
+        {
+            if (go == null) return;
+            go.name = "__Disposed_" + go.name;
+            go.SetActive(false);
+            if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+            else SafeDestroy(go);
         }
 
 

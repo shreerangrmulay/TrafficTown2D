@@ -61,13 +61,14 @@ namespace TrafficTown2D.Level7
             if (cardRect == null) cardRect = GetComponent<RectTransform>();
             if (cardRect != null)
             {
-                cardRect.anchorMin = new Vector2(1f, 0f);
-                cardRect.anchorMax = new Vector2(1f, 0f);
-                cardRect.pivot = new Vector2(1f, 0f);
-                cardRect.sizeDelta = new Vector2(256f, 152f);
+                // Dock Top-Center below header so [ALERT] NOTIFICATION never overlaps the right-side vertical road lane
+                cardRect.anchorMin = new Vector2(0.5f, 1f);
+                cardRect.anchorMax = new Vector2(0.5f, 1f);
+                cardRect.pivot = new Vector2(0.5f, 1f);
+                cardRect.sizeDelta = new Vector2(360f, 128f);
             }
-            shownOffset = new Vector2(-16f, 138f);
-            hiddenOffset = new Vector2(300f, 138f);
+            shownOffset = new Vector2(0f, -68f);
+            hiddenOffset = new Vector2(0f, 180f);
 
             Image bg = GetComponent<Image>();
             if (bg != null)

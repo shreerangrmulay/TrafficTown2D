@@ -230,6 +230,7 @@ namespace TrafficTown2D.Level12
                 if (py >= 72f && (distanceSensor == null || !distanceSensor.HasTailgated) && safeRidingStreak >= 4f)
                 {
                     stage3SafeGapCleared = true;
+                    levelUI?.ReportSafeAction("Safe 2-Second Following Gap Maintained! (+10 pts)", 10);
                     SyncObjectivesToUI();
                 }
             }
@@ -253,6 +254,7 @@ namespace TrafficTown2D.Level12
             if (!stage5StoppedAtJunction && py >= 156f && py <= 166.8f && Mathf.Abs(bike.ForwardSpeed) < 0.35f)
             {
                 stage5StoppedAtJunction = true;
+                levelUI?.ReportSafeAction("Clean Stop at Junction Stop Box! (+10 pts)", 10);
                 if (!stage3SafeGapCleared && (distanceSensor == null || !distanceSensor.HasTailgated)) stage3SafeGapCleared = true;
                 bike.StopImmediate();
                 bike.SetControlEnabled(false);

@@ -35,6 +35,21 @@ namespace TrafficTown2D.Level10
         private static Sprite fallbackCircle;
         private static bool isEnsuringScene;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterSceneHook()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Level10")
+            {
+                EnsureLevel10Scene();
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnAfterSceneLoad()
         {
@@ -295,8 +310,8 @@ namespace TrafficTown2D.Level10
             go.transform.SetParent(parent, false);
             MeshFilter mf = go.AddComponent<MeshFilter>();
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-            if (sh != null) mr.material = new Material(sh);
+            Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
+            if (mat != null) mr.material = mat;
             mr.sortingOrder = sortingOrder;
 
             int steps = pts.Length - 1;

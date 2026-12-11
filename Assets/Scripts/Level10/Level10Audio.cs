@@ -125,11 +125,16 @@ namespace TrafficTown2D.Level10
                 : Mathf.Lerp(0.92f, 0.84f, 1f - clamped);
             hornSource.volume = Mathf.Lerp(0.18f, 0.62f, clamped);
             hornSource.PlayOneShot(hornClip, 1f);
+            TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(1.4f);
         }
 
         public void PlayEngineSputter()
         {
-            if (sfxSource != null && sputterClip != null) sfxSource.PlayOneShot(sputterClip, 0.75f);
+            if (sfxSource != null && sputterClip != null)
+            {
+                sfxSource.PlayOneShot(sputterClip, 0.75f);
+                TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(0.8f);
+            }
         }
 
         public void PlayStarterCrank(float progress01)
@@ -138,6 +143,7 @@ namespace TrafficTown2D.Level10
             sfxSource.pitch = Mathf.Lerp(0.92f, 1.25f, Mathf.Clamp01(progress01));
             sfxSource.PlayOneShot(crankClip, 0.6f);
             sfxSource.pitch = 1f;
+            TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(0.6f);
         }
 
         public void PlayPositiveChime()
@@ -146,6 +152,7 @@ namespace TrafficTown2D.Level10
             {
                 sfxSource.pitch = 1f;
                 sfxSource.PlayOneShot(chimeClip, 0.55f);
+                TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(0.9f);
             }
         }
 
@@ -155,6 +162,7 @@ namespace TrafficTown2D.Level10
             {
                 sfxSource.pitch = 1f;
                 sfxSource.PlayOneShot(buzzerClip, 0.5f);
+                TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(1.1f);
             }
         }
 

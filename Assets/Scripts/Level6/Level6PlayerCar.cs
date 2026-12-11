@@ -48,6 +48,8 @@ namespace TrafficTown2D.Level6
         private bool isControlEnabled = true;
         private float collisionCooldown = 0f;
         private bool wasSkidding = false;
+        private readonly VehicleReverseHelper reverseHelper = new VehicleReverseHelper();
+        private bool isReversing = false;
 
         // Public Telemetry & Properties
         public float CurrentSpeedKmh => Mathf.Abs(forwardSpeed) * 5f;
@@ -113,6 +115,11 @@ namespace TrafficTown2D.Level6
             }
         }
 
+        private void OnDisable()
+        {
+            GameInputHelper.ClearActiveVehicleTelemetry();
+        }
+
         private void OnIndicatorTurnSignalChanged(int signal)
         {
             TurnSignalChanged?.Invoke(signal);
@@ -140,7 +147,11 @@ namespace TrafficTown2D.Level6
             {
                 throttleInput = 0f;
                 steerInput = 0f;
+                isBraking = false;
+                isReversing = false;
                 UpdateBrakeLights();
+                reverseHelper.UpdateReverseLights(transform, false, false);
+                GameInputHelper.SetActiveVehicleTelemetry(false, CurrentSpeedKmh);
                 SpeedChanged?.Invoke(CurrentSpeedKmh, 40f);
                 if (wasSkidding)
                 {
@@ -152,6 +163,9 @@ namespace TrafficTown2D.Level6
 
             ReadInput();
             UpdateBrakeLights();
+            bool reverseLightsOn = isReversing || forwardSpeed < -0.05f;
+            reverseHelper.UpdateReverseLights(transform, reverseLightsOn, false);
+            GameInputHelper.SetActiveVehicleTelemetry(reverseLightsOn, CurrentSpeedKmh);
             UpdateEngineAudio();
 
             if (collisionCooldown > 0f)
@@ -278,7 +292,7 @@ namespace TrafficTown2D.Level6
             if (Mathf.Abs(vHoriz) > 0.01f) steerInput = Mathf.Clamp(steerInput - vHoriz, -1f, 1f);
             if (TrafficTown2D.Core.GameInputHelper.IsVirtualBrakeHeld())
             {
-                throttleInput = forwardSpeed > 0.15f ? -1f : 0f;
+                throttleInput = -1f;
             }
         }
 
@@ -296,58 +310,36 @@ namespace TrafficTown2D.Level6
             float effectiveAccel = acceleration * (0.38f + 0.62f * effectiveGrip);
             float effectiveBraking = brakingRate * (0.35f + 0.65f * effectiveGrip);
 
-            if (throttleInput > 0.05f)
-            {
-                isBraking = false;
-                if (isMuddy && forwardSpeed > effectiveMaxSpeed)
-                {
-                    // Mud drags the car speed down immediately instead of letting it keep full speed
-                    forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, naturalDrag * 5.0f * Time.fixedDeltaTime);
-                }
-                else
-                {
-                    forwardSpeed += effectiveAccel * throttleInput * Time.fixedDeltaTime;
-                    if (forwardSpeed > effectiveMaxSpeed)
-                    {
-                        float excessDrag = (isOffRoad || isFlooded) ? naturalDrag * 4.2f : naturalDrag * 1.5f;
-                        forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, excessDrag * Time.fixedDeltaTime);
-                    }
-                }
-            }
-            else if (throttleInput < -0.05f)
-            {
-                if (forwardSpeed > 0.1f)
-                {
-                    // Braking (increased stopping distance when grip is low!)
-                    isBraking = true;
-                    forwardSpeed -= effectiveBraking * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    if (forwardSpeed < 0f) forwardSpeed = 0f;
-                }
-                else
-                {
-                    // Reversing
-                    isBraking = false;
-                    forwardSpeed -= (effectiveAccel * 0.6f) * Mathf.Abs(throttleInput) * Time.fixedDeltaTime;
-                    forwardSpeed = Mathf.Max(forwardSpeed, -maxReverseSpeed);
-                }
-            }
-            else
-            {
-                // Coasting with surface drag
-                isBraking = false;
-                float drag = naturalDrag;
-                if (isFlooded) drag *= 3.8f;
-                else if (isMuddy) drag *= 4.0f;
-                else if (isOffRoad) drag *= 3.8f;
+            float drag = naturalDrag;
+            if (isFlooded) drag *= 3.8f;
+            else if (isMuddy) drag *= 4.0f;
+            else if (isOffRoad) drag *= 3.8f;
 
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, drag * Time.fixedDeltaTime);
+            float reverseCap = Mathf.Min(maxReverseSpeed, VehicleReverseHelper.CarMaxReverseSpeedUnits);
+            reverseHelper.StepPhysics(
+                ref forwardSpeed,
+                throttleInput > 0.05f,
+                throttleInput < -0.05f,
+                false,
+                effectiveMaxSpeed,
+                reverseCap,
+                effectiveAccel,
+                effectiveBraking,
+                drag,
+                Time.fixedDeltaTime,
+                out isBraking,
+                out isReversing);
+
+            if (isMuddy && forwardSpeed > effectiveMaxSpeed)
+            {
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, effectiveMaxSpeed, naturalDrag * 5.0f * Time.fixedDeltaTime);
             }
 
             // Steering: scales smoothly with speed, with reduced traction in mud/flood
             if (Mathf.Abs(steerInput) > 0.05f && Mathf.Abs(forwardSpeed) > 0.08f)
             {
                 float speedFactor = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2.8f);
-                float direction = forwardSpeed >= 0f ? 1f : -1f;
+                float direction = reverseHelper.GetSteeringDirection(forwardSpeed);
                 float steerGrip = (0.48f + 0.52f * effectiveGrip);
                 float rotationChange = steerInput * steeringSpeed * speedFactor * direction * steerGrip * Time.fixedDeltaTime;
                 rb.rotation += rotationChange;
@@ -507,6 +499,7 @@ namespace TrafficTown2D.Level6
                 PlayCrashSound();
                 SpawnCollisionSparks(contactPt);
                 Camera.main?.GetComponent<Level6CameraFollow>()?.TriggerShake(0.22f, 0.25f);
+                Level6SafetyManager.Instance?.RegisterTrafficCollision("Road Barrier / Obstacle", false);
             }
 
             CarCollided?.Invoke(collision);
@@ -533,6 +526,7 @@ namespace TrafficTown2D.Level6
                 crashClipCache.SetData(data, 0);
             }
             sfxAudio.PlayOneShot(crashClipCache, 0.85f);
+            TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(1.1f);
         }
 
         private void SpawnCollisionSparks(Vector2 worldPos)

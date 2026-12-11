@@ -152,6 +152,77 @@ namespace TrafficTown2D.Level7
             Transform scoreFocusTr = transform.Find("ScoreFocusCard");
             if (scoreFocusTr != null) StickerHUDHelper.RestyleCardNavy(scoreFocusTr.gameObject, ThemeColors.LightLavenderBorder);
             StickerHUDHelper.ScrubYellowBoxes(transform);
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
+        }
+
+        private GameObject pauseModalInstance;
+
+        private void Update()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            bool escDown = (kb != null && kb.escapeKey.wasPressedThisFrame);
+            if (!escDown)
+            {
+                try { if (Input.GetKeyDown(KeyCode.Escape)) escDown = true; } catch { }
+            }
+            if (escDown)
+            {
+                TogglePause();
+            }
+        }
+
+        public void TogglePause()
+        {
+            if (TrafficTown2D.Core.GameManager.Instance != null &&
+                TrafficTown2D.Core.GameManager.Instance.CurrentState == TrafficTown2D.Core.GameState.Paused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+
+        public void PauseGame()
+        {
+            Time.timeScale = 0f;
+            TrafficTown2D.Core.GameManager.Instance?.SetState(TrafficTown2D.Core.GameState.Paused);
+            if (pauseModalInstance == null)
+            {
+                pauseModalInstance = StickerHUDHelper.CreatePauseModal(
+                    transform.parent ?? transform,
+                    ResumeGame,
+                    RestartGame,
+                    BackToMenu
+                );
+            }
+            if (pauseModalInstance != null)
+            {
+                pauseModalInstance.SetActive(true);
+                pauseModalInstance.transform.SetAsLastSibling();
+            }
+        }
+
+        public void ResumeGame()
+        {
+            Time.timeScale = 1f;
+            TrafficTown2D.Core.GameManager.Instance?.SetState(TrafficTown2D.Core.GameState.Playing);
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+        }
+
+        public void RestartGame()
+        {
+            Time.timeScale = 1f;
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+            TrafficTown2D.Core.SceneLoader.LoadSceneSafe("Level7");
+        }
+
+        public void BackToMenu()
+        {
+            Time.timeScale = 1f;
+            if (pauseModalInstance != null) pauseModalInstance.SetActive(false);
+            TrafficTown2D.Core.SceneLoader.LoadSceneSafe(TrafficTown2D.Core.SceneLoader.MainMenuSceneName);
         }
 
         private void OnDestroy()
@@ -241,10 +312,17 @@ namespace TrafficTown2D.Level7
 
         public void ShowFeedback(string message, bool isPositive)
         {
-            if (feedbackBanner == null || feedbackText == null) return;
+            if (feedbackBanner == null || feedbackText == null || string.IsNullOrEmpty(message)) return;
 
-            if (activeFeedbackRoutine != null) StopCoroutine(activeFeedbackRoutine);
-            activeFeedbackRoutine = StartCoroutine(FeedbackRoutine(message, isPositive));
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner);
+            q.Enqueue(message, !isPositive, (msg, warn) =>
+            {
+                bool pos = !warn;
+                feedbackText.text = msg;
+                feedbackText.color = pos ? ThemeColors.LightTextPositive : ThemeColors.LightTextDanger;
+                if (feedbackBg != null) feedbackBg.color = pos ? ThemeColors.LightMint : ThemeColors.LightCoral;
+                StickerAssetFactory.ApplyPillOutline(feedbackBanner, pos ? ThemeColors.Emerald : ThemeColors.Crimson);
+            });
         }
 
         private IEnumerator FeedbackRoutine(string message, bool isPositive)

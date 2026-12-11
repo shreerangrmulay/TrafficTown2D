@@ -41,7 +41,8 @@ namespace TrafficTown2D.Level14
         {
             if (scene.name == SceneName)
             {
-                EnsureLevel14Scene();
+                try { EnsureLevel14Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
@@ -51,11 +52,28 @@ namespace TrafficTown2D.Level14
             Scene active = SceneManager.GetActiveScene();
             if (active.name == SceneName)
             {
-                EnsureLevel14Scene();
+                try { EnsureLevel14Scene(); }
+                catch (System.Exception ex) { Debug.LogException(ex); }
             }
         }
 
+        private static bool isEnsuringScene;
+
         public static void EnsureLevel14Scene()
+        {
+            if (isEnsuringScene) return;
+            isEnsuringScene = true;
+            try
+            {
+                EnsureLevel14SceneInternal();
+            }
+            finally
+            {
+                isEnsuringScene = false;
+            }
+        }
+
+        private static void EnsureLevel14SceneInternal()
         {
             if (GameObject.Find(VersionMarkerName) != null)
             {
@@ -158,6 +176,8 @@ namespace TrafficTown2D.Level14
                 GameObject existing = GameObject.Find(staleNames[i]);
                 if (existing != null)
                 {
+                    existing.name = "__Disposed_" + existing.name;
+                    existing.SetActive(false);
                     if (Application.isPlaying) Destroy(existing);
                     else DestroyImmediate(existing);
                 }
@@ -369,8 +389,8 @@ namespace TrafficTown2D.Level14
             go.transform.SetParent(parent, false);
             MeshFilter mf = go.AddComponent<MeshFilter>();
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
-            Shader sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default") ?? Shader.Find("Sprites/Default");
-            if (sh != null) mr.material = new Material(sh);
+            Material mat = TrafficTown2D.Core.RuntimeSpriteLoader.CreateDefaultSpriteMaterial();
+            if (mat != null) mr.material = mat;
             mr.sortingOrder = sortingOrder;
 
             int steps = pts.Length - 1;
@@ -433,22 +453,22 @@ namespace TrafficTown2D.Level14
         {
             List<HeavyVehicleBlindSpot> list = new List<HeavyVehicleBlindSpot>();
 
-            // 1. Slow Cargo Truck 1 (offset slightly toward centerline to leave inviting Left Shoulder gap!)
+            // 1. Slow Cargo Truck 1 (centered cleanly in left cruising lane, continuous smooth movement)
             list.Add(SpawnHeavyVehicleWithNoZones(
                 trafficRoot, "HeavyTruck_Stage2_Shoulder",
-                laneOffsetX: -1.15f, startY: 20f, speed: 2.35f, maxY: 146f, haltAtMax: true,
+                laneOffsetX: -2.05f, startY: 20f, speed: 3.4f, maxY: 232f, haltAtMax: false,
                 isBus: false, stage5Target: false, bodyColor: new Color(0.84f, 0.30f, 0.22f, 1f), levelUI));
 
-            // 2. City Bus rounding the Blind Curve ahead
+            // 2. City Bus rounding the Blind Curve ahead (centered in left cruising lane, continuous smooth movement)
             list.Add(SpawnHeavyVehicleWithNoZones(
                 trafficRoot, "CityBus_Stage4_Curve",
-                laneOffsetX: -2.05f, startY: 60f, speed: 2.55f, maxY: 152f, haltAtMax: true,
+                laneOffsetX: -2.05f, startY: 60f, speed: 3.6f, maxY: 232f, haltAtMax: false,
                 isBus: true, stage5Target: false, bodyColor: new Color(0.20f, 0.54f, 0.88f, 1f), levelUI));
 
             // 3. Stage 5 Freight Truck on Straightaway (Legal Right-Side Overtake target)
             list.Add(SpawnHeavyVehicleWithNoZones(
                 trafficRoot, "FreightTruck_Stage5_Overtake",
-                laneOffsetX: -2.05f, startY: 168f, speed: 2.05f, maxY: 210f, haltAtMax: true,
+                laneOffsetX: -2.05f, startY: 168f, speed: 3.2f, maxY: 232f, haltAtMax: false,
                 isBus: false, stage5Target: true, bodyColor: new Color(0.88f, 0.56f, 0.16f, 1f), levelUI));
 
             // Oncoming Southbound Cars in Right Lane (+2.25f)
@@ -751,6 +771,11 @@ namespace TrafficTown2D.Level14
             Navigation hnnav = hnb.navigation; hnnav.mode = Navigation.Mode.None; hnb.navigation = hnnav;
             TMP_Text hTxt = CreateUIText(hornBtn.transform, "Label", "[G] HORN", 11.5f, TextAlignmentOptions.Center, ThemeColors.LightTextWarning, FontStyles.Bold);
             SetStretchFull(hTxt.rectTransform, 6f, 4f);
+
+            helmetBtn.SetActive(false);
+            leftChip.SetActive(false);
+            rightChip.SetActive(false);
+            hornBtn.SetActive(false);
         }
 
         private static void CreateSolidBoundary(Transform parent, string name, Vector2 center, Vector2 size, float zRot = 0f)

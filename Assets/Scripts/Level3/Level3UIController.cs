@@ -245,12 +245,21 @@ namespace TrafficTown2D.Level3
 
         public void ShowFeedback(string message, bool isWarning)
         {
-            if (feedbackBanner == null) return;
+            if (feedbackBanner == null || string.IsNullOrEmpty(message)) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
             if (!gameObject.activeInHierarchy) return;
 
-            if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
-            feedbackRoutine = StartCoroutine(ShowFeedbackRoutine(message, isWarning));
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner, feedbackGroup);
+            q.Enqueue(message, isWarning, (msg, warn) =>
+            {
+                RestyleFeedbackBanner(warn);
+                if (feedbackIconText != null)
+                {
+                    feedbackIconText.text = warn ? "!" : "OK";
+                    feedbackIconText.color = warn ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
+                }
+                if (feedbackMessageText != null) feedbackMessageText.text = msg;
+            });
         }
 
         private IEnumerator ShowFeedbackRoutine(string message, bool isWarning)
@@ -623,7 +632,24 @@ namespace TrafficTown2D.Level3
             Time.timeScale = 0f;
             if (completionPanel != null) completionPanel.SetActive(false);
 
-            int starCount = (safetyScore >= 80 && violations <= 1) ? 3 : safetyScore >= 50 ? 2 : 1;
+            int starCount = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(missionsCompleted, 5);
+            if (starCount >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(3, starCount, totalScore);
+            }
+            if (starCount < 2)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(starCount, missionsCompleted, 5),
+                    OnRetryClicked,
+                    OnBackToMenuClicked
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
+
             GameObject winModal = StickerHUDHelper.CreateWinModal(
                 transform.parent ?? transform,
                 totalScore,

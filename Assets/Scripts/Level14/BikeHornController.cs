@@ -60,6 +60,7 @@ namespace TrafficTown2D.Level14
             if (audioSource != null && cachedHornClip != null)
             {
                 audioSource.PlayOneShot(cachedHornClip, hornVolume);
+                TrafficTown2D.Audio.BackgroundMusicManager.Instance?.NotifySfxPlaying(0.9f);
             }
             HornSounded?.Invoke();
         }

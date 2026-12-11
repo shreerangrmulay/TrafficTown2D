@@ -40,7 +40,7 @@ namespace TrafficTown2D.Level4
         // State
         private NightMissionConfig[] missions;
         private int currentMissionIndex = 1; // 1 to 5
-        private int totalScore = 100;
+        private int totalScore = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         private int safetyScore = 100;
         private int safeActionsCount = 0;
         private int violationsCount = 0;
@@ -153,9 +153,15 @@ namespace TrafficTown2D.Level4
 
             float playerY = playerCar.transform.position.y;
 
-            // Failsafe finish line check
+            // Failsafe finish line check: mark Mission 5 before completing!
             if (playerY >= finishLineY)
             {
+                if (missionStatus[4] == 0)
+                {
+                    bool safe = (violationsCount - violationsAtMission5Start) == 0;
+                    missionStatus[4] = safe ? 1 : 2;
+                    if (safe) totalScore = Mathf.Clamp(totalScore + 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                }
                 CompleteLevel();
                 return;
             }
@@ -197,7 +203,7 @@ namespace TrafficTown2D.Level4
             if (!headlightsOffWarned && playerHeadlights != null && !playerHeadlights.IsOn && playerY > 4f)
             {
                 headlightsOffWarned = true;
-                uiController?.ShowFeedback("Turn headlights ON [H]! Driving unlit at night is illegal and dangerous.", false);
+                uiController?.ShowFeedback("Turn on headlights [L] when driving at night!", false);
             }
 
             // Reward turning on headlights
@@ -438,6 +444,14 @@ namespace TrafficTown2D.Level4
         private void HandleCarCollision(Collision2D collision)
         {
             if (collisionCooldown > 0f) return;
+            if (collision != null && collision.collider != null)
+            {
+                Level3TopDownVehicle otherVehicle = collision.collider.GetComponentInParent<Level3TopDownVehicle>();
+                if (otherVehicle != null && otherVehicle.Category == VehicleCategory.Ambulance)
+                {
+                    return; // Ambulance handles its own single -10 penalty with 2.5s cooldown
+                }
+            }
             collisionCooldown = 1.8f;
 
             DeductScore(25, "Night Collision! Keep safe distance and stay in lane.");
@@ -446,18 +460,24 @@ namespace TrafficTown2D.Level4
 
         public void AddScore(int amount, string reason)
         {
-            totalScore += amount;
-            safetyScore = Mathf.Min(100, safetyScore + (amount / 2));
+            totalScore = Mathf.Clamp(totalScore + 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            safetyScore = Mathf.Min(100, safetyScore + 5);
             uiController?.UpdateScores(totalScore, safetyScore);
-            uiController?.ShowFeedback($"+{amount} {reason}", true);
+            uiController?.ShowFeedback($"+10 {reason}", true);
+        }
+
+        public void ReportRuleViolation(string reason)
+        {
+            violationsCount++;
+            DeductScore(10, reason);
         }
 
         public void DeductScore(int amount, string reason)
         {
-            totalScore = Mathf.Max(0, totalScore - amount);
-            safetyScore = Mathf.Max(0, safetyScore - amount);
+            totalScore = Mathf.Clamp(totalScore - 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            safetyScore = Mathf.Max(0, safetyScore - 10);
             uiController?.UpdateScores(totalScore, safetyScore);
-            uiController?.ShowFeedback($"-{amount} {reason}", false);
+            uiController?.ShowFeedback($"-10 {reason}", false);
         }
 
         private void ApplyMission(int missionIndex)
@@ -509,12 +529,20 @@ namespace TrafficTown2D.Level4
             }
             int totalMissions = missions != null ? missions.Length : 5;
             int requiredMissions = totalMissions;
-            bool canAdvance = completedCount >= requiredMissions;
+            if (completedCount >= requiredMissions)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (violationsCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                totalScore = expectedCeiling;
+            }
+            totalScore = Mathf.Clamp(totalScore, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+            uiController?.UpdateScores(totalScore, safetyScore);
+
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedCount, totalMissions);
+            bool canAdvance = stars >= 1;
 
             if (canAdvance)
             {
                 // Save progress
-                int stars = safetyScore >= 85 ? 3 : (safetyScore >= 60 ? 2 : 1);
                 int prevStars = PlayerPrefs.GetInt("Level_4_Stars", 0);
                 if (stars > prevStars)
                 {

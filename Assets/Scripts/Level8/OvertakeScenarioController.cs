@@ -78,54 +78,59 @@ namespace TrafficTown2D.Level8
         // Mission 1: KNOW YOUR ROAD (Open permitted straight, follow distance check)
         private void SetupMission1()
         {
-            // Slow delivery truck ahead in left lane (Indian LHT)
-            GameObject lead = CreateVehicle("Lead_DeliveryTruck_M1", new Vector3(-1.5f, 10f, 0f), Vector2.up, 2.2f, "Vehicles/BusTopDown", new Color(0.25f, 0.65f, 0.90f, 1f));
+            // Slow delivery truck ahead in Lane 1 (Far Left, Indian LHT)
+            GameObject lead = CreateVehicle("Lead_DeliveryTruck_M1", new Vector3(-4.5f, 10f, 0f), Vector2.up, 2.2f, "Vehicles/BusTopDown", new Color(0.25f, 0.65f, 0.90f, 1f));
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
-            // Far oncoming car in opposite right-hand lane
-            GameObject oncoming = CreateVehicle("Oncoming_Sedan_M1", new Vector3(1.5f, 85f, 0f), Vector2.down, 4.5f, "Vehicles/CarRedTopDown", Color.white);
-            currentOncomingVehicle = oncoming.transform;
-            activeScenarioVehicles.Add(oncoming);
+            // Active oncoming traffic in Lanes 3 (+1.5) & 4 (+4.5)
+            GameObject oncoming1 = CreateVehicle("Oncoming_Sedan_M1", new Vector3(1.5f, 85f, 0f), Vector2.down, 4.5f, "Vehicles/CarRedTopDown", Color.white);
+            currentOncomingVehicle = oncoming1.transform;
+            activeScenarioVehicles.Add(oncoming1);
+
+            GameObject oncoming2 = CreateVehicle("Oncoming_Outer_M1", new Vector3(4.5f, 55f, 0f), Vector2.down, 4.0f, "Vehicles/CarBlueTopDown", Color.white);
+            activeScenarioVehicles.Add(oncoming2);
         }
 
         // Mission 2: FIND THE SAFE GAP (Tight oncoming car, followed by safe open gap)
         private void SetupMission2()
         {
-            // Slower car ahead in left lane
-            GameObject lead = CreateVehicle("Lead_Sedan_M2", new Vector3(-1.5f, 64f, 0f), Vector2.up, 2.7f, "Vehicles/TaxiTopDown", Color.white);
+            // Slower car ahead in Lane 1 (Far Left)
+            GameObject lead = CreateVehicle("Lead_Sedan_M2", new Vector3(-4.5f, 64f, 0f), Vector2.up, 2.7f, "Vehicles/TaxiTopDown", Color.white);
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
-            // Oncoming car creating an initial UNSAFE gap (~26m ahead)
+            // Oncoming traffic in Lanes 3 (+1.5) & 4 (+4.5)
             GameObject oncoming1 = CreateVehicle("Oncoming_TightGap_M2", new Vector3(1.5f, 90f, 0f), Vector2.down, 5.5f, "Vehicles/CarRedTopDown", Color.white);
             currentOncomingVehicle = oncoming1.transform;
             activeScenarioVehicles.Add(oncoming1);
 
-            // Second oncoming car creating a SAFE gap (~85m behind the first)
-            GameObject oncoming2 = CreateVehicle("Oncoming_Delayed_M2", new Vector3(1.5f, 160f, 0f), Vector2.down, 5.0f, "Vehicles/CarBlueTopDown", Color.white);
+            GameObject oncoming2 = CreateVehicle("Oncoming_Delayed_M2", new Vector3(4.5f, 160f, 0f), Vector2.down, 5.0f, "Vehicles/CarBlueTopDown", Color.white);
             activeScenarioVehicles.Add(oncoming2);
         }
 
         // Mission 3: KNOW WHEN NOT TO OVERTAKE (Blind bend, solid line, crossing)
         private void SetupMission3()
         {
-            // Heavy slow truck in left lane navigating the blind bend
-            GameObject lead = CreateVehicle("Lead_HeavyTruck_M3", new Vector3(-1.5f, 124f, 0f), Vector2.up, 2.3f, "Vehicles/BusTopDown", new Color(0.85f, 0.45f, 0.15f, 1f));
+            // Heavy slow truck in Lane 1 navigating the blind bend
+            GameObject lead = CreateVehicle("Lead_HeavyTruck_M3", new Vector3(-4.5f, 124f, 0f), Vector2.up, 2.3f, "Vehicles/BusTopDown", new Color(0.85f, 0.45f, 0.15f, 1f));
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
-            // Oncoming car emerging around the bend at Y = 155
+            // Oncoming cars in Lanes 3 & 4 emerging around the bend
             GameObject oncoming = CreateVehicle("Oncoming_BlindBend_M3", new Vector3(1.5f, 155f, 0f), Vector2.down, 4.5f, "Vehicles/CarRedTopDown", Color.white);
             currentOncomingVehicle = oncoming.transform;
             activeScenarioVehicles.Add(oncoming);
+
+            GameObject oncomingOuter = CreateVehicle("Oncoming_Outer_M3", new Vector3(4.5f, 175f, 0f), Vector2.down, 4.2f, "Vehicles/TaxiTopDown", Color.white);
+            activeScenarioVehicles.Add(oncomingOuter);
         }
 
         // Mission 4: COMPLETE THE OVERTAKE (Step-by-step indicator checklist & Pedestrian Crossing)
         private void SetupMission4()
         {
-            // Slow delivery van on straight section (left lane)
-            GameObject lead = CreateVehicle("Lead_Van_M4", new Vector3(-1.5f, 184f, 0f), Vector2.up, 2.4f, "Vehicles/CarBlueTopDown", new Color(0.20f, 0.70f, 0.40f, 1f));
+            // Slow delivery van on straight section in Lane 1 (Far Left)
+            GameObject lead = CreateVehicle("Lead_Van_M4", new Vector3(-4.5f, 184f, 0f), Vector2.up, 2.4f, "Vehicles/CarBlueTopDown", new Color(0.20f, 0.70f, 0.40f, 1f));
             currentLeadVehicle = lead.transform;
             activeScenarioVehicles.Add(lead);
 
@@ -139,31 +144,34 @@ namespace TrafficTown2D.Level8
                 }
             }
 
-            // Far oncoming car allowing plenty of time for the full 7-step sequence
+            // Oncoming traffic in Lanes 3 & 4
             GameObject oncoming = CreateVehicle("Oncoming_Far_M4", new Vector3(1.5f, 260f, 0f), Vector2.down, 4.0f, "Vehicles/TaxiTopDown", Color.white);
             currentOncomingVehicle = oncoming.transform;
             activeScenarioVehicles.Add(oncoming);
+
+            GameObject oncomingOuter = CreateVehicle("Oncoming_Outer_M4", new Vector3(4.5f, 238f, 0f), Vector2.down, 4.4f, "Vehicles/CarRedTopDown", Color.white);
+            activeScenarioVehicles.Add(oncomingOuter);
         }
 
         // Mission 5: THE OVERTAKING TEST (Comprehensive route)
         private void SetupMission5()
         {
-            // Lead 1: Farm Tractor / Slow Van (left lane)
-            GameObject lead1 = CreateVehicle("Lead_Tractor_M5", new Vector3(-1.5f, 242f, 0f), Vector2.up, 2.2f, "Vehicles/BusTopDown", new Color(0.35f, 0.75f, 0.30f, 1f));
+            // Lead 1: Farm Tractor / Slow Van in Lane 1 (Far Left)
+            GameObject lead1 = CreateVehicle("Lead_Tractor_M5", new Vector3(-4.5f, 242f, 0f), Vector2.up, 2.2f, "Vehicles/BusTopDown", new Color(0.35f, 0.75f, 0.30f, 1f));
             currentLeadVehicle = lead1.transform;
             activeScenarioVehicles.Add(lead1);
 
-            // Oncoming 1: Close oncoming vehicle (tight gap, right-hand oncoming lane)
+            // Oncoming 1: Vehicle in Lane 3 (Inner Right)
             GameObject oncoming1 = CreateVehicle("Oncoming_Tight_M5", new Vector3(1.5f, 268f, 0f), Vector2.down, 5.2f, "Vehicles/CarRedTopDown", Color.white);
             currentOncomingVehicle = oncoming1.transform;
             activeScenarioVehicles.Add(oncoming1);
 
-            // Lead 2: Later slow car ahead of crossing
-            GameObject lead2 = CreateVehicle("Lead_Car2_M5", new Vector3(-1.5f, 282f, 0f), Vector2.up, 2.8f, "Vehicles/CarBlueTopDown", Color.white);
+            // Lead 2: Later slow car in Lane 1 ahead of finish
+            GameObject lead2 = CreateVehicle("Lead_Car2_M5", new Vector3(-4.5f, 282f, 0f), Vector2.up, 2.8f, "Vehicles/CarBlueTopDown", Color.white);
             activeScenarioVehicles.Add(lead2);
 
-            // Oncoming 2: Far vehicle
-            GameObject oncoming2 = CreateVehicle("Oncoming_Far_M5", new Vector3(1.5f, 340f, 0f), Vector2.down, 5.0f, "Vehicles/TaxiTopDown", Color.white);
+            // Oncoming 2: Vehicle in Lane 4 (Far Right)
+            GameObject oncoming2 = CreateVehicle("Oncoming_Far_M5", new Vector3(4.5f, 320f, 0f), Vector2.down, 5.0f, "Vehicles/TaxiTopDown", Color.white);
             activeScenarioVehicles.Add(oncoming2);
         }
         #endregion

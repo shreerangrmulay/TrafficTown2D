@@ -60,8 +60,8 @@ namespace TrafficTown2D.Level4
                     objective = "Turn headlights ON [H], keep speed under 40 km/h, and stay centred in your lane.",
                     speedLimit = 40f,
                     reward = 30,
-                    speedingPenalty = 20,
-                    mistakePenalty = 25
+                    speedingPenalty = 10,
+                    mistakePenalty = 10
                 },
                 new NightMissionConfig
                 {
@@ -71,8 +71,8 @@ namespace TrafficTown2D.Level4
                     objective = "Pedestrians crossing ahead in dark clothing! Switch to High Beam [F] if needed, slow down, and yield safely.",
                     speedLimit = 30f,
                     reward = 35,
-                    speedingPenalty = 20,
-                    mistakePenalty = 30
+                    speedingPenalty = 10,
+                    mistakePenalty = 10
                 },
                 new NightMissionConfig
                 {
@@ -82,8 +82,8 @@ namespace TrafficTown2D.Level4
                     objective = "Oncoming traffic approaching! Switch High Beam to Low Beam [F] to avoid blinding oncoming drivers.",
                     speedLimit = 40f,
                     reward = 35,
-                    speedingPenalty = 20,
-                    mistakePenalty = 25
+                    speedingPenalty = 10,
+                    mistakePenalty = 10
                 },
                 new NightMissionConfig
                 {
@@ -93,8 +93,8 @@ namespace TrafficTown2D.Level4
                     objective = "Navigate illuminated avenue. Obey 20 km/h school zone, stop at red light, and yield to ambulance.",
                     speedLimit = 20f,
                     reward = 40,
-                    speedingPenalty = 20,
-                    mistakePenalty = 25
+                    speedingPenalty = 10,
+                    mistakePenalty = 10
                 },
                 new NightMissionConfig
                 {
@@ -104,8 +104,8 @@ namespace TrafficTown2D.Level4
                     objective = "Heavy rain has reduced visibility to 50%! Braking distances double. Drive with caution to the finish line.",
                     speedLimit = 30f,
                     reward = 50,
-                    speedingPenalty = 20,
-                    mistakePenalty = 20
+                    speedingPenalty = 10,
+                    mistakePenalty = 10
                 }
             };
         }

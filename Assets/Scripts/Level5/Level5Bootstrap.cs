@@ -1263,7 +1263,7 @@ namespace TrafficTown2D.Level5
 
             GameObject pauseCard = CreatePanel(pauseObj.transform, "PauseCard", ThemeColors.LightCardCream, cardSpr);
 
-            SetR(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 340f));
+            SetR(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 400f));
             StickerAssetFactory.ApplyCardOutline(pauseCard, ThemeColors.SkyBlue);
 
             AddStickerShadow(pauseCard, -8f);
@@ -1278,11 +1278,14 @@ namespace TrafficTown2D.Level5
 
 
 
-            Button resumeBtn = BuildButton(pauseCard.transform, "ResumeBtn", "RESUME", new Vector2(0f, 160f), new Vector2(360f, 54f), ThemeColors.LightPrimaryLavender, btnPrimarySpr, true);
+            Button resumeBtn = BuildButton(pauseCard.transform, "ResumeBtn", "RESUME", new Vector2(0f, 224f), new Vector2(360f, 52f), ThemeColors.LightPrimaryLavender, btnPrimarySpr, true);
 
-            Button restartBtn = BuildButton(pauseCard.transform, "RestartBtn", "RESTART LEVEL", new Vector2(0f, 96f), new Vector2(360f, 50f), ThemeColors.LightSkyMist, btnSecondarySpr, false);
+            Button settingsBtn = BuildButton(pauseCard.transform, "SettingsBtn", "SETTINGS", new Vector2(0f, 160f), new Vector2(360f, 48f), ThemeColors.LightSkyMist, btnSecondarySpr, false);
+            settingsBtn.onClick.AddListener(() => StickerHUDHelper.ShowSettingsModal(canvas.transform));
 
-            Button pauseMenuBtn = BuildButton(pauseCard.transform, "MenuBtn", "BACK TO MAIN MENU", new Vector2(0f, 32f), new Vector2(360f, 50f), ThemeColors.LightSkyMist, btnSecondarySpr, false);
+            Button restartBtn = BuildButton(pauseCard.transform, "RestartBtn", "RESTART LEVEL", new Vector2(0f, 96f), new Vector2(360f, 48f), ThemeColors.LightSkyMist, btnSecondarySpr, false);
+
+            Button pauseMenuBtn = BuildButton(pauseCard.transform, "MenuBtn", "BACK TO MAIN MENU", new Vector2(0f, 32f), new Vector2(360f, 48f), ThemeColors.LightSkyMist, btnSecondarySpr, false);
 
             pauseObj.SetActive(false);
 

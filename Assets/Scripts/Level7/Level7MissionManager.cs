@@ -83,9 +83,19 @@ namespace TrafficTown2D.Level7
             else if (collision.collider.GetComponent<Level7Ambulance>() != null ||
                      collision.collider.GetComponentInParent<Level7Ambulance>() != null)
             {
-                FailCurrentMission("Emergency vehicle collision! You failed to yield to an active ambulance.\n\nPull over and yield right-of-way immediately.");
+                // Level7Ambulance halts cleanly on contact, applies a single -10 penalty, and waits for player to pull aside
+                return;
+            }
+            else if (collision.collider.GetComponentInParent<Level7TrafficVehicle>() != null)
+            {
+                if (Time.unscaledTime >= nextTrafficCollisionTime)
+                {
+                    nextTrafficCollisionTime = Time.unscaledTime + 2.0f;
+                    Level7FocusManager.Instance?.RecordViolation("Vehicle Collision! Keep your eyes on the road and maintain safe distance.", 10, 10f);
+                }
             }
         }
+        private float nextTrafficCollisionTime;
         private void OnFocusCritical()
         {
             if (isTransitioning) return;
@@ -118,6 +128,7 @@ namespace TrafficTown2D.Level7
                 destinationMarker.position = mission.destinationPosition;
                 destinationMarker.gameObject.SetActive(true);
             }
+            UpdateLevel7RoadGuidance(index, mission.destinationPosition);
             // Update Minimap
             if (uiController != null && uiController.MiniMap != null)
             {
@@ -314,10 +325,19 @@ namespace TrafficTown2D.Level7
                 {
                     if (missionStatus[i] == 1) completedCount++;
                 }
-                int stars = 3;
-                if (safety < 60f || focus < 60f) stars = 1;
-                else if (safety < 80f || focus < 80f) stars = 2;
-                bool canAdvance = completedCount >= TotalMissions && safety >= 40f && focus >= 40f;
+                if (completedCount >= TotalMissions && Level7FocusManager.Instance != null)
+                {
+                    int totalViolations = Level7FocusManager.Instance.TotalViolations;
+                    int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (totalViolations * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                    if (score < expectedCeiling)
+                    {
+                        Level7FocusManager.Instance.RecordSafeAction("All Level 7 missions completed!", expectedCeiling - score);
+                    }
+                    score = expectedCeiling;
+                }
+                score = Mathf.Clamp(score, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedCount, TotalMissions);
+                bool canAdvance = stars >= 1;
                 if (canAdvance)
                 {
                     if (stars > PlayerPrefs.GetInt("Level_7_Stars", 0)) PlayerPrefs.SetInt("Level_7_Stars", stars);
@@ -357,6 +377,20 @@ namespace TrafficTown2D.Level7
                     }
                 }
             }
+        }
+
+        private static void UpdateLevel7RoadGuidance(int missionIndex, Vector3 destPos)
+        {
+            var guide = TrafficTown2D.Core.RoadDirectionGuide.GetOrCreate("Level7_RoadDirectionGuide");
+            Vector2[] route = missionIndex switch
+            {
+                0 => new[] { new Vector2(-32f, -20f), new Vector2(0f, -20f), new Vector2(destPos.x, destPos.y) },
+                1 => new[] { new Vector2(-10f, -20f), new Vector2(35f, -20f), new Vector2(35f, 20f), new Vector2(destPos.x, destPos.y) },
+                2 => new[] { new Vector2(20f, 20f), new Vector2(0f, 20f), new Vector2(destPos.x, destPos.y) },
+                3 => new[] { new Vector2(0f, 0f), new Vector2(-26f, 0f), new Vector2(-24f, 10f), new Vector2(-18f, 17f), new Vector2(-10f, 20f), new Vector2(destPos.x, destPos.y) },
+                _ => new[] { new Vector2(-35f, 20f), new Vector2(-35f, -20f), new Vector2(0f, -20f), new Vector2(destPos.x, destPos.y) }
+            };
+            guide.SetActiveRoute(route, spacing: 6.0f, sortingOrder: 3);
         }
     }
 }

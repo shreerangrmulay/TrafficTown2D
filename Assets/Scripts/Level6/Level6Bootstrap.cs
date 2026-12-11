@@ -2312,13 +2312,24 @@ namespace TrafficTown2D.Level6
             title.color = ThemeColors.LightTextDanger;
             title.fontStyle = FontStyles.Bold;
 
-            GameObject tipCard = CreateUIPanel(card.transform, "TipCard", new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(440f, 170f), ThemeColors.LightCoral, StickerAssetFactory.GetCard(), false);
+            GameObject tipCard = CreateUIPanel(card.transform, "TipCard", new Vector2(0.5f, 1f), new Vector2(0f, -76f), new Vector2(440f, 185f), ThemeColors.LightCoral, StickerAssetFactory.GetCard(), false);
             StickerAssetFactory.ApplyCardOutline(tipCard, ThemeColors.Crimson);
+            VerticalLayoutGroup tipVlg = tipCard.AddComponent<VerticalLayoutGroup>();
+            tipVlg.padding = new RectOffset(22, 22, 18, 18);
+            tipVlg.childAlignment = TextAnchor.MiddleCenter;
+            tipVlg.childControlWidth = true;
+            tipVlg.childControlHeight = true;
+            tipVlg.childForceExpandWidth = true;
+            tipVlg.childForceExpandHeight = false;
 
-            fReason = CreateUIText(tipCard.transform, "Reason", "Extreme conditions overwhelmed the journey.", 15.5f, TextAlignmentOptions.Center, new Vector2(400f, 140f), Vector2.zero, new Vector2(0.5f, 0.5f));
+            fReason = CreateUIText(tipCard.transform, "Reason", "Extreme conditions overwhelmed the journey.", 15.5f, TextAlignmentOptions.Center, new Vector2(396f, 149f), Vector2.zero, new Vector2(0.5f, 0.5f));
             fReason.color = ThemeColors.LightTextDanger;
             fReason.fontStyle = FontStyles.Normal;
-            fReason.enableWordWrapping = true;
+            fReason.textWrappingMode = TextWrappingModes.Normal;
+            fReason.enableAutoSizing = true;
+            fReason.fontSizeMin = 12.5f;
+            fReason.fontSizeMax = 16.5f;
+            fReason.overflowMode = TextOverflowModes.Overflow;
 
             fRetry = CreateUIButton(card.transform, "RetryBtn", "RETRY", new Vector2(0f, -285f), new Vector2(420f, 70f), ThemeColors.LightPrimaryLavender, true);
             fMenu = CreateUIButton(card.transform, "MenuBtn", "BACK TO MAIN MENU", new Vector2(0f, -370f), new Vector2(420f, 60f), ThemeColors.LightSkyMist, false);

@@ -150,25 +150,50 @@ namespace TrafficTown2D.Level5
                 if (fbImg != null) fbImg.raycastTarget = false;
             }
 
-            // Ensure slim Top-Right ScoreCard & PauseBtn aligned at (-16, -16)
+            // Ensure slim Top-Right ScoreCard & 64x64 PauseButton aligned cleanly without overlapping Flow meter
             if (scoreValueText != null && scoreValueText.transform.parent is RectTransform sCardRt && sCardRt.name == "ScoreCard")
             {
                 sCardRt.anchorMin = new Vector2(1f, 1f);
                 sCardRt.anchorMax = new Vector2(1f, 1f);
                 sCardRt.pivot = new Vector2(1f, 1f);
-                sCardRt.anchoredPosition = new Vector2(-72f, -16f);
-                sCardRt.sizeDelta = new Vector2(264f, 48f);
+                sCardRt.anchoredPosition = new Vector2(-92f, -16f);
+                sCardRt.sizeDelta = new Vector2(284f, 56f);
                 StickerHUDHelper.RestyleCardNavy(sCardRt.gameObject, ThemeColors.LightLavenderBorder);
+
+                void PositionMeter(string labelName, string valName, string troughName, float startX)
+                {
+                    if (sCardRt.Find(labelName) is RectTransform lRt)
+                    {
+                        lRt.anchorMin = new Vector2(0f, 1f);
+                        lRt.anchorMax = new Vector2(0f, 1f);
+                        lRt.pivot = new Vector2(0f, 1f);
+                        lRt.anchoredPosition = new Vector2(startX, -7f);
+                        lRt.sizeDelta = new Vector2(54f, 14f);
+                    }
+                    if (sCardRt.Find(valName) is RectTransform vRt)
+                    {
+                        vRt.anchorMin = new Vector2(0f, 1f);
+                        vRt.anchorMax = new Vector2(0f, 1f);
+                        vRt.pivot = new Vector2(1f, 1f);
+                        vRt.anchoredPosition = new Vector2(startX + 86f, -7f);
+                        vRt.sizeDelta = new Vector2(36f, 14f);
+                    }
+                    if (sCardRt.Find(troughName) is RectTransform tRt)
+                    {
+                        tRt.anchorMin = new Vector2(0f, 1f);
+                        tRt.anchorMax = new Vector2(0f, 1f);
+                        tRt.pivot = new Vector2(0f, 1f);
+                        tRt.anchoredPosition = new Vector2(startX, -30f);
+                        tRt.sizeDelta = new Vector2(86f, 10f);
+                    }
+                }
+                PositionMeter("SafLabel", "SafVal", "SafTrough", 88f);
+                PositionMeter("FlowLabel", "FlowVal", "FlowTrough", 186f);
             }
             StickerHUDHelper.ScrubYellowBoxes(transform);
-            Transform pauseTr = transform.Find("PauseBtn");
-            if (pauseTr is RectTransform pRt)
-            {
-                pRt.anchorMin = new Vector2(1f, 1f);
-                pRt.anchorMax = new Vector2(1f, 1f);
-                pRt.pivot = new Vector2(1f, 1f);
-                pRt.anchoredPosition = new Vector2(-16f, -16f);
-            }
+            Transform legacyPauseTr = transform.Find("PauseBtn");
+            if (legacyPauseTr != null) legacyPauseTr.gameObject.SetActive(false);
+            StickerHUDHelper.EnsurePauseButton(transform, TogglePause);
 
             // Deactivate any overlapping StickerMissionCard so only MissionCard (with timer) renders
             Transform dupSticker = transform.Find("StickerMissionCard");
@@ -181,8 +206,8 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(12f, -36f);
-                rt.sizeDelta = new Vector2(216f, 20f);
+                rt.anchoredPosition = new Vector2(12f, -38f);
+                rt.sizeDelta = new Vector2(228f, 20f);
                 northSouthStatusText.fontSize = 11.5f;
                 northSouthStatusText.fontStyle = FontStyles.Bold;
                 northSouthStatusText.richText = true;
@@ -194,8 +219,8 @@ namespace TrafficTown2D.Level5
                     ctrlPanelRt.anchorMin = new Vector2(1f, 0f);
                     ctrlPanelRt.anchorMax = new Vector2(1f, 0f);
                     ctrlPanelRt.pivot = new Vector2(1f, 0f);
-                    ctrlPanelRt.anchoredPosition = new Vector2(0f, 16f);
-                    ctrlPanelRt.sizeDelta = new Vector2(240f, 276f);
+                    ctrlPanelRt.anchoredPosition = new Vector2(-12f, 16f);
+                    ctrlPanelRt.sizeDelta = new Vector2(252f, 304f);
 
                     Image panelImg = ctrlPanelRt.GetComponent<Image>();
                     if (panelImg != null)
@@ -214,7 +239,8 @@ namespace TrafficTown2D.Level5
                         pTitle.rectTransform.pivot = new Vector2(0f, 1f);
                         pTitle.rectTransform.anchoredPosition = new Vector2(12f, -10f);
                         pTitle.rectTransform.sizeDelta = new Vector2(138f, 20f);
-                        pTitle.fontSize = 13f;
+                        pTitle.fontSize = 12.5f;
+                        pTitle.enableWordWrapping = false;
                         pTitle.color = ThemeColors.LightTextInk;
                     }
                 }
@@ -226,8 +252,8 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(12f, -58f);
-                rt.sizeDelta = new Vector2(216f, 20f);
+                rt.anchoredPosition = new Vector2(12f, -60f);
+                rt.sizeDelta = new Vector2(228f, 20f);
                 eastWestStatusText.fontSize = 11.5f;
                 eastWestStatusText.fontStyle = FontStyles.Bold;
                 eastWestStatusText.richText = true;
@@ -240,8 +266,8 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(12f, -80f);
-                rt.sizeDelta = new Vector2(216f, 20f);
+                rt.anchoredPosition = new Vector2(12f, -82f);
+                rt.sizeDelta = new Vector2(228f, 20f);
                 pedestrianStatusText.fontSize = 11.5f;
                 pedestrianStatusText.fontStyle = FontStyles.Bold;
                 pedestrianStatusText.richText = true;
@@ -254,10 +280,11 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(12f, -102f);
-                rt.sizeDelta = new Vector2(216f, 20f);
+                rt.anchoredPosition = new Vector2(12f, -104f);
+                rt.sizeDelta = new Vector2(228f, 20f);
                 emergencyStatusText.fontSize = 11f;
-                emergencyStatusText.color = ThemeColors.LightTextMuted;
+                emergencyStatusText.fontStyle = FontStyles.Bold;
+                emergencyStatusText.color = ThemeColors.LightTextInk;
             }
 
             if (phaseTimerText != null)
@@ -267,8 +294,10 @@ namespace TrafficTown2D.Level5
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(1f, 1f);
                 rt.anchoredPosition = new Vector2(-12f, -10f);
-                rt.sizeDelta = new Vector2(82f, 20f);
-                phaseTimerText.fontSize = 10.5f;
+                rt.sizeDelta = new Vector2(88f, 20f);
+                phaseTimerText.fontSize = 10f;
+                phaseTimerText.enableWordWrapping = false;
+                phaseTimerText.alignment = TextAlignmentOptions.Right;
                 phaseTimerText.color = ThemeColors.LightTextInk;
             }
 
@@ -278,10 +307,10 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(12f, -126f);
-                rt.sizeDelta = new Vector2(106f, 18f);
+                rt.anchoredPosition = new Vector2(12f, -130f);
+                rt.sizeDelta = new Vector2(110f, 18f);
                 vehiclesWaitingText.fontSize = 10.5f;
-                vehiclesWaitingText.color = ThemeColors.LightTextMuted;
+                vehiclesWaitingText.color = ThemeColors.LightTextInk;
             }
 
             if (pedestriansWaitingText != null)
@@ -290,11 +319,11 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(1f, 1f);
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(1f, 1f);
-                rt.anchoredPosition = new Vector2(-12f, -126f);
-                rt.sizeDelta = new Vector2(106f, 18f);
+                rt.anchoredPosition = new Vector2(-12f, -130f);
+                rt.sizeDelta = new Vector2(110f, 18f);
                 pedestriansWaitingText.fontSize = 10.5f;
                 pedestriansWaitingText.alignment = TextAlignmentOptions.Right;
-                pedestriansWaitingText.color = ThemeColors.LightTextMuted;
+                pedestriansWaitingText.color = ThemeColors.LightTextInk;
             }
 
             if (changePhaseButton != null)
@@ -303,8 +332,8 @@ namespace TrafficTown2D.Level5
                 rt.anchorMin = new Vector2(0.5f, 0f);
                 rt.anchorMax = new Vector2(0.5f, 0f);
                 rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0f, 56f);
-                rt.sizeDelta = new Vector2(216f, 38f);
+                rt.anchoredPosition = new Vector2(0f, 64f);
+                rt.sizeDelta = new Vector2(228f, 42f);
                 Image bImg = changePhaseButton.GetComponent<Image>();
                 if (bImg != null) bImg.color = ThemeColors.LightPrimaryLavender;
                 TMP_Text bt = changePhaseButton.GetComponentInChildren<TMP_Text>(true);
@@ -318,7 +347,7 @@ namespace TrafficTown2D.Level5
                 rt.anchorMax = new Vector2(0.5f, 0f);
                 rt.pivot = new Vector2(0.5f, 0f);
                 rt.anchoredPosition = new Vector2(0f, 12f);
-                rt.sizeDelta = new Vector2(216f, 38f);
+                rt.sizeDelta = new Vector2(228f, 42f);
                 Image bImg = pedestrianWalkButton.GetComponent<Image>();
                 if (bImg != null) bImg.color = ThemeColors.LightSkyMist;
                 TMP_Text bt = pedestrianWalkButton.GetComponentInChildren<TMP_Text>(true);
@@ -629,7 +658,7 @@ namespace TrafficTown2D.Level5
                 else
                 {
                     emergencyStatusText.text = "EMERGENCY: None";
-                    emergencyStatusText.color = new Color(0.6f, 0.85f, 0.7f, 1f);
+                    emergencyStatusText.color = ThemeColors.LightTextInk;
                 }
             }
 
@@ -702,10 +731,24 @@ namespace TrafficTown2D.Level5
 
         public void ShowFeedback(string message)
         {
-            if (feedbackBanner == null || feedbackMessageText == null) return;
+            if (feedbackBanner == null || feedbackMessageText == null || string.IsNullOrEmpty(message)) return;
 
-            if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
-            feedbackRoutine = StartCoroutine(FeedbackAnimationRoutine(message));
+            string up = message.ToUpperInvariant();
+            bool isWarn = up.Contains("VIOLATION") || up.Contains("COLLISION") || up.Contains("CRASH") || up.Contains("FAIL") || up.Contains("PENALTY") || up.Contains("WAIT") || up.Contains("RED") || up.Contains("DANGER") || up.Contains("(-");
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner, feedbackGroup);
+            q.Enqueue(message, isWarn, (msg, warn) =>
+            {
+                feedbackMessageText.text = msg;
+                Image fbImg = feedbackBanner.GetComponent<Image>();
+                if (fbImg != null)
+                {
+                    string u = msg.ToUpperInvariant();
+                    bool isPos = !warn && (u.Contains("COMPLETE") || u.Contains("SAFE") || u.Contains("CLEARED") || u.Contains("(+") || u.Contains("[OK]") || u.Contains("✓"));
+                    fbImg.color = warn ? ThemeColors.LightCoral : (isPos ? ThemeColors.LightMint : ThemeColors.LightSkyMist);
+                    feedbackMessageText.color = warn ? ThemeColors.LightTextDanger : (isPos ? ThemeColors.LightTextPositive : ThemeColors.LightTextInk);
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, warn ? ThemeColors.Crimson : (isPos ? ThemeColors.Emerald : ThemeColors.SkyBlue));
+                }
+            });
         }
 
         private IEnumerator FeedbackAnimationRoutine(string message)
@@ -760,18 +803,37 @@ namespace TrafficTown2D.Level5
             if (completionPanel != null) completionPanel.SetActive(false);
             Time.timeScale = 0f;
 
-            int score = Level5SafetyManager.Instance != null ? Level5SafetyManager.Instance.Score : 0;
-            float safety = Level5SafetyManager.Instance != null ? Level5SafetyManager.Instance.SafetyScore : 100f;
-            int safetyPct = Mathf.RoundToInt(safety);
-            int starCount = safetyPct >= 80 ? 3 : (safetyPct >= 50 ? 2 : 1);
-
             int completedMissions = 0;
             for (int i = 0; i < 5; i++)
             {
                 if (missionStatus[i] == 1) completedMissions++;
             }
             int requiredMissions = 5;
-            bool canAdvance = completedMissions >= requiredMissions;
+
+            if (Level5SafetyManager.Instance != null)
+            {
+                Level5SafetyManager.Instance.SetFinalMissionCompletionScore(completedMissions, requiredMissions);
+            }
+            int score = Level5SafetyManager.Instance != null ? Level5SafetyManager.Instance.Score : TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
+            int starCount = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, requiredMissions);
+            if (starCount >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(5, starCount, score);
+            }
+            bool canAdvance = starCount >= 2;
+
+            if (!canAdvance)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(starCount, completedMissions, requiredMissions),
+                    RestartGame,
+                    OnBackToMenuClicked
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
 
             if (canAdvance)
             {
@@ -852,13 +914,37 @@ namespace TrafficTown2D.Level5
             failModalInstance.transform.SetAsLastSibling();
         }
 
+        private GameObject stickerPauseModal;
+
         public void TogglePause()
         {
             if (completionPanel != null && completionPanel.activeSelf) return;
 
             isPaused = !isPaused;
             Time.timeScale = isPaused ? 0f : 1f;
-            if (pausePanel != null) pausePanel.SetActive(isPaused);
+            if (pausePanel != null) pausePanel.SetActive(false);
+
+            if (isPaused)
+            {
+                if (stickerPauseModal == null)
+                {
+                    stickerPauseModal = StickerHUDHelper.CreatePauseModal(
+                        transform.parent ?? transform,
+                        ResumeGame,
+                        RestartGame,
+                        OnBackToMenuClicked
+                    );
+                }
+                if (stickerPauseModal != null)
+                {
+                    stickerPauseModal.SetActive(true);
+                    stickerPauseModal.transform.SetAsLastSibling();
+                }
+            }
+            else if (stickerPauseModal != null)
+            {
+                stickerPauseModal.SetActive(false);
+            }
         }
 
         public void ResumeGame()
@@ -866,12 +952,15 @@ namespace TrafficTown2D.Level5
             isPaused = false;
             Time.timeScale = 1f;
             if (pausePanel != null) pausePanel.SetActive(false);
+            if (stickerPauseModal != null) stickerPauseModal.SetActive(false);
         }
 
         public void RestartGame()
         {
+            isPaused = false;
             Time.timeScale = 1f;
             if (pausePanel != null) pausePanel.SetActive(false);
+            if (stickerPauseModal != null) stickerPauseModal.SetActive(false);
             if (Level5MissionManager.Instance != null)
             {
                 Level5MissionManager.Instance.RestartLevel();

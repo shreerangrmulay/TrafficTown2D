@@ -12,7 +12,7 @@ namespace TrafficTown2D.Level10
     {
         public static Level10SafetyManager Instance { get; private set; }
 
-        public int Score { get; private set; } = 100;
+        public int Score { get; private set; } = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
         public float SafetyRating { get; private set; } = 100f;
         public int CompletedMissionsCount { get; private set; }
         public int ViolationsCount { get; private set; }
@@ -44,7 +44,7 @@ namespace TrafficTown2D.Level10
         /// <summary>Restores all score, safety, and failure metrics to fresh starting values.</summary>
         public void ResetState()
         {
-            Score = 100;
+            Score = TrafficTown2D.Gameplay.ScoreManager.UnifiedStartingScore;
             SafetyRating = 100f;
             CompletedMissionsCount = 0;
             ViolationsCount = 0;
@@ -63,7 +63,7 @@ namespace TrafficTown2D.Level10
         public void AddReward(int points, string message)
         {
             if (HasFailedFatal) return;
-            Score += Mathf.Max(0, points);
+            Score = Mathf.Clamp(Score + (points > 0 ? 10 : 0), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             SafetyRating = Mathf.Clamp(SafetyRating + 2f, 0f, 100f);
             ScoreChanged?.Invoke(Score);
             SafetyChanged?.Invoke(SafetyRating);
@@ -95,7 +95,7 @@ namespace TrafficTown2D.Level10
             cooldowns[cooldownKey] = now + cooldownSeconds;
 
             ViolationsCount++;
-            Score = Mathf.Max(0, Score - Mathf.Abs(scorePenalty));
+            Score = Mathf.Clamp(Score - 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             SafetyRating = Mathf.Clamp(SafetyRating - Mathf.Abs(safetyPenalty), 0f, 100f);
 
             ScoreChanged?.Invoke(Score);
@@ -112,7 +112,7 @@ namespace TrafficTown2D.Level10
             HasFailedFatal = true;
 
             ViolationsCount++;
-            Score = Mathf.Max(0, Score - Mathf.Abs(scorePenalty));
+            Score = Mathf.Clamp(Score - 10, 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
             SafetyRating = Mathf.Clamp(SafetyRating - Mathf.Abs(safetyPenalty), 0f, 100f);
 
             ScoreChanged?.Invoke(Score);
@@ -122,12 +122,22 @@ namespace TrafficTown2D.Level10
             FatalRuleViolated?.Invoke(ruleExplanation);
         }
 
+        public void EnsureUnifiedCompletionCeiling()
+        {
+            if (CompletedMissionsCount >= 6)
+            {
+                int expectedCeiling = Mathf.Clamp(TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore - (ViolationsCount * 10), 0, TrafficTown2D.Gameplay.ScoreManager.UnifiedMaxScore);
+                if (Score != expectedCeiling)
+                {
+                    Score = expectedCeiling;
+                    ScoreChanged?.Invoke(Score);
+                }
+            }
+        }
+
         public int CalculateStarRating()
         {
-            if (CompletedMissionsCount < 6) return 1;
-            if (SafetyRating >= 85f && ViolationsCount <= 1 && Score >= 220) return 3;
-            if (SafetyRating >= 60f && Score >= 140) return 2;
-            return 1;
+            return TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(CompletedMissionsCount, 6);
         }
     }
 }

@@ -458,7 +458,7 @@ namespace TrafficTown2D.Player
 
         /// Level 8: The Overtake.
 
-        /// Main 2-lane road: width = 6.6 (asphalt X: -3.3 to +3.3, Y: -20 to 330).
+        /// Main 4-lane divided road: width = 12.8 (asphalt X: -6.4 to +6.4, Y: -20 to 330).
 
         /// </summary>
 
@@ -466,9 +466,9 @@ namespace TrafficTown2D.Player
 
         {
 
-            float minX = -3.3f + carHalfWidth;
+            float minX = -6.4f + carHalfWidth;
 
-            float maxX = 3.3f - carHalfWidth;
+            float maxX = 6.4f - carHalfWidth;
 
             float minY = -18.5f;
 

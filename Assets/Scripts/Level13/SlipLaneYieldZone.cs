@@ -65,8 +65,8 @@ namespace TrafficTown2D.Level13
             if (!bike.LeftSignalActive)
             {
                 levelUI?.ReportRuleViolation(
-                    "Unsignaled Turn! Activate LEFT indicator [Q/Z] before entering the Free-Left Slip Lane! (-15 pts)",
-                    15);
+                    "Unsignaled Turn! Activate LEFT indicator [Q/Z] before entering the Free-Left Slip Lane! (-10 pts)",
+                    10);
             }
             else
             {
@@ -97,8 +97,8 @@ namespace TrafficTown2D.Level13
                 {
                     pedViolationCooldown = 3.0f;
                     levelUI?.ReportRuleViolation(
-                        "Failure to Yield to Pedestrian! Come to a full stop before the slip-lane crosswalk! (-25 pts)",
-                        25);
+                        "Failure to Yield to Pedestrian! Come to a full stop before the slip-lane crosswalk! (-10 pts)",
+                        10);
                 }
             }
             else if (!crosswalkYielded)
@@ -128,8 +128,8 @@ namespace TrafficTown2D.Level13
             {
                 giveWayViolationCooldown = 3.0f;
                 levelUI?.ReportRuleViolation(
-                    "Failure to Give Way! Yield to oncoming cross-street traffic before merging! (-20 pts)",
-                    20);
+                    "Failure to Give Way! Yield to oncoming cross-street traffic before merging! (-10 pts)",
+                    10);
                 return;
             }
 
@@ -179,47 +179,5 @@ namespace TrafficTown2D.Level13
         PedestrianCrosswalkYield,
         GiveWayWaitZone,
         GiveWayMergeLine
-    }
-
-    /// <summary>
-    /// Child BoxCollider2D trigger forwarding specific slip-lane sub-zone events to SlipLaneYieldZone.
-    /// </summary>
-    [RequireComponent(typeof(BoxCollider2D))]
-    public class SlipLaneRelayTrigger : MonoBehaviour
-    {
-        [SerializeField] private SlipLaneYieldZone owner;
-        [SerializeField] private SlipRelayKind kind;
-
-        public void Configure(SlipLaneYieldZone zone, SlipRelayKind relayKind)
-        {
-            owner = zone;
-            kind = relayKind;
-        }
-
-        private void Awake()
-        {
-            BoxCollider2D col = GetComponent<BoxCollider2D>();
-            if (col != null) col.isTrigger = true;
-        }
-
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (owner == null) return;
-            BikeController bike = other.GetComponent<BikeController>();
-            if (bike == null) return;
-
-            if (kind == SlipRelayKind.SlipEntrySignal) owner.HandleSlipEntry(bike);
-            else if (kind == SlipRelayKind.GiveWayMergeLine) owner.HandleGiveWayMergeEnter(bike);
-        }
-
-        private void OnTriggerStay2D(Collider2D other)
-        {
-            if (owner == null) return;
-            BikeController bike = other.GetComponent<BikeController>();
-            if (bike == null) return;
-
-            if (kind == SlipRelayKind.PedestrianCrosswalkYield) owner.HandleSlipCrosswalkStay(bike);
-            else if (kind == SlipRelayKind.GiveWayWaitZone) owner.HandleGiveWayWaitStay(bike);
-        }
     }
 }

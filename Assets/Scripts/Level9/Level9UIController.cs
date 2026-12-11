@@ -555,26 +555,23 @@ namespace TrafficTown2D.Level9
 
         public void ShowFeedback(string text, bool isWarning = false)
         {
-            if (feedbackBanner != null)
+            if (feedbackBanner == null || string.IsNullOrEmpty(text)) return;
+
+            FeedbackBannerQueue q = FeedbackBannerQueue.Attach(feedbackBanner, feedbackGroup);
+            q.Enqueue(text, isWarning, (msg, warn) =>
             {
                 Image fbImg = feedbackBanner.GetComponent<Image>();
                 if (fbImg != null)
                 {
-                    fbImg.color = isWarning ? ThemeColors.LightCoral : ThemeColors.LightMint;
-                    fbImg.raycastTarget = false;
-                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, isWarning ? ThemeColors.Crimson : ThemeColors.Emerald);
+                    fbImg.color = warn ? ThemeColors.LightCoral : ThemeColors.LightMint;
+                    StickerAssetFactory.ApplyPillOutline(feedbackBanner, warn ? ThemeColors.Crimson : ThemeColors.Emerald);
                 }
-            }
-            if (feedbackText != null)
-            {
-                feedbackText.text = text;
-                feedbackText.color = isWarning ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
-            }
-
-            if (feedbackRoutine != null)
-                StopCoroutine(feedbackRoutine);
-
-            feedbackRoutine = StartCoroutine(AnimateFeedbackBanner());
+                if (feedbackText != null)
+                {
+                    feedbackText.text = msg;
+                    feedbackText.color = warn ? ThemeColors.LightTextDanger : ThemeColors.LightTextPositive;
+                }
+            });
         }
 
 
@@ -647,13 +644,25 @@ namespace TrafficTown2D.Level9
 
 
 
-            int stars = 1;
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            if (stars >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(9, stars, finalScore);
+            }
+            canAdvance = stars >= 2;
 
-            if (safetyPercent >= 85 && finalScore >= 140) stars = 3;
-
-            else if (safetyPercent >= 60 && finalScore >= 90) stars = 2;
-
-
+            if (!canAdvance)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(stars, completedMissions, totalMissions),
+                    OnReplayClicked,
+                    OnMenuClicked
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
 
             if (canAdvance)
 
@@ -770,28 +779,12 @@ namespace TrafficTown2D.Level9
 
         private void OnNextLevelClicked()
         {
-            Time.timeScale = 1f;
-            SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
-            if (sl != null)
-            {
-                sl.LoadLevelByNumber(10);
-            }
-            else if (Application.CanStreamedLevelBeLoaded("Level10"))
-            {
-                SceneManager.LoadScene("Level10");
-            }
-            else
-            {
-                SceneManager.LoadScene("MainMenu");
-            }
+            SceneLoader.LoadSceneSafe(SceneLoader.TenthLevelSceneName);
         }
 
         private void OnMenuClicked()
         {
-            Time.timeScale = 1f;
-            SceneLoader sl = SceneLoader.Instance ?? FindAnyObjectByType<SceneLoader>();
-            if (sl != null) sl.LoadMainMenu();
-            else SceneManager.LoadScene("MainMenu");
+            SceneLoader.LoadSceneSafe(SceneLoader.MainMenuSceneName);
         }
 
     }

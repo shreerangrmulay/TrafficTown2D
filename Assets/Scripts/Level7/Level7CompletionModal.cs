@@ -66,12 +66,25 @@ namespace TrafficTown2D.Level7
         public void Show(int score, float safety, float focus, int ignored, int unsafeCount, int safeStops, int completedMissions = 5, int totalMissions = 5)
         {
             Time.timeScale = 0f;
-            int stars = 3;
-            if (safety < 60f || focus < 60f) stars = 1;
-            else if (safety < 80f || focus < 80f) stars = 2;
+            int stars = TrafficTown2D.Gameplay.ScoreManager.EvaluateMissionStars(completedMissions, totalMissions);
+            if (stars >= 1)
+            {
+                TrafficTown2D.Gameplay.LevelProgressManager.SaveLevelStars(7, stars, score);
+            }
+            bool canAdvance = stars >= 2;
 
-            int requiredMissions = totalMissions;
-            bool canAdvance = completedMissions >= requiredMissions;
+            if (!canAdvance)
+            {
+                GameObject failModal = StickerHUDHelper.CreateFailModal(
+                    transform.parent ?? transform,
+                    TrafficTown2D.Gameplay.LevelProgressManager.BuildFailSummaryMessage(stars, completedMissions, totalMissions),
+                    PlayAgain,
+                    BackToMainMenu
+                );
+                failModal.SetActive(true);
+                failModal.transform.SetAsLastSibling();
+                return;
+            }
 
             if (canAdvance)
             {

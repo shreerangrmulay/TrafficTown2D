@@ -70,8 +70,16 @@ namespace TrafficTown2D.Level4
             if (beamCone != null)
             {
                 beamCone.enabled = true;
+                beamCone.sortingOrder = 8;
+                float spriteW = beamCone.sprite != null ? Mathf.Max(0.01f, beamCone.sprite.bounds.size.x) : 1f;
+                float spriteH = beamCone.sprite != null ? Mathf.Max(0.01f, beamCone.sprite.bounds.size.y) : 1f;
+                const float worldW = 3.0f;
+                const float worldLen = 9.0f;
+                beamCone.transform.localRotation = Quaternion.identity;
+                beamCone.transform.localScale = new Vector3(worldW / spriteW, worldLen / spriteH, 1f);
+                beamCone.transform.localPosition = new Vector3(0f, 1.55f + (worldLen * 0.5f), -0.01f);
                 Color c = beamCone.color;
-                c.a = 0.35f;
+                c.a = 0.48f;
                 beamCone.color = c;
             }
         }
